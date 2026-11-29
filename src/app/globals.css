@@ -307,19 +307,21 @@
   position: relative;
   overflow: hidden;
 }
+/* Drawn inside the card (no overflow): a yellow triangle in the corner. */
 .corte-card::after {
   content: "";
   position: absolute;
-  top: -15px;
-  right: -15px;
-  width: 30px;
-  height: 30px;
+  top: 0;
+  right: 0;
+  width: 22px;
+  height: 22px;
   background: var(--highlight);
-  transform: rotate(45deg);
+  clip-path: polygon(0 0, 100% 0, 100% 100%);
+  transform-origin: top right;
   transition: transform 250ms ease;
 }
 .corte-card:hover::after {
-  transform: rotate(45deg) scale(1.35);
+  transform: scale(1.35);
 }
 .corte-lead {
   border-color: transparent;
