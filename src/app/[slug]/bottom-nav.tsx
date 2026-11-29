@@ -34,10 +34,10 @@ export function BottomNav({
                 href={item.href as Route}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex h-16 flex-col items-center justify-center gap-1 text-[11px] outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+                  "flex h-16 flex-col items-center justify-center gap-1 text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
                   active
                     ? "font-bold text-foreground"
-                    : "font-medium text-muted-foreground",
+                    : "font-semibold text-foreground/75 hover:text-foreground",
                 )}
               >
                 <span

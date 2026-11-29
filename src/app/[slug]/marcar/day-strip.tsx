@@ -106,7 +106,7 @@ export function DayStrip({
                   ? "border-primary bg-primary text-primary-foreground"
                   : free
                     ? "bg-card hover:border-primary-text"
-                    : "border-transparent bg-transparent text-muted-foreground/50",
+                    : "border-transparent bg-transparent text-muted-foreground/75",
               )}
             >
               <span aria-hidden="true" className="text-[11px] uppercase">
