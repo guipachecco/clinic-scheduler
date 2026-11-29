@@ -96,7 +96,7 @@ export default async function MyAppointmentsPage({
         </Button>
       </section>
 
-      <div className="grid gap-2 rounded-2xl border bg-card p-4">
+      <div className="grid gap-2 rounded-[1.5rem] border border-foreground/5 bg-card p-4 shadow-[0_10px_34px_-22px_rgba(29,21,48,0.35)]">
         <p>Para desmarcar ou mudar, fale com {name}</p>
         {clinic.whatsappPhone ? (
           <a
@@ -167,7 +167,7 @@ function AppointmentList({
             className={
               item.status === "cancelled"
                 ? "grid gap-1 rounded-2xl border bg-muted/50 px-4 py-3 text-muted-foreground"
-                : "grid gap-1 rounded-2xl border bg-card px-4 py-3 shadow-sm"
+                : "grid gap-1 rounded-[1.5rem] border border-foreground/5 bg-card px-4 py-3 shadow-[0_10px_34px_-22px_rgba(29,21,48,0.35)] shadow-sm"
             }
           >
             <span className="flex items-center gap-2 font-semibold break-words">

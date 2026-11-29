@@ -53,7 +53,10 @@ export function NewPasswordForm({
 
   if (done) {
     return (
-      <div role="status" className="grid gap-3 rounded-2xl border bg-card p-4">
+      <div
+        role="status"
+        className="grid gap-3 rounded-[1.5rem] border border-foreground/5 bg-card p-4 shadow-[0_10px_34px_-22px_rgba(29,21,48,0.35)]"
+      >
         <p>Senha alterada. Entre com a nova senha.</p>
         <Button asChild size="lg">
           <Link href={signInHref as Route}>Entrar</Link>

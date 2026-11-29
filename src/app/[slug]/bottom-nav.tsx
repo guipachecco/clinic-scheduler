@@ -36,11 +36,18 @@ export function BottomNav({
                 className={cn(
                   "flex h-16 flex-col items-center justify-center gap-1 text-[11px] outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
                   active
-                    ? "font-bold text-primary-text"
+                    ? "font-bold text-foreground"
                     : "font-medium text-muted-foreground",
                 )}
               >
-                <Icon name={item.icon} className="size-6 shrink-0" />
+                <span
+                  className={cn(
+                    "grid h-8 w-14 place-items-center rounded-full transition-colors",
+                    active && "bg-primary text-primary-foreground",
+                  )}
+                >
+                  <Icon name={item.icon} className="size-[22px] shrink-0" />
+                </span>
                 <span className="max-w-full truncate px-1">{item.label}</span>
               </Link>
             </li>

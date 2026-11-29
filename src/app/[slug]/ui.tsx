@@ -111,7 +111,7 @@ export function ClinicContacts({ clinic }: { clinic: PublicClinic }) {
 
 export function Unavailable({ clinic }: { clinic: PublicClinic }) {
   return (
-    <section className="grid gap-3 rounded-2xl border bg-card p-5">
+    <section className="grid gap-3 rounded-[1.5rem] border border-foreground/5 bg-card p-5 shadow-[0_10px_34px_-22px_rgba(29,21,48,0.35)]">
       <h1 className="font-heading text-xl font-semibold">
         Agendamento online indisponível
       </h1>

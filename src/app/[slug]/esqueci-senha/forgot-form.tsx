@@ -42,7 +42,10 @@ export function ForgotPasswordForm({ redirectTo }: { redirectTo: string }) {
 
   if (sent) {
     return (
-      <p role="status" className="rounded-2xl border bg-card p-4">
+      <p
+        role="status"
+        className="rounded-[1.5rem] border border-foreground/5 bg-card p-4 shadow-[0_10px_34px_-22px_rgba(29,21,48,0.35)]"
+      >
         {SENT}
       </p>
     );

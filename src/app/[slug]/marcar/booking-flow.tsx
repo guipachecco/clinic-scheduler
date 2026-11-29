@@ -266,7 +266,7 @@ export function BookingFlow({
                   type="button"
                   disabled={pending}
                   onClick={() => chooseService(item)}
-                  className="grid w-full content-start gap-1 rounded-2xl border bg-card p-4 text-left outline-none hover:border-primary-text focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:opacity-60 lg:p-5 lg:transition-colors lg:hover:bg-accent/40"
+                  className="grid w-full content-start gap-1 rounded-[1.5rem] border border-foreground/5 bg-card p-4 text-left shadow-[0_10px_34px_-22px_rgba(29,21,48,0.35)] outline-none hover:border-primary-text focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:opacity-60 lg:p-5 lg:transition-colors lg:hover:bg-accent/40"
                 >
                   <span className="font-semibold">{item.name}</span>
                   <span className="text-sm text-muted-foreground">
@@ -387,7 +387,7 @@ function Summary({
   onChange: () => void;
 }) {
   return (
-    <div className="flex items-center justify-between gap-3 rounded-2xl border bg-card px-4 py-3">
+    <div className="flex items-center justify-between gap-3 rounded-[1.5rem] border border-foreground/5 bg-card px-4 py-3 shadow-[0_10px_34px_-22px_rgba(29,21,48,0.35)]">
       <div className="grid min-w-0 gap-0.5">
         <span className="text-sm text-muted-foreground">{label}</span>
         <span className="font-semibold break-words">{children}</span>

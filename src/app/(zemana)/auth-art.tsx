@@ -1,73 +1,77 @@
-import { BrandImage } from "@/components/brand-image";
-import { displayClass, Sparkle, Sticker } from "@/app/landing/ui";
+import {
+  displayClass,
+  Float3D,
+  Highlight,
+  Mesh,
+  Sticker,
+} from "@/app/landing/ui";
 
-// The decorated side of the sign-in pages on wide screens: the landing's
-// yellow, giant condensed letters, stickers and doodles. Phones never see it
-// (their one-column layout stays as it is). It is decoration only: the page's
-// real title and text are next to the form.
+// The decorated side of the sign-in pages on wide screens, in the landing's
+// 2027 look: light paper, colour blobs, the yellow highlighter, 3D icons and
+// a booked-slot card. Phones never see it (their one-column layout stays as
+// it is). It is decoration only: the page's real title and text are next to
+// the form.
 export function AuthArt({
   lines,
   sticker,
   note,
 }: {
-  // The big headline, one entry per line.
+  // The big headline, one entry per line (the last one is highlighted).
   lines: string[];
   sticker: string;
   note: string;
 }) {
+  const last = lines.length - 1;
   return (
     <div
       aria-hidden="true"
-      className="relative hidden bg-[#f5c700] text-[#2a0081] lg:block"
+      className="relative hidden min-h-[calc(100svh-4.5rem)] overflow-hidden bg-[#f7f5f8] text-[#1d1530] lg:block lg:self-stretch"
     >
-      <div className="absolute inset-0 overflow-hidden">
-        <Sparkle className="absolute top-12 right-16 size-10" />
-        <Sparkle className="absolute bottom-24 left-10 size-7" />
-        <Sparkle className="absolute top-1/2 right-10 size-5 text-white" />
+      <Mesh className="-top-40 -left-52 size-[46rem]" />
+      <Float3D
+        name="calender"
+        size={144}
+        className="absolute top-16 right-14 w-32 xl:w-36"
+      />
+      <Float3D
+        name="tick"
+        size={112}
+        delay={-2}
+        className="absolute right-24 bottom-20 w-24"
+      />
+      <Float3D
+        name="star"
+        size={80}
+        delay={-4}
+        className="absolute bottom-40 left-12 w-16"
+      />
 
-        {/* Tilted band across the bottom, like the hero's ticker. */}
-        <div
-          className={`${displayClass} absolute -right-8 bottom-10 -left-8 flex -rotate-3 items-center justify-center gap-5 border-y-[3px] border-[#2a0081] bg-[#ffd3f0] py-3 text-2xl whitespace-nowrap xl:text-3xl`}
-        >
-          Agenda
-          <Sparkle className="size-5" />
-          Fichas
-          <Sparkle className="size-5" />
-          Financeiro
-          <Sparkle className="size-5" />
-          Avaliações
-        </div>
-      </div>
-
-      <div className="relative mx-auto flex h-full max-w-2xl flex-col justify-center gap-8 px-10 pt-14 pb-40 xl:px-14">
-        <Sticker className="w-fit -rotate-3 bg-[#ffd3f0]">{sticker}</Sticker>
-        <p className={`${displayClass} text-[clamp(4rem,6vw,7.5rem)]`}>
-          {lines.map((line) => (
+      <div className="relative mx-auto flex h-full max-w-2xl flex-col justify-center gap-8 px-10 py-16 xl:px-14">
+        <Sticker className="w-fit">{sticker}</Sticker>
+        <p className={`${displayClass} text-[clamp(3.5rem,5.4vw,6.25rem)]`}>
+          {lines.map((line, index) => (
             <span key={line} className="block">
-              {line}
+              {index === last ? <Highlight>{line}</Highlight> : line}
             </span>
           ))}
         </p>
-        <div className="flex items-center gap-5">
-          <div className="flex size-20 shrink-0 -rotate-6 items-center justify-center rounded-full border-[3px] border-[#2a0081] bg-[#2a0081] shadow-[5px_5px_0_0_#ffd3f0]">
-            <BrandImage kind="symbol" size={48} onBrand />
-          </div>
-          <p className="max-w-xs text-lg leading-snug font-semibold">{note}</p>
+        <p className="max-w-sm text-lg leading-snug text-[#1d1530]/75">
+          {note}
+        </p>
+        {/* A booked slot, like the phone of the landing. */}
+        <div className="flex w-fit items-center gap-3 rounded-2xl bg-white p-3 pr-5 shadow-[0_20px_40px_-18px_rgba(29,21,48,0.35)]">
+          <span className="grid size-11 place-items-center rounded-xl bg-[#2a0081] font-heading text-sm font-extrabold text-white">
+            14h
+          </span>
+          <span className="text-sm leading-tight">
+            <b className="block text-[15px]">Horário confirmado</b>
+            Terça, 1 de dezembro · Sobrancelha
+          </span>
+          <span className="ml-2 grid size-7 place-items-center rounded-full bg-[#1e9e62] text-sm font-bold text-white">
+            ✓
+          </span>
         </div>
       </div>
-
-      {/* Torn right edge, biting into the form side. */}
-      <svg
-        viewBox="0 0 28 1200"
-        preserveAspectRatio="none"
-        className="pointer-events-none absolute top-0 left-[calc(100%-1px)] z-10 h-full w-6 text-[#f5c700]"
-      >
-        <path
-          fill="currentColor"
-          transform="matrix(0 1 -1 0 28 0)"
-          d="M0 28V12l38 6 44-13 41 11 37-8 52 12 36-14 47 10 40-12 42 13 39-9 48 11 41-13 45 12 38-7 50 10 36-12 44 13 40-9 46 11 43-14 39 12 47-8 42 10 38-12 46 13 40-9 47 8V28Z"
-        />
-      </svg>
     </div>
   );
 }

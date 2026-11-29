@@ -33,7 +33,7 @@ export default async function ReviewPage({
       {allowed ? (
         <ReviewForm slug={slug} />
       ) : (
-        <div className="grid gap-3 rounded-2xl border bg-card p-4">
+        <div className="grid gap-3 rounded-[1.5rem] border border-foreground/5 bg-card p-4 shadow-[0_10px_34px_-22px_rgba(29,21,48,0.35)]">
           <p>Você poderá avaliar depois do seu primeiro atendimento.</p>
           <Button asChild variant="outline" size="lg">
             <Link href={`/${slug}` as Route}>Voltar para a página</Link>

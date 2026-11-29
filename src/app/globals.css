@@ -434,3 +434,13 @@
     animation: none;
   }
 }
+
+/* Panel sign-in: the rail's bands, sized for a whole screen. */
+.corte-access::before {
+  bottom: 18vh;
+  height: 70px;
+}
+.corte-access::after {
+  bottom: -14vh;
+  height: 34vh;
+}

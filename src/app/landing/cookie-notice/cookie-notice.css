@@ -1,128 +1,45 @@
-/* The chase above the cookie notice (src/app/landing/cookie-notice): Zema
-   runs from the giant cookie along the torn top edge, crossing the screen
-   again and again. Only with motion allowed; otherwise both stand still. */
+/* The cookie notice (src/app/landing/cookie-notice): a white card that
+   slides up, and a cookie that wobbles until it is bitten. Only with motion
+   allowed; otherwise everything stands still. */
 
-.cn-zema .cn-leg-l,
-.cn-zema .cn-leg-r {
-  transform-origin: 60px 104px;
-}
-.cn-zema .cn-arm-l {
-  transform-origin: 24px 62px;
-}
-.cn-zema .cn-arm-r {
-  transform-origin: 96px 62px;
-}
-.cn-cookie .cn-spin {
-  transform-origin: 50px 50px;
-}
-
-/* Still: the pair stands near the left edge. */
-.cn-chase {
-  left: 0.75rem;
+/* The bites start closed; "Entendi" scales them open from their centres. */
+.cn-bite {
+  transform: scale(0);
+  transform-box: fill-box;
+  transform-origin: center;
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .cn-chase {
-    animation: cn-cross 3.6s linear infinite;
+  .cn-card {
+    animation: cn-in 600ms cubic-bezier(0.2, 0.9, 0.3, 1.25) 400ms both;
   }
-  .cn-zema {
-    animation: cn-gap 1.6s ease-in-out infinite alternate;
+  .cn-wobble {
+    animation: cn-wobble 3.2s ease-in-out infinite;
+    transform-origin: 50% 60%;
   }
-  .cn-zema .cn-leg-l {
-    animation: cn-stride 0.36s linear infinite;
-  }
-  .cn-zema .cn-leg-r {
-    animation: cn-stride 0.36s linear infinite reverse;
-  }
-  .cn-zema .cn-arm-l {
-    animation: cn-swing 0.36s linear infinite;
-  }
-  .cn-zema .cn-arm-r {
-    animation: cn-swing 0.36s linear infinite reverse;
-  }
-  .cn-zema .cn-bob {
-    animation: cn-bob 0.18s ease-in-out infinite alternate;
-  }
-  .cn-zema .cn-sweat {
-    animation: cn-sweat 0.6s ease-out infinite;
-  }
-  .cn-cookie .cn-spin {
-    animation: cn-roll 0.9s linear infinite;
-  }
-  .cn-cookie .cn-hop {
-    animation: cn-hop 0.45s ease-in-out infinite alternate;
-  }
-  /* Once "Entendi" is clicked the pair stops crossing and leaves. */
-  .cn-leaving .cn-chase {
-    animation-play-state: paused;
+  /* While it is being eaten the cookie leans into the bite. */
+  .cn-eating .cn-wobble {
+    animation: cn-chomp 220ms ease-in-out 2;
   }
 }
 
-@media (min-width: 40rem) and (prefers-reduced-motion: no-preference) {
-  .cn-chase {
-    animation-duration: 6.5s;
-  }
-}
-
-@keyframes cn-cross {
+@keyframes cn-in {
   from {
-    left: -16rem;
-  }
-  to {
-    left: calc(100% + 1rem);
+    opacity: 0;
+    transform: translateY(40px) scale(0.92);
   }
 }
-@keyframes cn-gap {
-  from {
-    transform: translateX(0);
-  }
-  to {
-    transform: translateX(-14px);
-  }
-}
-@keyframes cn-stride {
+@keyframes cn-wobble {
   0%,
   100% {
-    transform: rotate(38deg);
+    transform: rotate(-6deg);
   }
   50% {
-    transform: rotate(-38deg);
+    transform: rotate(8deg) translateY(-3px);
   }
 }
-@keyframes cn-swing {
-  0%,
-  100% {
-    transform: rotate(-40deg);
-  }
+@keyframes cn-chomp {
   50% {
-    transform: rotate(40deg);
-  }
-}
-@keyframes cn-bob {
-  to {
-    transform: translateY(-5px);
-  }
-}
-@keyframes cn-sweat {
-  0% {
-    opacity: 0;
-    transform: translate(0, 0);
-  }
-  30% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-    transform: translate(-14px, -10px);
-  }
-}
-@keyframes cn-roll {
-  to {
-    transform: rotate(360deg);
-  }
-}
-@keyframes cn-hop {
-  to {
-    transform: translateY(-4px);
+    transform: rotate(12deg) scale(0.94);
   }
 }
