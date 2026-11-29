@@ -67,10 +67,11 @@ export function Hero({ page, now }: { page: ClinicPage; now: Date }) {
           />
         ) : (
           <div
-            className="flex h-40 flex-col items-center justify-center gap-1 bg-muted text-muted-foreground lg:h-64"
+            className="flex h-44 flex-col items-center justify-center gap-1 bg-muted text-muted-foreground lg:h-72"
             style={{
+              // Colour blobs made from the page colours (2027 look).
               backgroundImage:
-                "repeating-linear-gradient(45deg, transparent 0 10px, color-mix(in srgb, currentColor 6%, transparent) 10px 20px)",
+                "radial-gradient(circle at 18% 30%, color-mix(in srgb, var(--primary) 32%, transparent), transparent 55%), radial-gradient(circle at 82% 22%, color-mix(in srgb, var(--highlight) 45%, transparent), transparent 50%), radial-gradient(circle at 60% 90%, color-mix(in srgb, var(--primary) 18%, transparent), transparent 55%)",
             }}
           >
             <Icon name="image" className="size-6 shrink-0" />
@@ -84,12 +85,12 @@ export function Hero({ page, now }: { page: ClinicPage; now: Date }) {
         <img
           src={`/${page.slug}/foto`}
           alt=""
-          className="relative -mt-10 size-20 rounded-full border-4 border-background bg-card object-cover lg:-mt-16 lg:ml-8 lg:size-32 lg:border-[6px]"
+          className="relative -mt-10 size-20 rounded-[1.6rem] border-4 border-background bg-card object-cover shadow-[0_14px_30px_-14px_rgba(0,0,0,0.45)] lg:-mt-16 lg:ml-8 lg:size-32 lg:rounded-[2.25rem] lg:border-[6px]"
         />
       ) : (
         <div
           aria-hidden="true"
-          className="relative -mt-10 flex size-20 items-center justify-center rounded-full border-4 border-background bg-primary font-heading text-2xl font-semibold text-primary-foreground lg:-mt-16 lg:ml-8 lg:size-32 lg:border-[6px] lg:text-4xl"
+          className="relative -mt-10 flex size-20 items-center justify-center rounded-[1.6rem] border-4 border-background bg-primary font-heading text-2xl font-semibold text-primary-foreground shadow-[0_14px_30px_-14px_rgba(0,0,0,0.45)] lg:-mt-16 lg:ml-8 lg:size-32 lg:rounded-[2.25rem] lg:border-[6px] lg:text-4xl"
         >
           {initials(name)}
         </div>

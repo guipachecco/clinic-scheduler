@@ -19,7 +19,7 @@ export async function AuthShell({
   const theme = await getTheme();
   return (
     <div className="flex flex-1 flex-col bg-background">
-      <header className="border-b bg-card">
+      <header className="sticky top-0 z-30 border-b border-foreground/5 bg-background/85 backdrop-blur-md">
         <div
           className={cn(
             "mx-auto flex w-full max-w-md items-center justify-between gap-3 px-4 py-3",
@@ -38,14 +38,16 @@ export async function AuthShell({
       <div
         className={cn(
           "flex flex-1 flex-col",
-          art && "lg:grid lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]",
+          art &&
+            "lg:grid lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:items-center lg:bg-[#eee9f5] dark:lg:bg-background",
         )}
       >
         {art}
         <main
           className={cn(
             "mx-auto flex w-full max-w-md flex-1 flex-col gap-6 px-4 py-8",
-            art && "lg:justify-center lg:py-16",
+            art &&
+              "lg:my-auto lg:max-w-[30rem] lg:flex-none lg:rounded-[1.75rem] lg:bg-card lg:px-10 lg:py-12 lg:shadow-[0_30px_70px_-40px_rgba(29,21,48,0.45)]",
           )}
         >
           {children}

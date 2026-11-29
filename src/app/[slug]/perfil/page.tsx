@@ -17,7 +17,7 @@ export default async function ProfilePage({
   return (
     <>
       <PageTitle>Perfil</PageTitle>
-      <section className="grid gap-3 rounded-2xl border bg-card p-5">
+      <section className="grid gap-3 rounded-[1.5rem] border border-foreground/5 bg-card p-5 shadow-[0_10px_34px_-22px_rgba(29,21,48,0.35)]">
         <div className="grid gap-0.5">
           <span className="text-sm text-muted-foreground">Nome</span>
           <span className="font-semibold">{user.name}</span>

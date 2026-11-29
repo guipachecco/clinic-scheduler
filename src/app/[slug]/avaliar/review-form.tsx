@@ -36,7 +36,10 @@ export function ReviewForm({ slug }: { slug: string }) {
 
   if (sent) {
     return (
-      <div role="status" className="grid gap-3 rounded-2xl border bg-card p-4">
+      <div
+        role="status"
+        className="grid gap-3 rounded-[1.5rem] border border-foreground/5 bg-card p-4 shadow-[0_10px_34px_-22px_rgba(29,21,48,0.35)]"
+      >
         <p className="flex items-center gap-2 font-semibold">
           <Icon name="check" className="size-5 shrink-0 text-primary-text" />
           Obrigada pela avaliação!
