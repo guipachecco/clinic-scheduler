@@ -444,3 +444,24 @@
   bottom: -14vh;
   height: 34vh;
 }
+
+/* Root overview: 3D icons float, bars grow from the floor. */
+@keyframes corte-float {
+  50% {
+    transform: translateY(-6px) rotate(5deg);
+  }
+}
+@keyframes corte-grow {
+  from {
+    transform: scaleY(0);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .corte-float {
+    animation: corte-float 6s ease-in-out infinite;
+  }
+  .corte-grow {
+    transform-origin: bottom;
+    animation: corte-grow 900ms cubic-bezier(0.2, 0.8, 0.2, 1) 200ms both;
+  }
+}

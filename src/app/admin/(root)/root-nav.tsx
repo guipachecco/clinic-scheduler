@@ -7,9 +7,10 @@ import { usePathname } from "next/navigation";
 import { Icon, type IconName } from "@/components/icon";
 import { cn } from "@/lib/utils";
 
-// Sections of root's area, under the purple header: a bar of tabs with icons,
-// square, the current one filled purple with a yellow edge. Financeiro first.
+// Sections of root's area, in the roxo-noite rail (a row that scrolls
+// sideways on phones): the current one yellow with the Z's slanted edge.
 const ITEMS: { href: Route; label: string; icon: IconName }[] = [
+  { href: "/admin/visao-geral" as Route, label: "Visão geral", icon: "grid" },
   { href: "/admin/zemana" as Route, label: "Financeiro", icon: "wallet" },
   { href: "/admin/clinicas" as Route, label: "Clínicas", icon: "globe" },
   { href: "/admin/recursos" as Route, label: "Recursos", icon: "box" },
@@ -27,25 +28,25 @@ export function RootNav() {
   return (
     <nav
       aria-label="Administração geral"
-      className="-mx-1 overflow-x-auto print:hidden"
+      className="-mx-1 overflow-x-auto md:mx-0 md:overflow-visible print:hidden"
     >
-      <ul className="flex w-max min-w-full gap-1.5 rounded-2xl border bg-card p-1.5">
+      <ul className="flex w-max gap-1 p-1 md:w-auto md:flex-col">
         {ITEMS.map((item) => {
           const current =
             pathname === item.href || pathname.startsWith(`${item.href}/`);
           return (
-            <li key={item.href} className="flex-1 shrink-0">
+            <li key={item.href} className="shrink-0">
               <Link
                 href={item.href}
                 aria-current={current ? "page" : undefined}
                 className={cn(
-                  "flex h-11 items-center justify-center gap-2 rounded-xl px-5 text-sm font-semibold whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  "flex h-11 items-center gap-3 rounded-lg px-3 text-[15px] whitespace-nowrap transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-highlight/70",
                   current
                     ? "corte-active rounded-r-none bg-highlight font-bold text-highlight-foreground"
-                    : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                    : "font-medium text-white/70 hover:bg-white/10 hover:text-white",
                 )}
               >
-                <Icon name={item.icon} className="size-[18px]" />
+                <Icon name={item.icon} className="size-5 shrink-0" />
                 {item.label}
               </Link>
             </li>
