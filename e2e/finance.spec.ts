@@ -203,8 +203,12 @@ test.describe("financeiro", () => {
       .getByRole("listitem")
       .filter({ hasText: `${SERVICE} · ${PATIENT}` });
     await expect(row).toContainText("+ R$ 120,00");
-    page.once("dialog", (dialog) => dialog.accept("Valor lançado errado"));
     await row.getByRole("button", { name: "Estornar" }).click();
+    const reverse = page.getByRole("alertdialog", {
+      name: "Estornar este recebimento?",
+    });
+    await reverse.getByLabel("Motivo do estorno").fill("Valor lançado errado");
+    await reverse.getByRole("button", { name: "Estornar" }).click();
     await expect(
       page.getByRole("listitem").filter({ hasText: `Estorno · ${SERVICE}` }),
     ).toContainText("− R$ 120,00");

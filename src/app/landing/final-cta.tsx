@@ -1,41 +1,44 @@
-import { displayClass, QuoteButton, Sparkle, Sticker, TornEdge } from "./ui";
+import { displayClass, Float3D, QuoteButton, Sticker } from "./ui";
 
-// Step 6: the last call to ask for a quote.
+// Step 6: the last call to ask for a quote, in a purple block with 3D icons.
 export function FinalCta() {
   return (
     <section
       aria-labelledby="landing-final"
-      className="relative bg-[#ffd3f0] text-[#2a0081]"
+      className="relative bg-[#f7f5f8] px-4 pb-20 sm:px-6 lg:pb-28"
     >
-      <TornEdge className="text-[#ffd3f0]" />
-      <div className="relative mx-auto flex w-full max-w-4xl flex-col items-center px-4 pt-20 pb-24 text-center sm:px-6 lg:pt-28 lg:pb-32">
-        <Sparkle className="absolute top-10 left-6 size-8 sm:left-10 sm:size-10" />
-        <Sparkle className="absolute right-6 bottom-16 size-6 sm:right-12 sm:size-9" />
-        <Sticker className="rotate-3 bg-[#f5c700]">Sem compromisso</Sticker>
+      <div className="relative mx-auto flex w-full max-w-6xl flex-col items-center overflow-hidden rounded-[2.25rem] bg-[#2a0081] px-6 py-16 text-center text-white sm:py-20 lg:py-24">
+        <Float3D
+          name="calender"
+          size={176}
+          className="absolute top-8 left-6 hidden w-36 sm:block lg:left-14 lg:w-44"
+        />
+        <Float3D
+          name="tick"
+          size={144}
+          delay={-2}
+          className="absolute top-12 right-6 hidden w-28 sm:block lg:right-16 lg:w-36"
+        />
+        <Float3D
+          name="whatsapp"
+          size={112}
+          delay={-3}
+          className="absolute right-24 bottom-8 hidden w-24 lg:block"
+        />
+        <Sticker className="relative">Sem compromisso</Sticker>
         <h2
           id="landing-final"
-          className={`${displayClass} mt-6 text-[clamp(3.5rem,17vw,8.5rem)]`}
+          className={`${displayClass} relative mt-6 text-[clamp(3rem,12vw,6rem)]`}
         >
-          Bora organizar sua agenda?
+          Bora organizar
+          <br />
+          sua agenda<span className="text-[#f5c700]">?</span>
         </h2>
-        <p className="mt-6 max-w-lg text-lg leading-relaxed font-medium">
+        <p className="relative mt-6 max-w-lg text-lg leading-relaxed text-white/85">
           Chama a gente no WhatsApp, conta como funciona a sua clínica e a gente
           prepara um orçamento pra você.
         </p>
-        <svg
-          viewBox="0 0 120 60"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="3"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-          className="mt-4 h-12 w-24 -rotate-6"
-        >
-          <path d="M8 10c20 2 50 6 62 22 6 8 8 16 6 22" />
-          <path d="M64 44l12 12 12-14" />
-        </svg>
-        <QuoteButton tone="yellow" className="mt-2" />
+        <QuoteButton tone="yellow" className="relative mt-8" />
       </div>
     </section>
   );

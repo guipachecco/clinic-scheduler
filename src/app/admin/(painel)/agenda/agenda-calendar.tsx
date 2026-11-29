@@ -94,6 +94,11 @@ const STEP_LABELS: Record<ViewName, { prev: string; next: string }> = {
   listWeek: { prev: "Semana anterior", next: "Próxima semana" },
 };
 
+// The status colors under the grid, in the order a day goes.
+const LEGEND: { status: Status; label: string }[] = (
+  ["confirmed", "requested", "completed", "no_show"] as const
+).map((status) => ({ status, label: STATUS_LABELS[status] }));
+
 // "08:00": hour labels and event times.
 const TIME_FORMAT = {
   hour: "2-digit",
@@ -246,6 +251,7 @@ export function AgendaCalendar({
   businessHours,
   canCreate,
   showProfessional = false,
+  summary,
   notice,
   aside,
 }: {
@@ -256,6 +262,8 @@ export function AgendaCalendar({
   canCreate: boolean;
   // More than one active professional: each event names hers.
   showProfessional?: boolean;
+  // The day's counts, shown under the header.
+  summary?: ReactNode;
   notice?: ReactNode;
   aside?: ReactNode;
 }) {
@@ -478,8 +486,11 @@ export function AgendaCalendar({
     <div className="grid gap-5">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="grid gap-0.5">
-          <h1 className="font-heading text-[32px] leading-tight font-extrabold">
+          <h1 className="font-heading text-[32px] leading-tight font-extrabold [font-stretch:78%] md:text-[44px] md:leading-none">
             Agenda
+            <span aria-hidden="true" className="corte-dot">
+              .
+            </span>
           </h1>
           <p className="min-h-[1.45em] text-muted-foreground">{rangeTitle}</p>
         </div>
@@ -552,6 +563,8 @@ export function AgendaCalendar({
           ) : null}
         </div>
       </header>
+
+      {summary}
 
       {notice}
 
@@ -664,6 +677,17 @@ export function AgendaCalendar({
               eventResize={handleMove}
             />
           )}
+          <ul aria-label="Legenda" className="agenda-legend">
+            {LEGEND.map((item) => (
+              <li key={item.status}>
+                <span
+                  aria-hidden="true"
+                  className={`fc-status-${item.status}`}
+                />
+                {item.label}
+              </li>
+            ))}
+          </ul>
         </section>
         <AgendaRefreshContext value={refetch}>{aside}</AgendaRefreshContext>
       </div>

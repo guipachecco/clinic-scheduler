@@ -139,10 +139,10 @@ export function PanelNav({ items }: { items: NavItem[] }) {
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex h-11 items-center gap-3 rounded-lg px-3 text-[15px] outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-brand",
+                  "flex h-11 items-center gap-3 rounded-lg px-3 text-[15px] transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-highlight/70",
                   active
-                    ? "bg-highlight font-bold text-highlight-foreground"
-                    : "font-medium text-white hover:bg-white/10",
+                    ? "corte-active rounded-r-none bg-highlight font-bold text-highlight-foreground"
+                    : "font-medium text-white/70 hover:bg-white/10 hover:text-white",
                 )}
               >
                 <NavIconSvg
@@ -156,7 +156,7 @@ export function PanelNav({ items }: { items: NavItem[] }) {
                     className={cn(
                       "ml-auto inline-flex h-[22px] min-w-[22px] items-center justify-center rounded-full px-1.5 text-xs font-bold",
                       active
-                        ? "bg-highlight-foreground text-highlight"
+                        ? "mr-2 bg-[#2a0081] text-white"
                         : "bg-highlight text-highlight-foreground",
                     )}
                   >

@@ -234,3 +234,186 @@
     transform: translateY(12px) scale(0.97);
   }
 }
+
+/* ===== Corte Z (direção A, 2027) =====
+   The Z diagonal (-9deg, the symbol's cut) as the panel's signature: a
+   roxo-noite rail, yellow active item with a slanted edge, cards with a cut
+   corner, and short entrance motion. Motion is off for reduced-motion. */
+:root {
+  --noite: #14033a;
+  --corte-angle: -9deg;
+}
+
+/* Rail (desktop sidebar and phone top bar): noite in both themes. */
+.corte-rail {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: var(--noite);
+  color: #fff;
+}
+/* Two skewed bands crossing the bottom of the rail. */
+.corte-rail::before,
+.corte-rail::after {
+  content: "";
+  position: absolute;
+  left: -20%;
+  right: -20%;
+  z-index: -1;
+  transform: skewY(var(--corte-angle));
+  transform-origin: left;
+  animation: corte-sweep 700ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.corte-rail::before {
+  bottom: 120px;
+  height: 46px;
+  background: var(--highlight);
+}
+.corte-rail::after {
+  bottom: -80px;
+  height: 210px;
+  background: #2a0081;
+  animation-delay: 120ms;
+}
+.corte-rail-z {
+  position: absolute;
+  right: 14px;
+  bottom: 172px;
+  width: 120px;
+  z-index: 0;
+  pointer-events: none;
+  filter: drop-shadow(0 10px 24px rgb(245 199 0 / 0.35));
+}
+.corte-rail-z path {
+  stroke-dasharray: 420;
+  animation:
+    corte-draw 1400ms ease-out 200ms both,
+    corte-fill 500ms ease-out 1100ms both;
+}
+.corte-rail-z circle {
+  animation: corte-pop 400ms cubic-bezier(0.3, 1.6, 0.5, 1) 1400ms both;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+/* Active menu item: yellow with the Z's slanted right edge. */
+.corte-active {
+  clip-path: polygon(0 0, 100% 0, calc(100% - 12px) 100%, 0 100%);
+  animation: corte-wipe 380ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+/* Card with the cut corner: a yellow square turned 45deg peeks in. */
+.corte-card {
+  position: relative;
+  overflow: hidden;
+}
+.corte-card::after {
+  content: "";
+  position: absolute;
+  top: -15px;
+  right: -15px;
+  width: 30px;
+  height: 30px;
+  background: var(--highlight);
+  transform: rotate(45deg);
+  transition: transform 250ms ease;
+}
+.corte-card:hover::after {
+  transform: rotate(45deg) scale(1.35);
+}
+.corte-lead {
+  border-color: transparent;
+  background: #2a0081;
+  color: #fff;
+}
+.corte-lead [data-hint] {
+  color: #ffffffb3;
+}
+
+/* Entrance: rise in a short stagger (set --i on each child). */
+.corte-rise {
+  animation: corte-rise 520ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: calc(var(--i, 0) * 70ms);
+}
+
+/* Yellow dot that ends a page title. */
+.corte-dot {
+  display: inline-block;
+  color: var(--highlight);
+  animation: corte-pop 420ms cubic-bezier(0.3, 1.6, 0.5, 1) 350ms both;
+}
+
+@keyframes corte-sweep {
+  from {
+    transform: skewY(var(--corte-angle)) translateX(-110%);
+  }
+}
+@keyframes corte-draw {
+  from {
+    stroke-dashoffset: 420;
+  }
+}
+@keyframes corte-pop {
+  from {
+    transform: scale(0);
+  }
+}
+@keyframes corte-wipe {
+  from {
+    clip-path: polygon(0 0, 0 0, -12px 100%, 0 100%);
+  }
+}
+@keyframes corte-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .corte-rail::before,
+  .corte-rail::after,
+  .corte-rail-z path,
+  .corte-rail-z circle,
+  .corte-active,
+  .corte-rise,
+  .corte-dot {
+    animation: none;
+  }
+}
+
+/* Phone top bar: noite with a yellow Z strip along its bottom edge. */
+.corte-bar {
+  background: var(--noite);
+  overflow: hidden;
+}
+.corte-bar::after {
+  content: "";
+  position: absolute;
+  left: -10%;
+  right: -10%;
+  bottom: -6px;
+  height: 10px;
+  background: var(--highlight);
+  transform: skewY(-2deg);
+  transform-origin: left;
+  animation: corte-sweep 700ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .corte-bar::after {
+    animation: none;
+  }
+}
+
+/* Short screens: the Z would sit on the menu, so it steps out. */
+@media (max-height: 860px) {
+  .corte-rail-z {
+    display: none;
+  }
+}
+
+@keyframes corte-fill {
+  from {
+    fill-opacity: 0;
+  }
+}

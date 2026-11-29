@@ -19,6 +19,8 @@ import {
   scheduleSessionsAction,
   type ActionResult,
 } from "../../actions";
+import { askConfirm, askText } from "@/components/confirm-dialog";
+import { toast } from "sonner";
 
 const ERROR = "Não foi possível salvar. Tente novamente.";
 const toText = (cents: number) => formatCents(cents).replace("R$ ", "");
@@ -178,13 +180,20 @@ export function ReverseButton({ paymentId }: { paymentId: string }) {
         size="sm"
         variant="outline"
         onClick={async () => {
-          const reason = window.prompt("Motivo do estorno:");
+          const reason = await askText({
+            title: "Estornar este pagamento?",
+            label: "Motivo do estorno",
+            confirmLabel: "Estornar",
+            destructive: true,
+          });
           if (!reason) return;
           const result = await call(() =>
             reversePaymentAction(paymentId, reason),
           );
-          if (result.ok) router.refresh();
-          else setError(summaryError(result));
+          if (result.ok) {
+            toast.success("Pagamento estornado.");
+            router.refresh();
+          } else setError(summaryError(result));
         }}
       >
         Estornar
@@ -711,12 +720,13 @@ export function CancelSaleForm({ saleId }: { saleId: string }) {
 
   async function onSubmit(event: React.FormEvent) {
     event.preventDefault();
-    if (
-      !window.confirm(
-        "Cancelar esta venda? O que já foi pago continua registrado.",
-      )
-    )
-      return;
+    const sure = await askConfirm({
+      title: "Cancelar esta venda?",
+      description: "O que já foi pago continua registrado.",
+      confirmLabel: "Cancelar venda",
+      destructive: true,
+    });
+    if (!sure) return;
     setSaving(true);
     const result = await call(() =>
       cancelSaleAction(saleId, {
@@ -725,8 +735,10 @@ export function CancelSaleForm({ saleId }: { saleId: string }) {
       }),
     );
     setSaving(false);
-    if (result.ok) router.refresh();
-    else setError(result.fieldErrors?.form ?? summaryError(result));
+    if (result.ok) {
+      toast.success("Venda cancelada.");
+      router.refresh();
+    } else setError(result.fieldErrors?.form ?? summaryError(result));
   }
 
   return (

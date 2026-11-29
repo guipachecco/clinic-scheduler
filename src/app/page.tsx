@@ -5,9 +5,11 @@ import "./landing/landing.css";
 
 import { JsonLd } from "./json-ld";
 import { CookieNotice } from "./landing/cookie-notice/cookie-notice";
+import { Faq } from "./landing/faq";
 import { Features } from "./landing/features";
 import { FinalCta } from "./landing/final-cta";
 import { Hero } from "./landing/hero";
+import { HowItWorks } from "./landing/how-it-works";
 import { InsideSection } from "./landing/inside-section";
 import { pricingFor } from "./landing/pricing";
 import { PricingSection } from "./landing/pricing-section";
@@ -86,9 +88,11 @@ export default function HomePage() {
       <main className="flex-1">
         <Hero />
         <ScrollStory />
+        <HowItWorks />
         <Features />
         <InsideSection />
         <PricingSection />
+        <Faq />
         <FinalCta />
       </main>
       <SiteFooter />

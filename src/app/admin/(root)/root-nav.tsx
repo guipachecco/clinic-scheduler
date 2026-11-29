@@ -29,7 +29,7 @@ export function RootNav() {
       aria-label="Administração geral"
       className="-mx-1 overflow-x-auto print:hidden"
     >
-      <ul className="flex w-max min-w-full gap-px border bg-border">
+      <ul className="flex w-max min-w-full gap-1.5 rounded-2xl border bg-card p-1.5">
         {ITEMS.map((item) => {
           const current =
             pathname === item.href || pathname.startsWith(`${item.href}/`);
@@ -39,10 +39,10 @@ export function RootNav() {
                 href={item.href}
                 aria-current={current ? "page" : undefined}
                 className={cn(
-                  "flex h-12 items-center justify-center gap-2 border-b-4 px-5 text-sm font-semibold whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  "flex h-11 items-center justify-center gap-2 rounded-xl px-5 text-sm font-semibold whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
                   current
-                    ? "border-highlight bg-primary text-primary-foreground"
-                    : "border-transparent bg-card text-muted-foreground hover:bg-muted hover:text-foreground",
+                    ? "corte-active rounded-r-none bg-highlight font-bold text-highlight-foreground"
+                    : "text-muted-foreground hover:bg-muted hover:text-foreground",
                 )}
               >
                 <Icon name={item.icon} className="size-[18px]" />

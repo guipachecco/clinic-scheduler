@@ -21,6 +21,7 @@ import {
   quoteStatusAction,
   type ActionResult,
 } from "../../actions";
+import { askConfirm } from "@/components/confirm-dialog";
 
 const ERROR = "Não foi possível concluir. Tente novamente.";
 
@@ -131,10 +132,13 @@ export function QuoteActions({
             type="button"
             variant="outline"
             disabled={busy}
-            onClick={() => {
-              if (window.confirm("Cancelar este orçamento?")) {
-                void act(() => quoteStatusAction(quoteId, "cancelled"));
-              }
+            onClick={async () => {
+              const sure = await askConfirm({
+                title: "Cancelar este orçamento?",
+                confirmLabel: "Cancelar orçamento",
+                destructive: true,
+              });
+              if (sure) void act(() => quoteStatusAction(quoteId, "cancelled"));
             }}
           >
             Cancelar orçamento

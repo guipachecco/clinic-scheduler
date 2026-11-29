@@ -101,7 +101,7 @@ test("a clinic owner signs in with the password alone", async ({ page }) => {
   await expect(nav).toBeVisible();
   const home = nav.getByRole("link", { name: "Início" });
   await expect(home).toHaveAttribute("aria-current", "page");
-  // Proves the bg-highlight utility is generated: highlight yellow #F5C700.
+  // The active item is filled with the highlight yellow #F5C700 (Corte Z).
   await expect(home).toHaveCSS("background-color", "rgb(245, 199, 0)");
 
   // Tab order must follow reading order: "Início" comes before "Sair".

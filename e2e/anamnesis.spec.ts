@@ -384,13 +384,11 @@ test.describe("anamnese", () => {
       await expect(tab.getByText("Sua sessão expirou")).toBeVisible();
       expect(new URL(tab.url()).pathname).toBe(anamnesisPath);
       // A second click asks before leaving without saving.
-      let asked = "";
-      tab.once("dialog", (dialog) => {
-        asked = dialog.message();
-        void dialog.dismiss();
-      });
       await tab.getByRole("link", { name: "Voltar à ficha" }).click();
-      await expect.poll(() => asked).toContain("Sair sem salvar?");
+      const leave = tab.getByRole("alertdialog", { name: "Sair sem salvar?" });
+      await expect(leave).toBeVisible();
+      await leave.getByRole("button", { name: "Voltar" }).click();
+      await expect(leave).toBeHidden();
       expect(new URL(tab.url()).pathname).toBe(anamnesisPath);
       await expect(tab.getByLabel("Principais queixas")).toHaveValue(
         "Texto que não se perde",
@@ -416,13 +414,12 @@ test.describe("anamnese", () => {
 
   test("deletes an anamnesis after confirming", async () => {
     await openNewAnamnesis(PATIENTS.remove.id);
-    page.once("dialog", (dialog) => {
-      expect(dialog.message()).toBe(
-        "Excluir esta anamnese? Não dá para desfazer.",
-      );
-      void dialog.accept();
-    });
     await page.getByRole("button", { name: "Excluir anamnese" }).click();
+    const sure = page.getByRole("alertdialog", {
+      name: "Excluir esta anamnese?",
+    });
+    await expect(sure).toContainText("Não dá para desfazer.");
+    await sure.getByRole("button", { name: "Excluir" }).click();
     await expect(page).toHaveURL(
       new RegExp(`/admin/pacientes/${PATIENTS.remove.id}$`),
     );

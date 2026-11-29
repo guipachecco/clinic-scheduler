@@ -16,6 +16,8 @@ import {
   reverseReceiptAction,
   type ActionResult,
 } from "./actions";
+import { askText } from "@/components/confirm-dialog";
+import { toast } from "sonner";
 
 const ERROR = "Não foi possível salvar. Tente novamente.";
 const toText = (cents: number) => formatCents(cents).replace("R$ ", "");
@@ -210,13 +212,20 @@ export function ReverseReceiptButton({ receiptId }: { receiptId: string }) {
         size="sm"
         variant="outline"
         onClick={async () => {
-          const reason = window.prompt("Motivo do estorno:");
+          const reason = await askText({
+            title: "Estornar este recebimento?",
+            label: "Motivo do estorno",
+            confirmLabel: "Estornar",
+            destructive: true,
+          });
           if (!reason) return;
           const result = await call(() =>
             reverseReceiptAction(receiptId, reason),
           );
-          if (result.ok) router.refresh();
-          else setError(summaryError(result));
+          if (result.ok) {
+            toast.success("Recebimento estornado.");
+            router.refresh();
+          } else setError(summaryError(result));
         }}
       >
         Estornar
