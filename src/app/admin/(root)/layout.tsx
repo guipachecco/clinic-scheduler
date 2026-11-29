@@ -19,7 +19,7 @@ export default async function RootAreaLayout({
 
   return (
     <div className="flex flex-1 flex-col">
-      <header className="flex items-center justify-between gap-3 bg-brand px-4 py-3 text-brand-foreground md:px-8 print:hidden">
+      <header className="corte-bar relative flex items-center justify-between gap-3 px-4 py-3 text-white md:px-8 print:hidden">
         <div className="flex min-w-0 items-center gap-4">
           <BrandImage kind="horizontal" size={140} onBrand />
           <p className="hidden font-heading text-lg font-bold tracking-wide sm:block">
@@ -27,8 +27,11 @@ export default async function RootAreaLayout({
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <ThemeToggle initialTheme={theme} />
-          <SignOutButton />
+          <ThemeToggle
+            initialTheme={theme}
+            className="border-white/25 bg-transparent text-white hover:bg-white/10 focus-visible:ring-highlight focus-visible:ring-offset-0"
+          />
+          <SignOutButton className="border-white/25 bg-transparent text-white hover:bg-white/10 hover:text-white focus-visible:border-white/25 focus-visible:ring-highlight focus-visible:ring-offset-0" />
         </div>
       </header>
       <main className="mx-auto grid w-full max-w-6xl flex-1 grid-cols-1 content-start gap-6 bg-background px-4 py-6 md:px-8 md:py-8">

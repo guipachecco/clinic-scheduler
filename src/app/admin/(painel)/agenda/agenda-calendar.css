@@ -10,9 +10,10 @@
   --fc-neutral-bg-color: var(--muted);
   --fc-neutral-text-color: var(--muted-foreground);
   --fc-list-event-hover-bg-color: var(--accent);
-  --fc-today-bg-color: color-mix(in srgb, var(--highlight) 10%, transparent);
+  --fc-today-bg-color: color-mix(in srgb, var(--primary) 4%, transparent);
   --fc-highlight-color: color-mix(in srgb, var(--highlight) 30%, transparent);
-  --fc-now-indicator-color: var(--primary);
+  /* Yellow "now" line: the brand's dot, the same as the legend. */
+  --fc-now-indicator-color: var(--highlight);
   --fc-small-font-size: 0.8125rem;
 
   --fc-event-bg-color: var(--status-confirmed);
@@ -89,9 +90,15 @@
 }
 
 .agenda-calendar .fc-day-today .agenda-day-number {
-  background: var(--highlight);
-  color: var(--highlight-foreground);
+  min-width: 1.875rem;
+  border-radius: 9999px;
+  background: var(--primary);
+  color: var(--primary-foreground);
   font-weight: 800;
+}
+
+.agenda-calendar .fc .fc-timegrid-now-indicator-line {
+  border-width: 2px 0 0;
 }
 
 /* Time grid: hour labels on the left, thin row lines, light columns. */
@@ -181,6 +188,23 @@
   margin: 1px 2px;
 }
 
+/* A status stripe on the left of every block; confirmed gets the yellow dot
+   color so it stands apart from the purple fill. */
+.agenda-calendar .fc .fc-timegrid-event,
+.agenda-calendar .fc .fc-daygrid-block-event {
+  border-left: 3px solid var(--fc-event-border-color);
+}
+/* Corte Z: each timed block loses its bottom-right corner. */
+.agenda-calendar .fc .fc-timegrid-event {
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    100% calc(100% - 9px),
+    calc(100% - 9px) 100%,
+    0 100%
+  );
+}
+
 .agenda-calendar .fc .fc-timegrid-event .fc-event-main {
   padding: 0.375rem 0.5rem;
 }
@@ -263,7 +287,7 @@
 
 .agenda-calendar .fc-status-confirmed {
   --fc-event-bg-color: var(--status-confirmed);
-  --fc-event-border-color: var(--status-confirmed);
+  --fc-event-border-color: var(--highlight);
   --fc-event-text-color: var(--status-confirmed-foreground);
 }
 
@@ -321,6 +345,32 @@
 
 .agenda-calendar .agenda-block strong {
   color: var(--foreground);
+}
+
+/* Legend under the grid: each swatch reuses its status class's colors. */
+
+.agenda-calendar .agenda-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  padding: 0.625rem 1rem;
+  border-top: 1px solid var(--border);
+  font-size: 0.75rem;
+  color: var(--muted-foreground);
+}
+
+.agenda-calendar .agenda-legend li {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.agenda-calendar .agenda-legend span {
+  width: 0.75rem;
+  height: 0.75rem;
+  border-left: 3px solid var(--fc-event-border-color);
+  border-radius: 3px;
+  background: var(--fc-event-bg-color);
 }
 
 /* List view. */

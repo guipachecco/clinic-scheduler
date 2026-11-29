@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 
+import { Toaster } from "@/components/ui/sonner";
+
 export const metadata: Metadata = {
   title: {
     default: "Painel",
@@ -9,5 +11,11 @@ export const metadata: Metadata = {
 };
 
 export default function AdminLayout({ children }: LayoutProps<"/admin">) {
-  return children;
+  return (
+    <>
+      {children}
+      {/* "Done" notices after an action (toast() from sonner). */}
+      <Toaster position="top-center" />
+    </>
+  );
 }

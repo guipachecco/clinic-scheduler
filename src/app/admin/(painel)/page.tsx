@@ -1,3 +1,4 @@
+import { CalendarDays, Globe, type LucideIcon, Wallet } from "lucide-react";
 import type { Metadata, Route } from "next";
 import Link from "next/link";
 
@@ -16,24 +17,44 @@ import { NextCard } from "./home/next-card";
 
 export const metadata: Metadata = { title: "Início" };
 
+// Same card as the agenda's day summary: label and icon, big number, hint.
 function Stat({
   id,
+  title,
   value,
   label,
+  icon: StatIcon,
+  index,
 }: {
   id: string;
+  title: string;
   value: string;
   label: string;
+  icon: LucideIcon;
+  index: number;
 }) {
   return (
     <div
       data-testid={`stat-${id}`}
-      className="grid min-w-0 rounded-2xl border bg-card px-2.5 py-2.5 shadow-xs"
+      style={{ "--i": index } as React.CSSProperties}
+      className={`corte-card corte-rise grid min-w-0 gap-1 rounded-2xl border bg-card p-3 sm:p-4 ${index === 0 ? "corte-lead" : ""}`}
     >
-      <span className="font-heading text-base font-extrabold break-words sm:text-xl">
+      <span
+        data-hint
+        className="flex items-center justify-between gap-2 pr-4 text-xs font-medium text-muted-foreground sm:text-sm"
+      >
+        {title}
+        <StatIcon
+          aria-hidden="true"
+          className="size-4 shrink-0 sm:size-[18px]"
+        />
+      </span>
+      <span className="font-heading text-xl leading-none font-extrabold break-words [font-stretch:78%] sm:text-[28px]">
         {value}
       </span>
-      <span className="text-xs text-muted-foreground">{label}</span>
+      <span data-hint className="text-xs text-muted-foreground">
+        {label}
+      </span>
     </div>
   );
 }
@@ -98,13 +119,30 @@ export default async function PanelHomePage() {
       <div
         className={`grid gap-2 ${summary.previsto ? "grid-cols-[1fr_1fr_1.5fr]" : "grid-cols-2"}`}
       >
-        <Stat id="hoje" value={String(summary.count)} label="hoje" />
-        <Stat id="site" value={String(summary.online)} label="pelo site" />
+        <Stat
+          id="hoje"
+          index={0}
+          title="Hoje"
+          value={String(summary.count)}
+          label="atendimentos hoje"
+          icon={CalendarDays}
+        />
+        <Stat
+          id="site"
+          index={1}
+          title="Pelo site"
+          value={String(summary.online)}
+          label="marcados online"
+          icon={Globe}
+        />
         {summary.previsto ? (
           <Stat
             id="previsto"
+            index={2}
+            title="Previsto"
             value={`${formatCents(Math.round(summary.previsto.cents / 100) * 100).replace(",00", "")}${summary.previsto.partial ? "+" : ""}`}
-            label="previsto"
+            label="para hoje"
+            icon={Wallet}
           />
         ) : null}
       </div>

@@ -14,6 +14,8 @@ import {
   createExpenseAction,
   type ActionResult,
 } from "../actions";
+import { askText } from "@/components/confirm-dialog";
+import { toast } from "sonner";
 
 const ERROR = "Não foi possível salvar. Tente novamente.";
 
@@ -149,7 +151,12 @@ export function CancelExpenseButton({ id }: { id: string }) {
         size="sm"
         variant="outline"
         onClick={async () => {
-          const reason = window.prompt("Motivo do cancelamento:");
+          const reason = await askText({
+            title: "Cancelar esta despesa?",
+            label: "Motivo do cancelamento",
+            confirmLabel: "Cancelar despesa",
+            destructive: true,
+          });
           if (!reason) return;
           let result: ActionResult;
           try {
@@ -157,8 +164,10 @@ export function CancelExpenseButton({ id }: { id: string }) {
           } catch {
             result = { ok: false, formError: ERROR };
           }
-          if (result.ok) router.refresh();
-          else setError(result.formError ?? ERROR);
+          if (result.ok) {
+            toast.success("Despesa cancelada.");
+            router.refresh();
+          } else setError(result.formError ?? ERROR);
         }}
       >
         Cancelar

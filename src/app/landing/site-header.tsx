@@ -28,7 +28,7 @@ export function SiteHeader() {
   const isClient = isBrowser && data?.user.role === "client";
 
   return (
-    <header className="sticky top-0 z-40 h-(--site-header-h) border-b-[3px] border-foreground/10 bg-background">
+    <header className="sticky top-0 z-40 h-(--site-header-h) border-b border-foreground/5 bg-background/85 backdrop-blur-md">
       <div className="mx-auto flex h-full w-full max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
         <Link
           href="/"

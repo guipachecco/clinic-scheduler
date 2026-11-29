@@ -15,8 +15,11 @@ export function PageHeader({
         {eyebrow ? (
           <p className="text-sm text-muted-foreground">{eyebrow}</p>
         ) : null}
-        <h1 className="font-heading text-2xl font-bold tracking-tight break-words md:text-3xl">
+        <h1 className="font-heading text-3xl leading-none font-extrabold tracking-tight break-words [font-stretch:78%] md:text-[44px]">
           {title}
+          <span aria-hidden="true" className="corte-dot">
+            .
+          </span>
         </h1>
       </div>
       {children ? (

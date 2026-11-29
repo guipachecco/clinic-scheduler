@@ -27,3 +27,23 @@
     transform: none !important;
   }
 }
+
+/* 2027 look: 3D icons float, the colour blobs drift. */
+@keyframes landing-float {
+  50% {
+    transform: translateY(-12px) rotate(5deg);
+  }
+}
+@keyframes landing-drift {
+  50% {
+    transform: translate(40px, -30px) scale(1.08);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .landing-float {
+    animation: landing-float 6s ease-in-out infinite;
+  }
+  .landing-mesh {
+    animation: landing-drift 14s ease-in-out infinite;
+  }
+}

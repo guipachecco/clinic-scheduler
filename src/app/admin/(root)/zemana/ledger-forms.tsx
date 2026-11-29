@@ -16,6 +16,7 @@ import {
   setLedgerPaidAction,
   type LedgerActionResult,
 } from "./actions";
+import { askConfirm } from "@/components/confirm-dialog";
 
 const ERROR = "Não foi possível salvar. Tente novamente.";
 
@@ -217,9 +218,13 @@ export function LedgerRowActions({
         variant="ghost"
         disabled={busy}
         className="rounded-none text-destructive"
-        onClick={() => {
-          if (window.confirm("Excluir este lançamento?"))
-            void run(() => deleteLedgerEntryAction(id));
+        onClick={async () => {
+          const sure = await askConfirm({
+            title: "Excluir este lançamento?",
+            confirmLabel: "Excluir",
+            destructive: true,
+          });
+          if (sure) void run(() => deleteLedgerEntryAction(id));
         }}
       >
         Excluir

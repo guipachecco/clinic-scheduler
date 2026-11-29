@@ -220,7 +220,7 @@ function BarIcon({
         className="size-[22px] shrink-0"
       />
       {badge > 0 ? (
-        <span className="absolute -top-1 right-0 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-brand px-1 text-[10px] font-bold text-brand-foreground">
+        <span className="absolute -top-1 right-0 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-highlight px-1 text-[10px] font-bold text-highlight-foreground ring-2 ring-card">
           <span aria-hidden="true">{badge}</span>
           <span className="sr-only">
             , {badge} {item.badgeLabel}

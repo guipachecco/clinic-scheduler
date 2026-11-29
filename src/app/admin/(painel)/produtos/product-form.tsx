@@ -23,6 +23,8 @@ import {
   deleteProductAction,
   updateProductAction,
 } from "./actions";
+import { askConfirm } from "@/components/confirm-dialog";
+import { toast } from "sonner";
 
 const SAVE_ERROR = "Não foi possível salvar. Tente novamente.";
 
@@ -138,12 +140,18 @@ export function ProductForm(props: Props) {
 
   async function onDelete() {
     if (props.mode !== "edit") return;
-    if (!window.confirm("Excluir este produto?")) return;
+    const sure = await askConfirm({
+      title: "Excluir este produto?",
+      confirmLabel: "Excluir",
+      destructive: true,
+    });
+    if (!sure) return;
     setDeleting(true);
     setFormError(null);
     try {
       const result = await deleteProductAction(props.id);
       if (result.ok) {
+        toast.success("Produto excluído.");
         router.push("/admin/produtos");
         return;
       }

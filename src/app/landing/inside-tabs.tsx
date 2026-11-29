@@ -75,10 +75,10 @@ export function InsideTabs({ tabs }: { tabs: InsideTab[] }) {
               onClick={() => select(index)}
               onKeyDown={(event) => onKeyDown(event, index)}
               className={cn(
-                "min-h-11 rounded-full border-[3px] border-[#2a0081] px-5 font-heading text-base font-extrabold transition-transform duration-100 outline-none focus-visible:ring-4 focus-visible:ring-[#2a0081]/40",
+                "min-h-11 rounded-full px-5 font-heading text-base font-bold transition-colors duration-150 outline-none focus-visible:ring-4 focus-visible:ring-[#2a0081]/40",
                 selected
-                  ? "-rotate-2 bg-[#2a0081] text-white shadow-[3px_3px_0_0_#f5c700]"
-                  : "bg-white text-[#2a0081] shadow-[3px_3px_0_0_#2a0081]",
+                  ? "bg-[#2a0081] text-white shadow-[0_10px_24px_-12px_#2a0081]"
+                  : "bg-white text-[#1d1530] shadow-[0_6px_18px_-10px_rgba(29,21,48,0.35)] hover:bg-[#f7f5f8]",
               )}
             >
               {tab.label}
@@ -99,13 +99,13 @@ export function InsideTabs({ tabs }: { tabs: InsideTab[] }) {
         >
           <div className="flex flex-wrap items-end justify-center gap-8 lg:gap-10">
             {tab.desktop ? (
-              <div className="w-full min-w-0 -rotate-1 overflow-hidden rounded-[20px] border-[3px] border-[#2a0081] bg-white shadow-[8px_8px_0_0_#2a0081] md:flex-1">
-                <div className="flex h-7 items-center gap-1.5 border-b-[3px] border-[#2a0081] bg-[#ffd3f0] pl-3">
+              <div className="w-full min-w-0 overflow-hidden rounded-[20px] bg-white shadow-[0_40px_80px_-40px_rgba(20,3,58,0.55)] md:flex-1">
+                <div className="flex h-7 items-center gap-1.5 bg-[#f3eff8] pl-3">
                   {[0, 1, 2].map((dot) => (
                     <i
                       key={dot}
                       aria-hidden="true"
-                      className="size-2.5 rounded-full border-2 border-[#2a0081] bg-white"
+                      className="size-2.5 rounded-full bg-[#1d1530]/20"
                     />
                   ))}
                 </div>
@@ -125,7 +125,7 @@ export function InsideTabs({ tabs }: { tabs: InsideTab[] }) {
             {tab.phone ? (
               <div
                 className={cn(
-                  "w-44 shrink-0 rotate-3 overflow-hidden rounded-[30px] border-4 border-[#2a0081] bg-white shadow-[8px_8px_0_0_#2a0081]",
+                  "w-44 shrink-0 rotate-3 overflow-hidden rounded-[30px] border-[6px] border-[#14033a] bg-white shadow-[0_40px_70px_-30px_rgba(20,3,58,0.6)]",
                   tab.desktop ? "sm:w-52" : "sm:w-60",
                 )}
               >
@@ -140,7 +140,7 @@ export function InsideTabs({ tabs }: { tabs: InsideTab[] }) {
             ) : null}
           </div>
           <div className="mt-8 flex justify-center">
-            <Sticker className="-rotate-2 bg-[#f5c700]">{tab.caption}</Sticker>
+            <Sticker>{tab.caption}</Sticker>
           </div>
         </div>
       ))}

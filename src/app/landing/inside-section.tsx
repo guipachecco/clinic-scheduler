@@ -1,6 +1,6 @@
 import { InsideTabs, type InsideTab } from "./inside-tabs";
 import { RiseIn } from "./motion";
-import { displayClass, Sticker, TornEdge } from "./ui";
+import { displayClass, Sticker } from "./ui";
 
 const BASE = "/landing/por-dentro";
 
@@ -57,14 +57,13 @@ export function InsideSection() {
   return (
     <section
       aria-labelledby="landing-inside"
-      className="relative bg-[#ffd3f0] text-[#2a0081]"
+      className="relative bg-[#eee9f5] text-[#1d1530]"
     >
-      <TornEdge className="text-[#ffd3f0]" />
       <div className="mx-auto w-full max-w-6xl px-4 pt-16 pb-24 sm:px-6 lg:pt-24 lg:pb-32">
-        <Sticker className="-rotate-2 bg-[#f5c700]">Por dentro</Sticker>
+        <Sticker>Por dentro</Sticker>
         <h2
           id="landing-inside"
-          className={`${displayClass} mt-6 text-[clamp(3.25rem,16vw,7.5rem)]`}
+          className={`${displayClass} mt-5 text-[clamp(2.75rem,10vw,4.75rem)]`}
         >
           Olha só como fica.
         </h2>

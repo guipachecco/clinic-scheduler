@@ -5,6 +5,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { getTheme } from "@/lib/theme-server";
 import { countRequestedFrom } from "@/modules/appointments/appointments";
 import { moduleActive, requireAdmin } from "@/modules/auth/session";
+import { initialsFor } from "@/modules/branding/palettes";
 import { vocabulary } from "@/modules/business-type/vocabulary";
 
 import { MobileNav } from "./mobile-nav";
@@ -72,7 +73,7 @@ export default async function PanelLayout({
   return (
     <div className="flex flex-1 flex-col md:flex-row">
       {/* Phone: compact top bar; the sections live in the bottom bar. */}
-      <header className="flex items-center justify-between gap-3 bg-brand px-4 py-2.5 text-brand-foreground md:hidden">
+      <header className="corte-bar sticky top-0 z-30 flex items-center justify-between gap-3 px-4 py-2.5 text-white md:hidden">
         <div className="flex min-w-0 items-center gap-3">
           <BrandImage kind="symbol" size={32} onBrand />
           <p className="min-w-0 text-sm font-semibold break-words">
@@ -81,19 +82,60 @@ export default async function PanelLayout({
         </div>
         {switchClinic}
       </header>
-      <aside className="hidden bg-brand px-4 py-6 text-brand-foreground md:sticky md:top-0 md:flex md:h-screen md:w-60 md:shrink-0 md:flex-col md:items-stretch md:gap-y-6">
-        <div className="grid min-w-0 gap-2">
-          <BrandImage kind="horizontal" size={160} onBrand />
-          <p className="text-sm font-semibold break-words">
-            {session.clinic.name}
-          </p>
+      {/* Corte Z rail: roxo-noite in both themes, crossed by the Z diagonal. */}
+      <aside className="corte-rail hidden px-4 py-6 md:sticky md:top-0 md:flex md:h-screen md:w-60 md:shrink-0 md:flex-col md:items-stretch md:gap-y-5">
+        <svg
+          aria-hidden="true"
+          viewBox="-10 -10 120 120"
+          className="corte-rail-z"
+        >
+          <defs>
+            <mask
+              id="corte-rail-mask"
+              maskUnits="userSpaceOnUse"
+              x="-20"
+              y="-20"
+              width="140"
+              height="140"
+            >
+              <path
+                d="M28 0H72C87.5 0 100 12.5 100 28V72C100 87.5 87.5 100 72 100H28C12.5 100 0 87.5 0 72V28C0 12.5 12.5 0 28 0Z"
+                fill="#fff"
+              />
+              <path d="M-10 31H58L17 69H-10Z M110 69H42L83 31H110Z" />
+            </mask>
+          </defs>
+          <path
+            d="M28 0H72C87.5 0 100 12.5 100 28V72C100 87.5 87.5 100 72 100H28C12.5 100 0 87.5 0 72V28C0 12.5 12.5 0 28 0Z"
+            fill="#f5c700"
+            stroke="#14033a"
+            strokeWidth="3"
+            mask="url(#corte-rail-mask)"
+          />
+          <circle cx="87" cy="55" r="8" fill="#ffd3f0" />
+        </svg>
+        <div className="px-2">
+          <BrandImage kind="horizontal" size={150} onBrand />
+        </div>
+        <div className="grid min-w-0 gap-1.5 rounded-xl border border-white/15 bg-white/5 p-3">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <span
+              aria-hidden="true"
+              className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-highlight text-xs font-bold text-highlight-foreground"
+            >
+              {initialsFor(session.clinic.name)}
+            </span>
+            <p className="min-w-0 text-sm leading-tight font-semibold break-words">
+              {session.clinic.name}
+            </p>
+          </div>
           {switchClinic}
         </div>
         <div className="w-full min-w-0 md:min-h-0 md:w-auto md:overflow-y-auto">
           <PanelNav items={navItems} />
         </div>
-        <div className="flex min-w-0 items-center gap-3 md:mt-auto md:flex-col md:items-stretch">
-          <div className="flex min-w-0 items-center gap-2.5 rounded-xl bg-brand-muted p-3">
+        <div className="flex min-w-0 items-center gap-3 border-t border-white/15 pt-4 md:mt-auto md:flex-col md:items-stretch">
+          <div className="flex min-w-0 items-center gap-2.5 px-1">
             <span
               aria-hidden="true"
               className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-brand-accent font-bold text-brand-accent-foreground"
@@ -105,8 +147,11 @@ export default async function PanelLayout({
             </span>
           </div>
           <div className="flex items-center gap-2">
-            <ThemeToggle initialTheme={theme} />
-            <SignOutButton />
+            <ThemeToggle
+              initialTheme={theme}
+              className="border-white/25 bg-transparent text-white hover:bg-white/10 focus-visible:ring-highlight focus-visible:ring-offset-0"
+            />
+            <SignOutButton className="border-white/25 bg-transparent text-white hover:bg-white/10 hover:text-white focus-visible:border-white/25 focus-visible:ring-highlight focus-visible:ring-offset-0" />
           </div>
         </div>
       </aside>

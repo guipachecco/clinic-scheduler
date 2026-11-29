@@ -32,6 +32,7 @@ import {
   type SaveResult,
 } from "../actions";
 import { rememberSaved, startingPoint } from "../latest";
+import { askConfirm } from "@/components/confirm-dialog";
 
 // The anamnesis form. Drafts live only on the server: nothing is written to
 // localStorage, sessionStorage or IndexedDB (the phone may be shared). Every
@@ -276,14 +277,17 @@ export function AnamnesisForm({
       }
       event.preventDefault();
       if (leaveFailed.current) {
-        if (
-          window.confirm(
-            "Sair sem salvar? O que você digitou depois do último salvamento será perdido.",
-          )
-        ) {
+        void askConfirm({
+          title: "Sair sem salvar?",
+          description:
+            "O que você digitou depois do último salvamento será perdido.",
+          confirmLabel: "Sair sem salvar",
+          destructive: true,
+        }).then((sure) => {
+          if (!sure) return;
           closed.current = true;
           router.push((url.pathname + url.search + url.hash) as Route);
-        }
+        });
         return;
       }
       void save().then((ok) => {
@@ -336,8 +340,14 @@ export function AnamnesisForm({
     link.click();
   };
 
-  const remove = () => {
-    if (!window.confirm("Excluir esta anamnese? Não dá para desfazer.")) return;
+  const remove = async () => {
+    const sure = await askConfirm({
+      title: "Excluir esta anamnese?",
+      description: "Não dá para desfazer.",
+      confirmLabel: "Excluir",
+      destructive: true,
+    });
+    if (!sure) return;
     if (timer.current) {
       clearTimeout(timer.current);
       timer.current = null;
