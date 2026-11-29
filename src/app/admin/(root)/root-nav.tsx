@@ -43,7 +43,7 @@ export function RootNav() {
                   "flex h-11 items-center gap-3 rounded-lg px-3 text-[15px] whitespace-nowrap transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-highlight/70",
                   current
                     ? "corte-active rounded-r-none bg-highlight font-bold text-highlight-foreground"
-                    : "font-medium text-white/70 hover:bg-white/10 hover:text-white",
+                    : "font-medium text-white/85 hover:bg-white/10 hover:text-white",
                 )}
               >
                 <Icon name={item.icon} className="size-5 shrink-0" />

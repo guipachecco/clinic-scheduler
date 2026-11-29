@@ -8,6 +8,7 @@ import {
   useSpring,
   useTransform,
 } from "motion/react";
+import Image from "next/image";
 import { useEffect, useRef } from "react";
 
 import { cn } from "@/lib/utils";
@@ -89,39 +90,79 @@ export function BalanceCard({
   receivedCents: number;
   paidCents: number;
 }) {
-  const { rotateX, rotateY, handlers } = useTilt(9);
+  const { rotateX, rotateY, handlers } = useTilt(7);
   const total = receivedCents + paidCents;
   const inShare = total === 0 ? 0.5 : receivedCents / total;
+  const negative = balanceCents < 0;
   return (
     <div className="[perspective:1100px]" {...handlers}>
       <motion.section
         aria-label={`Saldo de ${monthName}`}
         style={{ rotateX, rotateY, transformStyle: "preserve-3d" }}
-        className="relative grid min-h-64 content-between gap-6 overflow-hidden bg-brand p-6 text-brand-foreground shadow-[0_30px_60px_-30px_rgb(42_0_129/0.7)] md:p-8"
+        className="relative grid min-h-64 content-between gap-6 overflow-hidden rounded-[1.75rem] bg-[#14033a] p-6 text-white shadow-[0_40px_70px_-30px_rgb(42_0_129/0.75)] md:p-8"
       >
-        {/* Depth: a yellow block and a pink plate behind the numbers. */}
+        {/* Depth: a purple glow, the Z diagonal band and the 3D money. */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -top-10 -right-10 size-48 bg-highlight opacity-90"
-          style={{ transform: "translateZ(-40px) rotate(12deg)" }}
+          className="pointer-events-none absolute inset-0"
+          style={{
+            background:
+              "radial-gradient(60% 80% at 85% 10%, rgb(124 92 255 / 0.55), transparent 60%), radial-gradient(50% 70% at 10% 110%, rgb(42 0 129 / 0.9), transparent 70%)",
+            transform: "translateZ(-30px)",
+          }}
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -bottom-16 left-1/3 h-32 w-72 bg-brand-accent opacity-25"
-          style={{ transform: "translateZ(-20px) rotate(-6deg)" }}
+          className="pointer-events-none absolute -right-16 -bottom-6 -left-16 h-10 -skew-y-[9deg] bg-highlight/90"
+          style={{ transform: "translateZ(-10px) skewY(-9deg)" }}
         />
         <div
-          className="relative grid gap-1"
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-4 right-2 w-40 md:right-6 md:w-48"
+          style={{ transform: "translateZ(70px)" }}
+        >
+          <Image
+            src="/landing/3d/wallet.webp"
+            alt=""
+            width={192}
+            height={192}
+            priority
+            className="corte-float w-full drop-shadow-[0_24px_30px_rgb(0_0_0/0.45)]"
+          />
+          <Image
+            src="/landing/3d/dollar.webp"
+            alt=""
+            width={80}
+            height={80}
+            className="corte-float absolute top-24 -left-8 w-16 drop-shadow-[0_14px_18px_rgb(0_0_0/0.4)] [animation-delay:-2s] md:w-20"
+          />
+          <Image
+            src="/landing/3d/money.webp"
+            alt=""
+            width={96}
+            height={96}
+            className="corte-float absolute -right-4 bottom-0 w-20 rotate-12 drop-shadow-[0_14px_18px_rgb(0_0_0/0.4)] [animation-delay:-4s] md:w-24"
+          />
+        </div>
+        <div
+          className="relative grid max-w-[60%] gap-1"
           style={{ transform: "translateZ(50px)" }}
         >
-          <span className="text-xs font-semibold tracking-[0.2em] uppercase opacity-80">
+          <span className="inline-flex w-fit items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-bold tracking-[0.14em] uppercase">
+            <span
+              aria-hidden="true"
+              className="size-2 rounded-full bg-highlight"
+            />
             Saldo · {monthName}
           </span>
           <CountUp
             cents={balanceCents}
-            className="font-heading text-5xl font-extrabold md:text-6xl"
+            className={cn(
+              "mt-2 font-heading text-5xl leading-none font-extrabold [font-stretch:78%] drop-shadow-[0_6px_20px_rgb(245_199_0/0.35)] md:text-7xl",
+              negative ? "text-[#ff8fb8]" : "text-highlight",
+            )}
           />
-          <span className="text-sm opacity-80">entrou menos paguei</span>
+          <span className="text-sm text-white/75">entrou menos paguei</span>
         </div>
         <div
           className="relative grid gap-3"
@@ -129,25 +170,31 @@ export function BalanceCard({
         >
           {/* Share of the month's money: in (yellow) vs out (pink). */}
           <div
-            className="flex h-3 w-full overflow-hidden bg-brand-muted"
+            className="flex h-3.5 w-full gap-1 overflow-hidden rounded-full bg-white/10 p-0.5"
             role="img"
             aria-label={`Entrou ${formatCents(receivedCents)}, paguei ${formatCents(paidCents)}`}
           >
             <motion.div
-              className="h-full bg-highlight"
+              className="h-full rounded-full bg-highlight shadow-[0_0_14px_rgb(245_199_0/0.6)]"
               initial={false}
               animate={{ width: `${inShare * 100}%` }}
               transition={{ type: "spring", stiffness: 90, damping: 16 }}
             />
-            <div className="h-full flex-1 bg-brand-accent" />
+            <div className="h-full flex-1 rounded-full bg-brand-accent" />
           </div>
           <div className="flex flex-wrap justify-between gap-2 text-sm">
-            <span className="flex items-center gap-2">
-              <span className="size-2.5 bg-highlight" aria-hidden="true" />
+            <span className="flex items-center gap-2 rounded-full bg-white/10 px-3 py-1.5">
+              <span
+                className="size-2.5 rounded-full bg-highlight"
+                aria-hidden="true"
+              />
               Entrou <CountUp cents={receivedCents} className="font-bold" />
             </span>
-            <span className="flex items-center gap-2">
-              <span className="size-2.5 bg-brand-accent" aria-hidden="true" />
+            <span className="flex items-center gap-2 rounded-full bg-white/10 px-3 py-1.5">
+              <span
+                className="size-2.5 rounded-full bg-brand-accent"
+                aria-hidden="true"
+              />
               Paguei <CountUp cents={paidCents} className="font-bold" />
             </span>
           </div>

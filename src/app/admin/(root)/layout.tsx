@@ -45,7 +45,7 @@ export default async function RootAreaLayout({
           />
           ROOT · ADMINISTRAÇÃO GERAL
         </p>
-        <div className="min-w-0 md:min-h-0 md:overflow-y-auto">
+        <div className="min-w-0 [scrollbar-width:thin] [scrollbar-color:rgb(255_255_255/0.25)_transparent] md:min-h-0 md:overflow-y-auto">
           <RootNav />
         </div>
         <div className="mt-auto hidden items-center gap-2 border-t border-white/15 pt-4 md:flex">

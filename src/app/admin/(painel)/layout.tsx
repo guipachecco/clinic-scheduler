@@ -131,7 +131,7 @@ export default async function PanelLayout({
           </div>
           {switchClinic}
         </div>
-        <div className="w-full min-w-0 md:min-h-0 md:w-auto md:overflow-y-auto">
+        <div className="w-full min-w-0 [scrollbar-width:thin] [scrollbar-color:rgb(255_255_255/0.25)_transparent] md:min-h-0 md:w-auto md:overflow-y-auto">
           <PanelNav items={navItems} />
         </div>
         <div className="flex min-w-0 items-center gap-3 border-t border-white/15 pt-4 md:mt-auto md:flex-col md:items-stretch">

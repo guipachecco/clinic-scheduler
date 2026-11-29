@@ -465,3 +465,15 @@
     animation: corte-grow 900ms cubic-bezier(0.2, 0.8, 0.2, 1) 200ms both;
   }
 }
+
+/* Short screens: the big bands would cross the menu items, so only a thin
+   yellow strip stays along the bottom of the rail. */
+@media (max-height: 860px) {
+  .corte-rail::before {
+    bottom: -12px;
+    height: 18px;
+  }
+  .corte-rail::after {
+    display: none;
+  }
+}
