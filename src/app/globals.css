@@ -417,3 +417,18 @@
     fill-opacity: 0;
   }
 }
+
+/* Screen entrance (panel template): opacity only, see template.tsx. */
+.corte-fade {
+  animation: corte-fade 360ms ease-out both;
+}
+@keyframes corte-fade {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .corte-fade {
+    animation: none;
+  }
+}
