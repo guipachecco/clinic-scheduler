@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import * as z from "zod";
 
 import { ACTIVE_CLINIC_COOKIE, requireRoot } from "@/modules/auth/session";
+import { logRootAction } from "@/modules/platform/root-audit";
 import {
   createClinic,
   getClinic,
@@ -82,10 +83,18 @@ export async function updateClinicAction(
 // Opens the panel on the chosen clinic. The cookie only holds an id; every
 // request checks again that the user is root and that the clinic exists.
 export async function openClinicAction(formData: FormData): Promise<void> {
-  await requireRoot();
+  const session = await requireRoot();
   const id = formData.get("clinicId");
   if (typeof id !== "string" || !idSchema.safeParse(id).success) return;
-  if (!(await getClinic(id))) return;
+  const clinic = await getClinic(id);
+  if (!clinic) return;
+  await logRootAction({
+    userId: session.user.id,
+    action: "clinic.opened",
+    entityType: "clinic",
+    entityId: id,
+    changes: { clinicName: clinic.name },
+  });
   const jar = await cookies();
   // The cookie used to live on "/admin" only. Clear that copy, or the browser
   // would keep sending the old clinic first on /admin pages.

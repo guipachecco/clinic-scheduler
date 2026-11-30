@@ -14,6 +14,7 @@ import {
   deleteLedgerEntry,
   setLedgerPaid,
 } from "@/modules/platform/ledger";
+import { logRootAction } from "@/modules/platform/root-audit";
 
 // Root only: Zemana's own money in and bills (zemana_ledger).
 
@@ -42,7 +43,7 @@ const entrySchema = z.object({
 export async function addLedgerEntryAction(
   input: z.input<typeof entrySchema>,
 ): Promise<LedgerActionResult> {
-  await requireRoot();
+  const session = await requireRoot();
   const parsed = entrySchema.safeParse(input);
   if (!parsed.success)
     return {
@@ -62,6 +63,12 @@ export async function addLedgerEntryAction(
   } catch {
     return { ok: false, formError: ERROR };
   }
+  await logRootAction({
+    userId: session.user.id,
+    action: "ledger.added",
+    entityType: "zemana_ledger",
+    changes: { direction, description, amountCents: amount, dueOn, paid },
+  });
   revalidatePath(PATH);
   return { ok: true };
 }
@@ -75,7 +82,7 @@ export async function setLedgerPaidAction(input: {
   id: string;
   paidOn: string | null;
 }): Promise<LedgerActionResult> {
-  await requireRoot();
+  const session = await requireRoot();
   const parsed = paidSchema.safeParse(input);
   if (!parsed.success) return { ok: false, formError: ERROR };
   try {
@@ -83,6 +90,12 @@ export async function setLedgerPaidAction(input: {
   } catch {
     return { ok: false, formError: ERROR };
   }
+  await logRootAction({
+    userId: session.user.id,
+    action: parsed.data.paidOn ? "ledger.paid" : "ledger.unpaid",
+    entityType: "zemana_ledger",
+    entityId: parsed.data.id,
+  });
   revalidatePath(PATH);
   return { ok: true };
 }
@@ -90,13 +103,19 @@ export async function setLedgerPaidAction(input: {
 export async function deleteLedgerEntryAction(
   id: string,
 ): Promise<LedgerActionResult> {
-  await requireRoot();
+  const session = await requireRoot();
   if (!z.uuid().safeParse(id).success) return { ok: false, formError: ERROR };
   try {
     await deleteLedgerEntry(id);
   } catch {
     return { ok: false, formError: ERROR };
   }
+  await logRootAction({
+    userId: session.user.id,
+    action: "ledger.deleted",
+    entityType: "zemana_ledger",
+    entityId: id,
+  });
   revalidatePath(PATH);
   return { ok: true };
 }
