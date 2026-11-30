@@ -69,6 +69,8 @@ export const auditActorType = pgEnum("audit_actor_type", [
   "admin",
   "patient",
   "system",
+  // Root's own actions, for the "Registro" screen (migration 0045).
+  "root",
 ]);
 
 export const patientGender = pgEnum("patient_gender", [

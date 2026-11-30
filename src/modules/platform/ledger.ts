@@ -64,3 +64,19 @@ export async function setLedgerPaid(id: string, paidOn: string | null) {
 export async function deleteLedgerEntry(id: string) {
   await platformDb.delete(zemanaLedger).where(eq(zemanaLedger.id, id));
 }
+
+// Money each clinic paid Zemana: in the month ("YYYY-MM") and ever, for the
+// margin per clinic and the funnel's last step.
+export async function incomeByClinic(month: string) {
+  return platformDb
+    .select({
+      clinicId: zemanaLedger.clinicId,
+      monthCents: sql<number>`coalesce(sum(${zemanaLedger.amountCents}) filter (where to_char(${zemanaLedger.paidOn}, 'YYYY-MM') = ${month}), 0)::int`,
+      totalCents: sql<number>`sum(${zemanaLedger.amountCents})::int`,
+    })
+    .from(zemanaLedger)
+    .where(
+      sql`${zemanaLedger.direction} = 'in' and ${zemanaLedger.paidOn} is not null and ${zemanaLedger.clinicId} is not null`,
+    )
+    .groupBy(zemanaLedger.clinicId);
+}

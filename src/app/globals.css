@@ -408,7 +408,7 @@
 }
 
 /* Short screens: the Z would sit on the menu, so it steps out. */
-@media (max-height: 860px) {
+@media (max-height: 980px) {
   .corte-rail-z {
     display: none;
   }
@@ -468,7 +468,7 @@
 
 /* Short screens: the big bands would cross the menu items, so only a thin
    yellow strip stays along the bottom of the rail. */
-@media (max-height: 860px) {
+@media (max-height: 980px) {
   .corte-rail::before {
     bottom: -12px;
     height: 18px;

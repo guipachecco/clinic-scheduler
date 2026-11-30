@@ -1,3 +1,4 @@
+import { DateTime } from "luxon";
 import Link from "next/link";
 
 import { BrandImage } from "@/components/brand-image";
@@ -6,6 +7,7 @@ import { getTheme } from "@/lib/theme-server";
 import { countRequestedFrom } from "@/modules/appointments/appointments";
 import { moduleActive, requireAdmin } from "@/modules/auth/session";
 import { initialsFor } from "@/modules/branding/palettes";
+import { listActiveAnnouncements } from "@/modules/platform/announcements";
 import { vocabulary } from "@/modules/business-type/vocabulary";
 
 import { MobileNav } from "./mobile-nav";
@@ -18,9 +20,12 @@ export default async function PanelLayout({
   children: React.ReactNode;
 }) {
   const session = await requireAdmin();
-  const [theme, pendingRequests] = await Promise.all([
+  const today = DateTime.now().setZone("America/Sao_Paulo").toISODate()!;
+  const [theme, pendingRequests, notices] = await Promise.all([
     getTheme(),
     countRequestedFrom(session.clinicId, new Date()),
+    // A notice must never take the panel down.
+    listActiveAnnouncements(today).catch(() => []),
   ]);
   const initial = session.user.name.trim().charAt(0).toUpperCase();
   const navItems: NavItem[] = [
@@ -60,6 +65,7 @@ export default async function PanelLayout({
         ]
       : []),
     { href: "/admin/pagina", label: "Minha página", icon: "page" },
+    { href: "/admin/chamados", label: "Chamados", icon: "help" },
   ];
   const switchClinic = session.isRoot ? (
     <Link
@@ -157,6 +163,32 @@ export default async function PanelLayout({
       </aside>
       {/* A page marked data-layout="wide" (the agenda) gets more room. */}
       <main className="mx-auto w-full max-w-5xl min-w-0 flex-1 bg-background px-4 pt-6 pb-32 has-[[data-layout=wide]]:max-w-[96rem] md:px-8 md:py-8">
+        {notices.length > 0 ? (
+          <ul aria-label="Avisos da Zemana" className="mb-5 grid gap-2">
+            {notices.map((notice) => (
+              <li
+                key={notice.id}
+                className={
+                  notice.tone === "warning"
+                    ? "flex gap-3 rounded-2xl border border-[#e5a100]/40 bg-highlight/20 px-4 py-3 text-sm"
+                    : "flex gap-3 rounded-2xl border border-primary/20 bg-primary/8 px-4 py-3 text-sm"
+                }
+              >
+                <span
+                  aria-hidden="true"
+                  className={
+                    notice.tone === "warning"
+                      ? "mt-1.5 size-2.5 shrink-0 rounded-full bg-[#e5a100]"
+                      : "mt-1.5 size-2.5 shrink-0 rounded-full bg-primary"
+                  }
+                />
+                <p className="min-w-0 break-words">
+                  <b>{notice.title}</b> {notice.body}
+                </p>
+              </li>
+            ))}
+          </ul>
+        ) : null}
         {children}
       </main>
       <MobileNav

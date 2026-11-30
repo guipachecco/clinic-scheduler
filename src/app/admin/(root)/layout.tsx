@@ -2,9 +2,11 @@ import { BrandImage } from "@/components/brand-image";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { getTheme } from "@/lib/theme-server";
 import { requireRoot } from "@/modules/auth/session";
+import { listClinicSetup } from "@/modules/clinics/clinics";
 
 import { SignOutButton } from "../(painel)/sign-out-button";
 import { RootNav } from "./root-nav";
+import { RootSearch } from "./root-search";
 
 const railButton =
   "border-white/25 bg-transparent text-white hover:bg-white/10 hover:text-white focus-visible:border-white/25 focus-visible:ring-highlight focus-visible:ring-offset-0";
@@ -20,7 +22,14 @@ export default async function RootAreaLayout({
   children: React.ReactNode;
 }) {
   await requireRoot();
-  const theme = await getTheme();
+  const [theme, clinics] = await Promise.all([getTheme(), listClinicSetup()]);
+  const searchable = clinics.map((c) => ({
+    id: c.id,
+    name: c.name,
+    slug: c.slug,
+    phone: c.whatsappPhone,
+    email: c.contactEmail,
+  }));
 
   return (
     <div className="flex flex-1 flex-col md:flex-row">
@@ -45,6 +54,9 @@ export default async function RootAreaLayout({
           />
           ROOT · ADMINISTRAÇÃO GERAL
         </p>
+        <div className="md:px-1">
+          <RootSearch clinics={searchable} />
+        </div>
         <div className="min-w-0 [scrollbar-width:thin] [scrollbar-color:rgb(255_255_255/0.25)_transparent] md:min-h-0 md:overflow-y-auto">
           <RootNav />
         </div>

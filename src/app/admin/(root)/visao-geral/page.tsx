@@ -5,8 +5,18 @@ import Link from "next/link";
 
 import { cn } from "@/lib/utils";
 import { requireRoot } from "@/modules/auth/session";
-import { listClinics } from "@/modules/clinics/clinics";
-import { ledgerHistory, listLedger } from "@/modules/platform/ledger";
+import { listClinicSetup } from "@/modules/clinics/clinics";
+import {
+  buildAlerts,
+  clinicFunnel,
+  MESSAGE_COST_CENTS,
+  type AlertTone,
+} from "@/modules/platform/insights";
+import {
+  incomeByClinic,
+  ledgerHistory,
+  listLedger,
+} from "@/modules/platform/ledger";
 import { ledgerSummary } from "@/modules/platform/ledger-summary";
 import { messageTotals } from "@/modules/platform/message-log";
 import {
@@ -15,13 +25,12 @@ import {
   getErrorSummary,
 } from "@/modules/platform/monitoring";
 import { formatCents } from "@/modules/services/fields";
+import { countUnresolvedTickets } from "@/modules/support/tickets";
 
 export const metadata: Metadata = { title: "Visão geral" };
 
 const ZONE = "America/Sao_Paulo";
 const HISTORY_MONTHS = 6;
-// What one sent WhatsApp message costs Zemana (Meta contract).
-const MESSAGE_COST_CENTS = 17;
 const number = new Intl.NumberFormat("pt-BR");
 
 // A 3D icon in a corner of a card. Decorative.
@@ -146,6 +155,91 @@ function Status({
   );
 }
 
+const ALERT_STYLE: Record<
+  AlertTone,
+  { box: string; dot: string; label: string }
+> = {
+  danger: {
+    box: "border-[#ba1650]/30 bg-[#ba1650]/8",
+    dot: "bg-[#ba1650]",
+    label: "Urgente",
+  },
+  warning: {
+    box: "border-[#e5a100]/40 bg-[#f5c700]/12",
+    dot: "bg-[#e5a100]",
+    label: "Atenção",
+  },
+  info: {
+    box: "border-primary/25 bg-primary/6",
+    dot: "bg-primary",
+    label: "Para ver",
+  },
+};
+
+// What needs root now, worst first; a calm line when nothing does.
+function Alerts({ alerts }: { alerts: ReturnType<typeof buildAlerts> }) {
+  if (alerts.length === 0)
+    return (
+      <p className="corte-rise flex items-center gap-2.5 rounded-[1.25rem] border border-[#1e9e62]/30 bg-[#1e9e62]/8 px-4 py-3 text-sm font-semibold">
+        <span
+          aria-hidden="true"
+          className="size-2.5 rounded-full bg-[#1e9e62]"
+        />
+        Tudo em ordem: nenhuma clínica parada, nada atrasado, nenhum chamado.
+      </p>
+    );
+  return (
+    <section aria-label="Alertas" className="grid gap-2">
+      <h2 className="font-heading text-xl font-extrabold [font-stretch:80%]">
+        Precisa de você ({alerts.length})
+      </h2>
+      <ul className="grid gap-2 md:grid-cols-2">
+        {alerts.slice(0, 8).map((alert, i) => {
+          const style = ALERT_STYLE[alert.tone];
+          return (
+            <li
+              key={`${alert.href}-${alert.title}`}
+              style={{ "--i": i } as React.CSSProperties}
+              className="corte-rise"
+            >
+              <Link
+                href={alert.href as Route}
+                className={cn(
+                  "flex min-h-16 items-start gap-3 rounded-[1.25rem] border px-4 py-3 outline-none hover:brightness-95 focus-visible:ring-[3px] focus-visible:ring-ring/50",
+                  style.box,
+                )}
+              >
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    "mt-1.5 size-2.5 shrink-0 rounded-full",
+                    style.dot,
+                  )}
+                />
+                <span className="grid min-w-0 gap-0.5">
+                  <span className="text-sm font-bold">
+                    <span className="sr-only">{style.label}: </span>
+                    {alert.title}
+                  </span>
+                  <span className="text-sm text-muted-foreground">
+                    {alert.detail}
+                  </span>
+                </span>
+                <span
+                  aria-hidden="true"
+                  className="ml-auto self-center font-bold"
+                >
+                  →
+                </span>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
 // Root only: how Zemana is doing at a glance. Every number comes from the
 // system (the Zemana ledger, the clinics, their usage, the WhatsApp log and
 // the error log); each panel links to its full screen.
@@ -157,19 +251,30 @@ export default async function RootOverviewPage() {
     now.startOf("month").minus({ months: HISTORY_MONTHS - 1 - i }),
   );
 
-  const [ledger, history, clinics, usage, accounts, errors, messages] =
-    await Promise.all([
-      listLedger(month),
-      ledgerHistory(months[0]!.toFormat("yyyy-MM"), month),
-      listClinics(),
-      getClinicUsage(),
-      getAccountTotals(now.toJSDate()),
-      getErrorSummary(now.toJSDate()),
-      messageTotals({
-        from: now.startOf("month").toJSDate(),
-        to: now.toJSDate(),
-      }),
-    ]);
+  const [
+    ledger,
+    history,
+    clinics,
+    usage,
+    accounts,
+    errors,
+    messages,
+    income,
+    tickets,
+  ] = await Promise.all([
+    listLedger(month),
+    ledgerHistory(months[0]!.toFormat("yyyy-MM"), month),
+    listClinicSetup(),
+    getClinicUsage(),
+    getAccountTotals(now.toJSDate()),
+    getErrorSummary(now.toJSDate()),
+    messageTotals({
+      from: now.startOf("month").toJSDate(),
+      to: now.toJSDate(),
+    }),
+    incomeByClinic(month),
+    countUnresolvedTickets(),
+  ]);
 
   const s = ledgerSummary(
     ledger.map((r) => ({ ...r, direction: r.direction as "in" | "out" })),
@@ -206,6 +311,28 @@ export default async function RootOverviewPage() {
   const failed = messages.reduce((sum, m) => sum + m.failed, 0);
   const reminders = messages.reduce((sum, m) => sum + m.reminders, 0);
 
+  const alerts = buildAlerts({
+    now: now.toJSDate(),
+    today: now.toISODate()!,
+    clinics: rows.map((c) => ({
+      id: c.id,
+      name: c.name,
+      isActive: c.isActive,
+      createdAt: c.createdAt,
+      lastActivityAt: c.usage?.lastActivityAt ?? null,
+    })),
+    openIncome: ledger.filter((e) => e.direction === "in" && !e.paidOn),
+    whatsapp: { sent, failed },
+    errors24h: errors.last24h,
+    unresolvedTickets: tickets,
+  });
+  const funnel = clinicFunnel(
+    clinics,
+    usage,
+    new Set(income.flatMap((i) => (i.clinicId ? [i.clinicId] : []))),
+  );
+  const funnelTop = Math.max(1, funnel[0]?.count ?? 0);
+
   const firstName = session.user.name.trim().split(/\s+/)[0] ?? "";
   const greeting =
     now.hour < 12 ? "Bom dia" : now.hour < 18 ? "Boa tarde" : "Boa noite";
@@ -232,6 +359,8 @@ export default async function RootOverviewPage() {
           Ver clínicas
         </Link>
       </header>
+
+      <Alerts alerts={alerts} />
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Kpi
@@ -421,6 +550,38 @@ export default async function RootOverviewPage() {
 
       <Panel
         index={7}
+        title="Funil das clínicas"
+        href={"/admin/desempenho" as Route}
+      >
+        <ol className="grid gap-2">
+          {funnel.map((step, i) => (
+            <li
+              key={step.label}
+              className="grid grid-cols-[9.5rem_1fr_auto] items-center gap-3 text-sm"
+            >
+              <span className="font-semibold">{step.label}</span>
+              <span className="h-3 overflow-hidden rounded-full bg-muted">
+                <span
+                  className="corte-grow block h-full rounded-full bg-primary"
+                  style={{
+                    width: `${Math.max(2, (step.count / funnelTop) * 100)}%`,
+                    opacity: 1 - i * 0.14,
+                  }}
+                />
+              </span>
+              <b className="w-8 text-right tabular-nums">
+                {number.format(step.count)}
+              </b>
+            </li>
+          ))}
+        </ol>
+        <p className="mt-3 text-xs text-muted-foreground">
+          Cada passo conta só as clínicas que passaram pelo anterior.
+        </p>
+      </Panel>
+
+      <Panel
+        index={8}
         title="Monitoramento"
         href={"/admin/monitoramento" as Route}
       >

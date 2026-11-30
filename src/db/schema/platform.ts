@@ -11,7 +11,9 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 
-import { createdAt } from "./columns";
+import { users } from "./auth";
+import { clinics } from "./clinic";
+import { createdAt, updatedAt } from "./columns";
 
 // Server errors seen by the app (src/instrumentation.ts, onRequestError), for
 // root's monitoring screen. Never personal data: the message is redacted
@@ -134,5 +136,66 @@ export const zemanaLedger = pgTable(
       sql`${t.direction} in ('in', 'out')`,
     ),
     check("zemana_ledger_amount_check", sql`${t.amountCents} > 0`),
+  ],
+);
+
+// A notice root writes for every clinic's panel (new feature, maintenance).
+// It shows until endsOn (Brasília, inclusive) or forever when empty. app_panel
+// only reads it (migration 0045).
+export const announcements = pgTable(
+  "announcements",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    title: text("title").notNull(),
+    body: text("body").notNull(),
+    // "info" or "warning".
+    tone: text("tone").notNull().default("info"),
+    endsOn: date("ends_on", { mode: "string" }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    check("announcements_tone_check", sql`${t.tone} in ('info', 'warning')`),
+  ],
+);
+
+// A correction request a clinic's team opens from the panel ("Chamados"),
+// answered by root. app_panel sees and opens only its clinic's tickets;
+// app_platform reads all and writes the status and the reply (migration 0045).
+export const supportTickets = pgTable(
+  "support_tickets",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    clinicId: uuid("clinic_id")
+      .notNull()
+      .references(() => clinics.id, { onDelete: "restrict" }),
+    createdByUserId: uuid("created_by_user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    // Who opened it, as shown to root (kept if the account goes away).
+    authorName: text("author_name").notNull(),
+    // "bug" (something wrong), "question" or "idea".
+    kind: text("kind").notNull(),
+    title: text("title").notNull(),
+    description: text("description").notNull(),
+    // The screen it is about, e.g. "Agenda" (optional, typed by her).
+    place: text("place"),
+    // "open", "doing" or "done".
+    status: text("status").notNull().default("open"),
+    reply: text("reply"),
+    repliedAt: timestamp("replied_at", { withTimezone: true }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    index("support_tickets_clinic_created_idx").on(t.clinicId, t.createdAt),
+    index("support_tickets_status_idx").on(t.status, t.createdAt),
+    check(
+      "support_tickets_kind_check",
+      sql`${t.kind} in ('bug', 'question', 'idea')`,
+    ),
+    check(
+      "support_tickets_status_check",
+      sql`${t.status} in ('open', 'doing', 'done')`,
+    ),
   ],
 );

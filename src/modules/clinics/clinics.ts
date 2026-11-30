@@ -139,6 +139,29 @@ export async function listClinics(): Promise<ClinicSummary[]> {
     .orderBy(asc(clinics.name));
 }
 
+// What root's "Desempenho" needs to tell how far each clinic set itself up.
+export async function listClinicSetup() {
+  return platformDb
+    .select({
+      id: clinics.id,
+      slug: clinics.slug,
+      name: clinics.name,
+      isActive: clinics.isActive,
+      createdAt: clinics.createdAt,
+      whatsappPhone: clinics.whatsappPhone,
+      contactEmail: clinics.contactEmail,
+      logoMediaId: clinics.logoMediaId,
+      coverMediaId: clinics.coverMediaId,
+      headline: clinics.headline,
+      about: clinics.about,
+      onlineBookingEnabled: clinics.onlineBookingEnabled,
+    })
+    .from(clinics)
+    .orderBy(asc(clinics.name));
+}
+
+export type ClinicSetup = Awaited<ReturnType<typeof listClinicSetup>>[number];
+
 // Creates the clinic with what every clinic needs to start: the "Outros"
 // category and the flexible "Avaliação / encaixe" service (as migration 0005
 // did for the first clinic), the "Outros" product category (as migration
