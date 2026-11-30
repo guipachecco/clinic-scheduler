@@ -92,7 +92,9 @@ export default async function BookPage({
         lastDay={today
           .plus({ days: clinic.maxAdvanceDays })
           .toFormat("yyyy-MM-dd")}
-        reminderAvailable={whatsappRemindersAvailable()}
+        reminderAvailable={
+          whatsappRemindersAvailable() && clinic.whatsappRemindersEnabled
+        }
       />
     </div>
   );

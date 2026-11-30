@@ -82,7 +82,8 @@ export default async function AppointmentPage({
   await sweepBeforePanel(clinicId);
   const now = new Date();
   const appointment = await getAppointment(clinicId, id, now);
-  const reminderAvailable = whatsappRemindersAvailable();
+  const reminderAvailable =
+    whatsappRemindersAvailable() && session.clinic.whatsappRemindersEnabled;
   if (!appointment) notFound();
   const { deposit } = appointment;
   // Held for a Pix deposit: "Aguardando sinal · N min" instead of "Solicitado".

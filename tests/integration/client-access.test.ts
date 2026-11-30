@@ -720,6 +720,7 @@ describe("client access", () => {
         "slug",
         "timezone",
         "whatsappPhone",
+        "whatsappRemindersEnabled",
       ].sort(),
     );
 

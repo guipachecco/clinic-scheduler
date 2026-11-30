@@ -178,10 +178,12 @@ export async function book(slug: string, input: unknown): Promise<BookResult> {
     return { ok: false, reason: "rate_limited" };
   }
 
-  // Without WhatsApp on the site the checkbox is hidden; a ticked one sent
-  // anyway is dropped.
+  // Without WhatsApp on the site, or with the clinic's reminder turned off,
+  // the checkbox is hidden; a ticked one sent anyway is dropped.
   const whatsappReminder =
-    parsed.data.whatsappReminder === true && whatsappRemindersAvailable();
+    parsed.data.whatsappReminder === true &&
+    whatsappRemindersAvailable() &&
+    clinic.whatsappRemindersEnabled;
   const reminderLeadMinutes =
     parsed.data.reminderLeadMinutes ?? DEFAULT_REMINDER_LEAD;
   let result;

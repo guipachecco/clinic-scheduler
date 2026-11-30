@@ -2,7 +2,10 @@
 
 import * as z from "zod";
 
-import { requireAdmin } from "@/modules/auth/session";
+import { revalidatePath } from "next/cache";
+
+import { getPanelContext, requireAdmin } from "@/modules/auth/session";
+import { setWhatsappReminders } from "@/modules/clinic-page/panel";
 import { markReminded } from "@/modules/reminders/manual";
 
 // Marks the reminder of one appointment as sent, after the owner opened its
@@ -21,4 +24,19 @@ export async function markRemindedAction(
   } catch {
     return { ok: false };
   }
+}
+
+// The owner turns the automatic WhatsApp reminder of her clinic on or off.
+export async function setWhatsappRemindersAction(
+  on: unknown,
+): Promise<{ ok: boolean }> {
+  const ctx = await getPanelContext();
+  if (!ctx || typeof on !== "boolean") return { ok: false };
+  try {
+    await setWhatsappReminders(ctx.clinicId, on);
+  } catch {
+    return { ok: false };
+  }
+  revalidatePath("/admin", "layout");
+  return { ok: true };
 }

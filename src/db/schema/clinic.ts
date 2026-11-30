@@ -230,6 +230,11 @@ export const clinics = pgTable(
       .generatedAlwaysAs(sql`loyalty_choice AND 'loyalty' = ANY(modules)`),
     loyaltyVisits: integer("loyalty_visits").notNull().default(10),
     loyaltyReward: text("loyalty_reward"),
+    // The owner's switch for the WhatsApp reminder (migration 0047): off, no
+    // reminder goes out and the booking forms stop offering it.
+    whatsappRemindersEnabled: boolean("whatsapp_reminders_enabled")
+      .notNull()
+      .default(true),
     // Health questionnaire template the clinic uses (migration 0024); empty
     // while the clinic has none. Only root/migrations change it. The effective
     // template (migration 0027) is null while the anamnesis module is off.

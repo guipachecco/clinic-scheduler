@@ -163,6 +163,7 @@ export async function getClinicPage(slug: string): Promise<ClinicPage | null> {
         loyaltyVisits: clinics.loyaltyVisits,
         loyaltyReward: clinics.loyaltyReward,
         modules: clinics.modules,
+        whatsappRemindersEnabled: clinics.whatsappRemindersEnabled,
       })
       .from(clinics)
       .where(eq(clinics.id, clinicId));

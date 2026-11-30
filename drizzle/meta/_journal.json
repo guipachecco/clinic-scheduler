@@ -330,6 +330,13 @@
       "when": 1796005503112,
       "tag": "0046_service_return_days",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1796030617650,
+      "tag": "0047_whatsapp_reminders_switch",
+      "breakpoints": true
     }
   ]
 }

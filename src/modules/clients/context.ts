@@ -28,6 +28,7 @@ const publicClinicColumns = {
   maxActiveAppointmentsPerPhone: clinics.maxActiveAppointmentsPerPhone,
   timezone: clinics.timezone,
   modules: clinics.modules,
+  whatsappRemindersEnabled: clinics.whatsappRemindersEnabled,
 };
 
 export type PublicClinic = {
@@ -48,6 +49,8 @@ export type PublicClinic = {
   // The clinic's modules: a module turned off hides its pages and sections
   // (products, reviews...) even though its data stays stored.
   modules: ClinicModule[];
+  // The owner's reminder switch (migration 0047).
+  whatsappRemindersEnabled: boolean;
 };
 
 export type ClientContext = {
