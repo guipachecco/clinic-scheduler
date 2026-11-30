@@ -6,9 +6,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { requireAdmin } from "@/modules/auth/session";
 import { listDayReminders } from "@/modules/reminders/manual";
+import { whatsappRemindersAvailable } from "@/modules/reminders/whatsapp";
 import { CLINIC_TIME_ZONE, todayLocal } from "@/modules/schedule/time";
 
 import { ReminderQueue } from "./reminder-queue";
+import { ReminderSwitch } from "./reminder-switch";
 
 export const metadata: Metadata = { title: "Avisar pelo WhatsApp" };
 
@@ -23,7 +25,7 @@ export default async function RemindersPage({
 }: {
   searchParams: Promise<{ dia?: string | string[] }>;
 }) {
-  const { clinicId } = await requireAdmin();
+  const { clinicId, clinic } = await requireAdmin();
   const { dia } = await searchParams;
   const today = DateTime.fromISO(todayLocal(), { zone: CLINIC_TIME_ZONE });
   const picked =
@@ -61,6 +63,10 @@ export default async function RemindersPage({
           pronta. É só tocar em enviar lá e voltar para a próxima.
         </p>
       </div>
+
+      {whatsappRemindersAvailable() ? (
+        <ReminderSwitch on={clinic.whatsappRemindersEnabled} />
+      ) : null}
 
       <nav
         aria-label="Dia"

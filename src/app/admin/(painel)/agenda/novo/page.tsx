@@ -78,7 +78,7 @@ export default async function NewAppointmentPage({
     paciente?: string | string[];
   }>;
 }) {
-  const { clinicId } = await requireAdmin();
+  const { clinicId, clinic } = await requireAdmin();
   const [{ inicio, paciente }, services, professionals] = await Promise.all([
     searchParams,
     listActiveServices(clinicId),
@@ -107,7 +107,9 @@ export default async function NewAppointmentPage({
           services={services.map(toOption)}
           professionals={professionals}
           allowExtras
-          reminderAvailable={whatsappRemindersAvailable()}
+          reminderAvailable={
+            whatsappRemindersAvailable() && clinic.whatsappRemindersEnabled
+          }
           {...startDefaults(inicio)}
           initialPatient={patient}
         />

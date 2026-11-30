@@ -42,6 +42,7 @@ export type ClinicSummary = {
   anamnesisTemplate: string | null;
   businessType: BusinessType;
   modules: ClinicModule[];
+  whatsappRemindersEnabled: boolean;
 };
 
 export type ClinicResult =
@@ -66,6 +67,7 @@ const summaryColumns = {
   anamnesisTemplate: clinics.anamnesisTemplate,
   businessType: clinics.businessType,
   modules: clinics.modules,
+  whatsappRemindersEnabled: clinics.whatsappRemindersEnabled,
 };
 
 export async function getClinic(id: string): Promise<ClinicSummary | null> {

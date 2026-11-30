@@ -67,6 +67,19 @@ export async function updateClinicPage(
   );
 }
 
+// The owner's switch for the WhatsApp reminder of the whole clinic.
+export async function setWhatsappReminders(
+  clinicId: string,
+  enabled: boolean,
+): Promise<void> {
+  await inClinic(clinicId, (tx) =>
+    tx
+      .update(clinics)
+      .set({ whatsappRemindersEnabled: enabled })
+      .where(eq(clinics.id, clinicId)),
+  );
+}
+
 export async function updateLoyalty(
   clinicId: string,
   input: LoyaltyInput,

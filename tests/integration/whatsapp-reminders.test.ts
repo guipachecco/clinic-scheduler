@@ -17,6 +17,7 @@ import {
   updateAppointment,
 } from "@/modules/appointments/appointments";
 import { appointmentFormSchema } from "@/modules/appointments/fields";
+import { setWhatsappReminders } from "@/modules/clinic-page/panel";
 import { handleIncoming } from "@/modules/reminders/opt-in";
 import { sendDueReminders } from "@/modules/reminders/reminders";
 import type { WhatsAppTemplate } from "@/modules/reminders/whatsapp";
@@ -252,6 +253,26 @@ describe("sendDueReminders", () => {
       failed: 1,
     });
     expect(await sentFor(id)).toBeNull();
+  });
+});
+
+describe("the clinic's switch", () => {
+  it("sends nothing while the owner has the reminder off", async () => {
+    const id = await insertAppointment();
+    const { sent, send } = recorder();
+    await setWhatsappReminders(CLINIC, false);
+    try {
+      expect(await sendDueReminders(NOW, send)).toEqual({
+        sent: 0,
+        failed: 0,
+      });
+      expect(sent).toHaveLength(0);
+      expect(await sentFor(id)).toBeNull();
+    } finally {
+      await setWhatsappReminders(CLINIC, true);
+    }
+    // Back on, the same appointment gets its reminder.
+    expect(await sendDueReminders(NOW, send)).toEqual({ sent: 1, failed: 0 });
   });
 });
 

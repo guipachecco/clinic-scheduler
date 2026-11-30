@@ -67,7 +67,14 @@ export async function sendDueReminders(
       address: clinics.address,
     })
     .from(clinics)
-    .where(eq(clinics.isActive, true))
+    // A clinic whose owner turned the reminder off sends none, even for
+    // appointments ticked before.
+    .where(
+      and(
+        eq(clinics.isActive, true),
+        eq(clinics.whatsappRemindersEnabled, true),
+      ),
+    )
     .orderBy(asc(clinics.createdAt));
 
   const due: Due[] = [];
