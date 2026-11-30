@@ -230,7 +230,7 @@ export const clinics = pgTable(
       .generatedAlwaysAs(sql`loyalty_choice AND 'loyalty' = ANY(modules)`),
     loyaltyVisits: integer("loyalty_visits").notNull().default(10),
     loyaltyReward: text("loyalty_reward"),
-    // The owner's switch for the WhatsApp reminder (migration 0046): off, no
+    // The owner's switch for the WhatsApp reminder (migration 0047): off, no
     // reminder goes out and the booking forms stop offering it.
     whatsappRemindersEnabled: boolean("whatsapp_reminders_enabled")
       .notNull()
