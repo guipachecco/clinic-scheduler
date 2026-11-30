@@ -33,7 +33,11 @@ import type { PatientListItem } from "@/modules/patients/patients";
 
 import { searchPatientsAction } from "../pacientes/actions";
 
-import { createAppointmentAction, updateAppointmentAction } from "./actions";
+import {
+  createAppointmentAction,
+  loadPackageCreditsAction,
+  updateAppointmentAction,
+} from "./actions";
 
 const SAVE_ERROR = "Não foi possível salvar o agendamento. Tente novamente.";
 const SEARCH_ERROR = "Não foi possível buscar. Tente novamente.";
@@ -100,16 +104,41 @@ function byCategory(services: ServiceOption[]) {
   return [...groups];
 }
 
-function ServiceOptions({ services }: { services: ServiceOption[] }) {
-  return byCategory(services).map(([category, options]) => (
-    <optgroup key={category} label={category}>
-      {options.map((option) => (
-        <option key={option.id} value={option.id}>
-          {option.name}
-        </option>
+const paidLabel = (count: number) =>
+  count === 1 ? "1 sessão paga" : `${count} sessões pagas`;
+
+// The patient's paid package services come first, in their own group.
+function ServiceOptions({
+  services,
+  credits = {},
+}: {
+  services: ServiceOption[];
+  credits?: Record<string, number>;
+}) {
+  const fromPackage = services.filter((item) => credits[item.id]);
+  const rest = services.filter((item) => !credits[item.id]);
+  return (
+    <>
+      {fromPackage.length > 0 ? (
+        <optgroup label="Pacote da paciente">
+          {fromPackage.map((option) => (
+            <option key={option.id} value={option.id}>
+              {option.name} (pacote: {paidLabel(credits[option.id]!)})
+            </option>
+          ))}
+        </optgroup>
+      ) : null}
+      {byCategory(rest).map(([category, options]) => (
+        <optgroup key={category} label={category}>
+          {options.map((option) => (
+            <option key={option.id} value={option.id}>
+              {option.name}
+            </option>
+          ))}
+        </optgroup>
       ))}
-    </optgroup>
-  ));
+    </>
+  );
 }
 
 function resultCount(count: number): string {
@@ -305,6 +334,21 @@ export function AppointmentForm(props: Props) {
             : {}),
         };
   const [patient, setPatient] = useState(initialPatient);
+  // Paid package sessions of the chosen patient, per service (create only).
+  const [credits, setCredits] = useState<Record<string, number>>({});
+  const creditsFor = useRef<string | null>(null);
+  const creditsPatientId = props.mode === "create" ? patient?.id : undefined;
+  useEffect(() => {
+    if (!creditsPatientId) return;
+    creditsFor.current = creditsPatientId;
+    loadPackageCreditsAction(creditsPatientId).then(
+      (found) => {
+        // Only the answer for the patient still chosen counts.
+        if (creditsFor.current === creditsPatientId) setCredits(found);
+      },
+      () => {},
+    );
+  }, [creditsPatientId]);
   const [warnings, setWarnings] = useState<Warning[] | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [message, setMessage] = useState("");
@@ -400,6 +444,8 @@ export function AppointmentForm(props: Props) {
 
   function selectPatient(selected: { id: string; name: string } | null) {
     setPatient(selected);
+    setCredits({});
+    creditsFor.current = null;
     setValue("patientId", selected?.id ?? "");
     if (selected) clearErrors("patientId");
   }
@@ -531,8 +577,14 @@ export function AppointmentForm(props: Props) {
             })}
           >
             <option value="">Escolha o serviço</option>
-            <ServiceOptions services={props.services} />
+            <ServiceOptions services={props.services} credits={credits} />
           </NativeSelect>
+          {credits[serviceId] ? (
+            <p className="text-sm text-muted-foreground">
+              Conta como sessão do pacote ({paidLabel(credits[serviceId])} para
+              agendar).
+            </p>
+          ) : null}
           <FieldError
             id="serviceId-error"
             message={errors.serviceId?.message}

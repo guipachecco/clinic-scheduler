@@ -130,3 +130,21 @@ describe("categoryFormSchema", () => {
     );
   });
 });
+
+describe("returnAfterDays", () => {
+  const days = (value?: string) =>
+    serviceFormSchema.safeParse({ ...base, returnAfterDays: value });
+
+  it("is optional and keeps 1 to 365 days", () => {
+    expect(days(undefined).data?.returnAfterDays).toBeNull();
+    expect(days("").data?.returnAfterDays).toBeNull();
+    expect(days("21").data?.returnAfterDays).toBe(21);
+    expect(days("365").data?.returnAfterDays).toBe(365);
+  });
+
+  it("refuses zero, too long or not a number", () => {
+    for (const value of ["0", "366", "2,5", "abc"]) {
+      expect(days(value).success).toBe(false);
+    }
+  });
+});

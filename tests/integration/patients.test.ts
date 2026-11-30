@@ -21,6 +21,7 @@ import {
   createPatient,
   getPatient,
   listBirthdays,
+  listLapsedPatients,
   type PatientCursor,
   searchPatients,
   updatePatient,
@@ -766,5 +767,36 @@ describe("listBirthdays", () => {
       birthDate: "1992-11-16",
     });
     expect((await listBirthdays(CLINIC, now)).items).toEqual([]);
+  });
+});
+
+describe("listLapsedPatients", () => {
+  const now = new Date("2026-11-04T12:00:00Z");
+  const daysAgo = (days: number) => new Date(now.getTime() - days * 86_400_000);
+
+  it("lists who last came long ago and has nothing booked ahead", async () => {
+    const gone = await created({ name: "Ana Sumida", cpf: "" });
+    await addAppointment(gone, daysAgo(120), "completed");
+    await addAppointment(gone, daysAgo(70), "completed");
+    await addAppointment(gone, daysAgo(10), "cancelled");
+
+    const recent = await created({ name: "Bia Recente", cpf: "" });
+    await addAppointment(recent, daysAgo(20), "completed");
+
+    const booked = await created({ name: "Cris Marcada", cpf: "" });
+    await addAppointment(booked, daysAgo(90), "completed");
+    await addAppointment(
+      booked,
+      new Date(now.getTime() + 86_400_000),
+      "confirmed",
+    );
+
+    const never = await created({ name: "Duda Nunca", cpf: "" });
+    await addAppointment(never, daysAgo(90), "cancelled");
+
+    const items = await listLapsedPatients(CLINIC, 60, now);
+    expect(items.map((item) => item.id)).toEqual([gone]);
+    expect(items[0]!.lastVisitAt).toEqual(daysAgo(70));
+    expect(await listLapsedPatients(CLINIC, 90, now)).toEqual([]);
   });
 });
