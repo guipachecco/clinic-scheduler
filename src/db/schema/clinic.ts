@@ -412,6 +412,8 @@ export const services = pgTable(
       .default(true),
     preparationInstructions: text("preparation_instructions"),
     isFlexible: boolean("is_flexible").notNull().default(false),
+    // "Retorno sugerido": days after a session to book the next one.
+    returnAfterDays: integer("return_after_days"),
     isActive: boolean("is_active").notNull().default(false),
     sortOrder: integer("sort_order").notNull().default(0),
     createdAt: createdAt(),
@@ -434,6 +436,10 @@ export const services = pgTable(
     check(
       "services_buffers_check",
       sql`${t.bufferBeforeMinutes} between 0 and 240 and ${t.bufferAfterMinutes} between 0 and 240`,
+    ),
+    check(
+      "services_return_after_days_check",
+      sql`${t.returnAfterDays} is null or ${t.returnAfterDays} between 1 and 365`,
     ),
     check(
       "services_price_check",

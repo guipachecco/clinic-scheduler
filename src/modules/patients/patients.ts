@@ -5,12 +5,16 @@ import {
   asc,
   eq,
   gt,
+  gte,
   inArray,
   isNull,
+  lt,
+  notExists,
   or,
   sql,
   type SQL,
 } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 
 import { inClinic, type Tx } from "@/db/client";
 import { findPgError, isUniqueViolation } from "@/db/errors";
@@ -437,6 +441,82 @@ export async function listBirthdays(
       age: ageTurning(row.birthDate!, date),
     })),
   };
+}
+
+// "Clientes sumidas": the last thing done for her is a lapse-days-old (or
+// older) completed appointment, and nothing is booked ahead. Longest
+// absence first. shortcut: capped at 200 rows, enough for one clinic's list.
+export const LAPSE_DAYS = [30, 60, 90, 180] as const;
+export type LapseDays = (typeof LAPSE_DAYS)[number];
+
+export type LapsedPatient = {
+  id: string;
+  name: string;
+  nickname: string | null;
+  phone: string | null;
+  lastVisitAt: Date;
+  lastServiceName: string;
+};
+
+export async function listLapsedPatients(
+  clinicId: string,
+  days: LapseDays,
+  now: Date = new Date(),
+): Promise<LapsedPatient[]> {
+  const cutoff = new Date(now.getTime() - days * 86_400_000);
+  const ahead = alias(appointments, "ahead");
+  return inClinic(clinicId, async (tx) => {
+    const last = tx
+      .selectDistinctOn([appointments.patientId], {
+        patientId: appointments.patientId,
+        startsAt: appointments.startsAt,
+        serviceName: appointments.serviceName,
+      })
+      .from(appointments)
+      .where(
+        and(
+          eq(appointments.clinicId, clinicId),
+          eq(appointments.status, "completed"),
+        ),
+      )
+      .orderBy(appointments.patientId, sql`${appointments.startsAt} desc`)
+      .as("last_visit");
+    const rows = await tx
+      .select({
+        id: patients.id,
+        name: patients.name,
+        nickname: patients.nickname,
+        phone: patients.phone,
+        lastVisitAt: last.startsAt,
+        lastServiceName: last.serviceName,
+      })
+      .from(patients)
+      .innerJoin(last, eq(last.patientId, patients.id))
+      .where(
+        and(
+          eq(patients.clinicId, clinicId),
+          isNull(patients.anonymizedAt),
+          isNull(patients.pendingLinkPatientId),
+          lt(last.startsAt, cutoff),
+          notExists(
+            tx
+              .select({ one: sql`1` })
+              .from(ahead)
+              .where(
+                and(
+                  eq(ahead.clinicId, clinicId),
+                  eq(ahead.patientId, patients.id),
+                  inArray(ahead.status, ["requested", "confirmed"]),
+                  gte(ahead.startsAt, now),
+                ),
+              ),
+          ),
+        ),
+      )
+      .orderBy(asc(last.startsAt), asc(patients.id))
+      .limit(200);
+    return rows;
+  });
 }
 
 export async function anonymizePatient(

@@ -33,6 +33,7 @@ const EMPTY: ServiceFormInput = {
   price: "",
   priceDisplay: "fixed",
   preparationInstructions: "",
+  returnAfterDays: "",
   sortOrder: "0",
   isActive: true,
   // Not on the form: online bookings are confirmed right away (the column
@@ -244,6 +245,19 @@ export function ServiceForm(props: Props) {
           }}
         />
       </div>
+
+      <TextInput
+        form={form}
+        field={{
+          name: "returnAfterDays",
+          label: "Retorno sugerido (dias, opcional)",
+          type: "number",
+          inputMode: "numeric",
+          min: 1,
+          max: 365,
+          placeholder: "Ex.: 21",
+        }}
+      />
 
       <div className="grid gap-4 md:grid-cols-2">
         <TextInput

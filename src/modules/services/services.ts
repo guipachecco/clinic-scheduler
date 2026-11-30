@@ -42,6 +42,7 @@ export type ServiceRecord = {
   requiresApproval: boolean;
   onlineBookingEnabled: boolean;
   preparationInstructions: string | null;
+  returnAfterDays: number | null;
   isFlexible: boolean;
   isActive: boolean;
   sortOrder: number;
@@ -99,6 +100,7 @@ const SERVICE_KEYS = [
   "requiresApproval",
   "onlineBookingEnabled",
   "preparationInstructions",
+  "returnAfterDays",
   "isActive",
   "sortOrder",
 ] as const satisfies readonly (keyof ServiceFormValues)[];
@@ -369,6 +371,7 @@ export async function getService(
         requiresApproval: services.requiresApproval,
         onlineBookingEnabled: services.onlineBookingEnabled,
         preparationInstructions: services.preparationInstructions,
+        returnAfterDays: services.returnAfterDays,
         isFlexible: services.isFlexible,
         isActive: services.isActive,
         sortOrder: services.sortOrder,

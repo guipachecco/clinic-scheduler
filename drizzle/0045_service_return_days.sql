@@ -1,0 +1,2 @@
+ALTER TABLE "services" ADD COLUMN "return_after_days" integer;--> statement-breakpoint
+ALTER TABLE "services" ADD CONSTRAINT "services_return_after_days_check" CHECK ("services"."return_after_days" is null or "services"."return_after_days" between 1 and 365);
