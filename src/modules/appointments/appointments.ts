@@ -24,7 +24,11 @@ import {
   syncDepositSale,
 } from "@/modules/asaas/deposit-sale";
 import { depositMinutesLeft, type DepositStatus } from "@/modules/asaas/rules";
-import { syncSessionInstallment } from "@/modules/finance/session-links";
+import {
+  linkToPaidPackage,
+  paidPackageCredits,
+  syncSessionInstallment,
+} from "@/modules/finance/session-links";
 import { ANONYMIZED_NAME } from "@/modules/patients/patients";
 import { findBlocksAndHours } from "@/modules/schedule/schedule";
 import { formatLocal } from "@/modules/schedule/time";
@@ -548,6 +552,18 @@ function replay(
   return same ? { ok: true, id: existing.id } : formFail(ALREADY_SUBMITTED);
 }
 
+// Paid package sessions the patient can still schedule, per service id.
+export async function listPatientPackageCredits(
+  clinicId: string,
+  patientId: string,
+): Promise<Record<string, number>> {
+  if (!UUID_PATTERN.test(patientId)) return {};
+  const credits = await inClinic(clinicId, (tx) =>
+    paidPackageCredits(tx, clinicId, patientId),
+  );
+  return Object.fromEntries(credits);
+}
+
 export async function createAppointment(
   clinicId: string,
   values: AppointmentFormValues,
@@ -654,6 +670,15 @@ export async function createAppointment(
           .insert(appointmentServices)
           .values(extraValues(clinicId, row!.id, extras));
       }
+      // With a paid package session left for this service, the appointment
+      // is one of its sessions (same rule as the online booking).
+      const saleItemId = await linkToPaidPackage(
+        tx,
+        clinicId,
+        values.patientId,
+        service.id,
+        row!.id,
+      );
 
       await tx.insert(auditLogs).values({
         clinicId,
@@ -678,6 +703,7 @@ export async function createAppointment(
                 reminderLeadMinutes: values.reminderLeadMinutes,
               }
             : {}),
+          ...(saleItemId ? { saleItemId } : {}),
         },
       });
       return { ok: true, id: row!.id };

@@ -40,6 +40,9 @@ export default async function PatientsPage() {
         <Button asChild variant="outline">
           <Link href="/admin/pacientes/aniversariantes">Aniversariantes</Link>
         </Button>
+        <Button asChild variant="outline">
+          <Link href="/admin/pacientes/sumidas">Sumidas</Link>
+        </Button>
         <Button asChild>
           <Link href="/admin/pacientes/novo">
             <Icon name="plus" />

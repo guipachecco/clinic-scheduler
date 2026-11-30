@@ -149,6 +149,23 @@ export const serviceFormSchema = z
       1000,
       "As orientações podem ter no máximo 1000 caracteres.",
     ),
+    // Empty: no suggestion.
+    returnAfterDays: z
+      .string()
+      .trim()
+      .optional()
+      .transform((value, ctx): number | null => {
+        if (!value) return null;
+        const days = /^\d+$/.test(value) ? Number(value) : NaN;
+        if (!(days >= 1 && days <= 365)) {
+          ctx.addIssue({
+            code: "custom",
+            message: "O retorno deve ser de 1 a 365 dias, ou vazio.",
+          });
+          return z.NEVER;
+        }
+        return days;
+      }),
     isActive: checkbox,
     sortOrder: integerField(
       0,

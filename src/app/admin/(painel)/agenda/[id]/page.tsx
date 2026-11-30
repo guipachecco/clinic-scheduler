@@ -35,7 +35,7 @@ import {
 } from "@/modules/schedule/time";
 import { reminderLeadLabel } from "@/modules/reminders/lead";
 import { whatsappRemindersAvailable } from "@/modules/reminders/whatsapp";
-import { listActiveServices } from "@/modules/services/services";
+import { getService, listActiveServices } from "@/modules/services/services";
 import {
   listAppointmentUsage,
   listOpenSaleItems,
@@ -235,6 +235,18 @@ export default async function AppointmentPage({
     }
   }
 
+  // "Retorno sugerido": the service's return days after this session, same
+  // time of day, opening the new appointment form for her.
+  const returnDays =
+    appointment.status === "confirmed" || appointment.status === "completed"
+      ? (await getService(clinicId, appointment.serviceId))?.returnAfterDays
+      : null;
+  const returnAt = returnDays
+    ? DateTime.fromJSDate(appointment.startsAt)
+        .setZone(CLINIC_TIME_ZONE)
+        .plus({ days: returnDays })
+    : null;
+
   return (
     <div className="grid max-w-3xl gap-6">
       <header className="relative grid gap-6 overflow-hidden rounded-2xl border bg-card p-5 shadow-sm md:p-7">
@@ -292,6 +304,19 @@ export default async function AppointmentPage({
               {appointment.patientReply === "confirmed"
                 ? "Confirmou pelo WhatsApp ✅"
                 : "Avisou que não pode vir"}
+            </Fact>
+          ) : null}
+          {returnAt ? (
+            <Fact label="Retorno sugerido">
+              {returnAt.toFormat("dd/MM/yyyy")} ({returnDays} dias) ·{" "}
+              <Link
+                href={
+                  `/admin/agenda/novo?paciente=${appointment.patientId}&inicio=${returnAt.toFormat("yyyy-MM-dd'T'HH:mm")}` as Route
+                }
+                className="font-semibold text-primary-text underline decoration-primary/40 underline-offset-4 hover:decoration-primary"
+              >
+                Agendar retorno
+              </Link>
             </Fact>
           ) : null}
           {appointment.status === "cancelled" &&

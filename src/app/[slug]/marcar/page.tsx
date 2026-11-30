@@ -1,7 +1,10 @@
 import { DateTime } from "luxon";
 import type { Metadata } from "next";
 
-import { listBookableServices } from "@/modules/booking/booking";
+import {
+  listBookableServices,
+  listPackageCredits,
+} from "@/modules/booking/booking";
 import { requireClient, requireClinic } from "@/modules/clients/session";
 import { whatsappRemindersAvailable } from "@/modules/reminders/whatsapp";
 
@@ -47,15 +50,24 @@ export default async function BookPage({
     );
   }
 
-  const services: ServiceOption[] = (await listBookableServices(ctx)).map(
-    (service) => ({
+  const [bookable, credits] = await Promise.all([
+    listBookableServices(ctx),
+    listPackageCredits(ctx),
+  ]);
+  // Services of her paid package come first, marked as package sessions.
+  const left = (id: string) => credits.get(id) ?? 0;
+  const services: ServiceOption[] = bookable
+    .toSorted((a, b) => Number(left(b.id) > 0) - Number(left(a.id) > 0))
+    .map((service) => ({
       id: service.id,
       name: service.name,
       description: service.description,
       durationMinutes: service.durationMinutes,
-      price: priceLabel(service.priceDisplay, service.priceCents),
-    }),
-  );
+      price:
+        left(service.id) > 0
+          ? `Do seu pacote · ${left(service.id)} ${left(service.id) === 1 ? "sessão paga" : "sessões pagas"}`
+          : priceLabel(service.priceDisplay, service.priceCents),
+    }));
   if (services.length === 0) {
     return (
       <>

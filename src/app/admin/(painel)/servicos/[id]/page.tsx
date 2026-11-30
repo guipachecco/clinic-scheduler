@@ -40,6 +40,8 @@ export default async function ServicePage({
         : formatCents(service.priceCents).replace("R$ ", ""),
     priceDisplay: service.priceDisplay,
     preparationInstructions: service.preparationInstructions ?? "",
+    returnAfterDays:
+      service.returnAfterDays === null ? "" : String(service.returnAfterDays),
     sortOrder: String(service.sortOrder),
     isActive: service.isActive,
     requiresApproval: service.requiresApproval,

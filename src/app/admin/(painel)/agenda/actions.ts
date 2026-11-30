@@ -8,6 +8,7 @@ import {
   changeAppointmentStatus,
   createAppointment,
   listAppointmentsInRange,
+  listPatientPackageCredits,
   rescheduleAppointment,
   updateAppointment,
   type AppointmentResult,
@@ -166,6 +167,18 @@ export async function createAppointmentAction(
     );
   } catch {
     return { ok: false, formError: FORM_ERROR };
+  }
+}
+
+// "Pacote da paciente" in the new appointment form: her paid sessions left.
+export async function loadPackageCreditsAction(
+  patientId: string,
+): Promise<Record<string, number>> {
+  const { clinicId } = await requireAdmin();
+  try {
+    return await listPatientPackageCredits(clinicId, patientId);
+  } catch {
+    return {};
   }
 }
 
