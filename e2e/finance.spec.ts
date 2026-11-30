@@ -123,7 +123,16 @@ test.describe("financeiro", () => {
     await expect(page.getByText(/4 contratadas · 0 agendadas/)).toBeVisible();
   });
 
-  test("schedules two weekly sessions at once", async () => {
+  test("schedules two weekly sessions at once, once paid", async () => {
+    // Sessions are only scheduled after their installments are paid.
+    await expect(
+      page.getByText("Para agendar sessões, receba a parcela delas primeiro."),
+    ).toBeVisible();
+    for (const paid of [1, 2]) {
+      await page.getByRole("button", { name: "Receber" }).first().click();
+      await page.getByRole("button", { name: "Confirmar recebimento" }).click();
+      await expect(page.getByText("Paga", { exact: true })).toHaveCount(paid);
+    }
     await page.getByText("Agendar sessões").click();
     await page.getByLabel("Quantas sessões").fill("2");
     await page
@@ -141,13 +150,10 @@ test.describe("financeiro", () => {
     ).toBeVisible();
   });
 
-  test("receives the first session and shows it in the cash report", async () => {
-    await page.getByRole("button", { name: "Receber" }).first().click();
-    await page.getByRole("button", { name: "Confirmar recebimento" }).click();
-    await expect(page.getByText("Paga", { exact: true })).toBeVisible();
+  test("the paid sessions show in the sale and the cash report", async () => {
     await expect(
       page.getByText("Pago", { exact: true }).locator(".."),
-    ).toContainText("R$ 150,00");
+    ).toContainText("R$ 300,00");
 
     await page.goto("/admin/financeiro/caixa");
     await expect(page.getByText("+ R$ 150,00").first()).toBeVisible();
@@ -166,7 +172,7 @@ test.describe("financeiro", () => {
   test("the patient record shows what is still owed", async () => {
     await page.goto(`/admin/pacientes/${PATIENT_ID}`);
     const section = page.getByRole("region", { name: "Financeiro" });
-    await expect(section).toContainText("Falta pagar: R$ 450,00");
+    await expect(section).toContainText("Falta pagar: R$ 300,00");
   });
 
   test("receives a single appointment from its page and can reverse it", async () => {

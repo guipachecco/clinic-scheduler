@@ -607,6 +607,10 @@ export function hasPaidPackageSession(
   patientId: string,
   serviceId: string,
 ): Promise<boolean> {
+  // A bad id is refused later as "service not found"; never query with it.
+  if (![clinicId, patientId, serviceId].every((id) => UUID_PATTERN.test(id))) {
+    return Promise.resolve(false);
+  }
   return inClinic(clinicId, async (tx) =>
     Boolean(await findPaidPackageItem(tx, clinicId, patientId, serviceId)),
   );
