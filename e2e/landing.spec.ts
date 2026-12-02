@@ -14,7 +14,7 @@ test.use({ viewport: { width: 360, height: 800 } });
 const launchOver = () => Date.now() >= LAUNCH_ENDS_AT.getTime();
 
 const QUOTE_URL = `https://wa.me/5547991037244?text=${encodeURIComponent(
-  "Oi! Vi o site da Zemana e quero um orçamento para minha clínica.",
+  "Oi! Vi o site da Zemana e quero testar 1 mês grátis.",
 )}`;
 
 // A fictitious client account, seeded straight into the e2e database.

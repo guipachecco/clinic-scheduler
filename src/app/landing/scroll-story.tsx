@@ -63,7 +63,7 @@ function Scene({
                 >
                   {good ? "✓" : "!"}
                 </span>
-                {text}
+                <span>{text}</span>
               </RiseIn>
             </li>
           ))}
