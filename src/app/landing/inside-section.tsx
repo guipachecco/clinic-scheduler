@@ -34,11 +34,11 @@ const TABS: InsideTab[] = [
     caption: "Sua página, do seu jeito",
     desktop: {
       src: `${BASE}/pagina-desktop.webp`,
-      alt: "Página da clínica no computador, com os serviços, e o botão de agendar",
+      alt: "Página do negócio no computador, com os serviços, e o botão de agendar",
     },
     phone: {
       src: `${BASE}/pagina-celular.webp`,
-      alt: "Página da clínica no celular, com os serviços e o botão de agendar",
+      alt: "Página do negócio no celular, com os serviços e o botão de agendar",
     },
   },
   {
@@ -57,7 +57,7 @@ export function InsideSection() {
   return (
     <section
       aria-labelledby="landing-inside"
-      className="relative bg-[#eee9f5] text-[#1d1530]"
+      className="relative bg-[#f5f5f7] text-[#16151c]"
     >
       <div className="mx-auto w-full max-w-6xl px-4 pt-16 pb-24 sm:px-6 lg:pt-24 lg:pb-32">
         <Sticker>Por dentro</Sticker>

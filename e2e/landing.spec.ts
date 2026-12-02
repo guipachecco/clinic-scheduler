@@ -1,4 +1,4 @@
-import { expect, type Locator, type Page, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import { Client } from "pg";
 
 import { E2E_DATABASE_URL } from "../playwright.config";
@@ -14,7 +14,7 @@ test.use({ viewport: { width: 360, height: 800 } });
 const launchOver = () => Date.now() >= LAUNCH_ENDS_AT.getTime();
 
 const QUOTE_URL = `https://wa.me/5547991037244?text=${encodeURIComponent(
-  "Oi! Vi o site da Zemana e quero um orçamento para minha clínica.",
+  "Oi! Vi o site da Zemana e quero testar 1 mês grátis.",
 )}`;
 
 // A fictitious client account, seeded straight into the e2e database.
@@ -45,7 +45,7 @@ test("landing replaces the placeholder", async ({ page }) => {
 
 test("quote buttons open the WhatsApp with the message", async ({ page }) => {
   await page.goto("/");
-  const buttons = page.getByRole("link", { name: "Quero um orçamento" });
+  const buttons = page.getByRole("link", { name: "Testar 1 mês grátis" });
   expect(await buttons.count()).toBeGreaterThanOrEqual(2);
   for (const button of await buttons.all()) {
     await expect(button).toHaveAttribute("href", QUOTE_URL);
@@ -122,22 +122,22 @@ test("no horizontal scroll at 360 px", async ({ page }) => {
   expect(width).toBeLessThanOrEqual(360);
 });
 
-test("pricing shows both plans with launch price and plan WhatsApp", async ({
+test("pricing shows the three plans with launch price and plan WhatsApp", async ({
   page,
 }) => {
   test.skip(launchOver(), "launch over");
   await page.goto("/");
   const section = page.getByRole("region", { name: "Sem letra miúda." });
-  await expect(section.getByTestId("plan-card")).toHaveCount(2);
+  await expect(section.getByTestId("plan-card")).toHaveCount(3);
   await expect(section.getByText("R$ 29,90", { exact: true })).toBeVisible();
   await expect(section.getByText("R$ 99,00", { exact: true })).toBeVisible();
-  await expect(section.getByText("R$ 149,90", { exact: true })).toBeVisible();
+  await expect(section.getByText("R$ 59,90", { exact: true })).toBeVisible();
   await expect(section.getByText("1º mês grátis")).toBeVisible();
-  await expect(section.getByText(/garanta esse preço/i)).toBeVisible();
-  const cta = section.getByRole("link", { name: "Quero o Completo" });
+  await expect(section.getByText(/mantém por 12 meses/i)).toBeVisible();
+  const cta = section.getByRole("link", { name: "Quero o Ponto Final" });
   await expect(cta).toHaveAttribute(
     "href",
-    `https://wa.me/5547991037244?text=${encodeURIComponent("Oi! Quero o plano Completo da Zemana.")}`,
+    `https://wa.me/5547991037244?text=${encodeURIComponent("Oi! Quero o plano Ponto Final da Zemana.")}`,
   );
   await expect(cta).toHaveAttribute("target", "_blank");
 });
@@ -218,12 +218,6 @@ test("reduced motion shows the page static and readable", async ({
     await card.scrollIntoViewIfNeeded();
     await expect(card).toHaveCSS("opacity", "1");
   }
-  // The ticker band becomes a short still row that fits the phone.
-  const ticker = page.getByTestId("ticker-static");
-  await expect(ticker).toBeVisible();
-  const box = (await ticker.boundingBox())!;
-  expect(box.x).toBeGreaterThanOrEqual(0);
-  expect(box.x + box.width).toBeLessThanOrEqual(360);
   await context.close();
 });
 
@@ -238,7 +232,7 @@ test("reduced motion shows the plan cards with the launch price", async ({
   const page = await context.newPage();
   await page.goto("/");
   const plans = page.getByTestId("plan-card");
-  await expect(plans).toHaveCount(2);
+  await expect(plans).toHaveCount(3);
   for (const card of await plans.all()) {
     await card.scrollIntoViewIfNeeded();
     await expect(card).toHaveCSS("opacity", "1");
@@ -258,7 +252,7 @@ test("feature cards show without JavaScript", async ({ browser }) => {
     "Agendamento pelo link",
     "Agenda e fichas",
     "Financeiro",
-    "Página da clínica",
+    "Sua página",
   ]) {
     const heading = page.getByRole("heading", { level: 3, name: title });
     await heading.scrollIntoViewIfNeeded();
@@ -269,8 +263,12 @@ test("feature cards show without JavaScript", async ({ browser }) => {
   for (const card of await cards.all()) {
     await expect(card).toHaveCSS("opacity", "1");
   }
-  // The story renders its still scenes in the server HTML.
-  for (const text of ["Ana 14h", "Problema resolvido", "Com a Zemana"]) {
+  // The before/after story renders in the server HTML.
+  for (const text of [
+    "Antes: caderno e rasura",
+    "Com a Zemana",
+    "Cliente marcou pelo link",
+  ]) {
     const scene = page.getByText(text, { exact: true });
     await scene.scrollIntoViewIfNeeded();
     await expect(scene).toBeVisible();
@@ -289,7 +287,7 @@ test("plan cards show with the launch price without JavaScript", async ({
   const page = await context.newPage();
   await page.goto("/");
   const plans = page.getByTestId("plan-card");
-  await expect(plans).toHaveCount(2);
+  await expect(plans).toHaveCount(3);
   for (const card of await plans.all()) {
     await expect(card).toHaveCSS("opacity", "1");
   }
@@ -303,7 +301,7 @@ test("metadata names Zemana and shares the generated image", async ({
 }) => {
   await page.goto("/");
   await expect(page).toHaveTitle(
-    "Zemana — agenda online para profissionais de beleza e saúde",
+    "Zemana — agenda online pra quem atende com horário marcado",
   );
   await expect(page.locator("meta[name=description]")).toHaveAttribute(
     "content",
@@ -319,129 +317,34 @@ test("metadata names Zemana and shares the generated image", async ({
   expect(response.headers()["content-type"]).toBe("image/png");
 });
 
-// The scroll story: the pencil fills a paper agenda, a giant X crosses it out,
-// the "PROBLEMA RESOLVIDO" stamp springs in, then the phone with the app.
-
-// Opacity as painted: the element's own times every ancestor's.
-async function paintedOpacity(locator: Locator) {
-  return locator.evaluate((el) => {
-    let opacity = 1;
-    for (let node: Element | null = el; node; node = node.parentElement) {
-      opacity *= Number(getComputedStyle(node).opacity);
-    }
-    return opacity;
-  });
-}
-
-// How much of the X is on the page: the least opaque and least drawn of its
-// strokes (Motion writes the drawn fraction as the dash length, with the
-// path's length normalised to 1).
-async function bigX(page: Page) {
-  return page.getByTestId("big-x").evaluate((group) => {
-    const paths = [...group.querySelectorAll("path")];
-    return {
-      count: paths.length,
-      opacity: Math.min(
-        ...paths.map((path) => Number(getComputedStyle(path).opacity)),
-      ),
-      drawn: Math.min(
-        ...paths.map((path) => {
-          const dash = path.getAttribute("stroke-dasharray");
-          return dash ? Number.parseFloat(dash) : 1;
-        }),
-      ),
-    };
-  });
-}
-
-test("story plays the X and the stamp once in view", async ({ page }) => {
-  await page.goto("/");
-  const story = page.getByTestId("scroll-story");
-  // Hydrated with motion allowed: the animated version.
-  await expect(story).toHaveAttribute("data-mode", "play");
-  const stamp = page.getByTestId("story-stamp");
-  const enough = page.getByText("Chega de rasura!", { exact: true });
-  const after = page.getByText("Com a Zemana", { exact: true });
-
-  // Before it comes into view nothing is crossed out or stamped yet.
-  expect(await paintedOpacity(stamp)).toBeLessThan(0.05);
-  const start = await bigX(page);
-  expect(start.count).toBeGreaterThan(0);
-  expect(start.drawn).toBeLessThan(0.01);
-  expect(start.opacity).toBeLessThan(0.05);
-
-  // In view, it plays on its own: the X is drawn and the stamp lands.
-  await story.scrollIntoViewIfNeeded();
-  await expect
-    .poll(async () => (await bigX(page)).drawn, { timeout: 15_000 })
-    .toBeGreaterThan(0.99);
-  await expect
-    .poll(() => paintedOpacity(stamp), { timeout: 5_000 })
-    .toBeGreaterThan(0.9);
-  await expect(page.getByText("Problema resolvido")).toBeVisible();
-
-  // At the end: the phone with the app, the stamp stuck on it.
-  await expect
-    .poll(() => paintedOpacity(after), { timeout: 10_000 })
-    .toBeGreaterThan(0.9);
-  await expect(
-    stamp.locator("xpath=ancestor-or-self::*[@aria-hidden='true']"),
-  ).toHaveCount(0);
-  await expect.poll(() => paintedOpacity(enough)).toBeLessThan(0.05);
-  await expect.poll(() => paintedOpacity(stamp)).toBeGreaterThan(0.9);
-  expect((await bigX(page)).drawn).toBeGreaterThan(0.99);
-  // Layers off screen are hidden from screen readers too.
-  await expect(
-    enough.locator("xpath=ancestor::*[@aria-hidden='true']"),
-  ).not.toHaveCount(0);
-  await expect(
-    after.locator("xpath=ancestor::*[@aria-hidden='true']"),
-  ).toHaveCount(0);
-
-  const width = await page.evaluate(() => document.documentElement.scrollWidth);
-  expect(width).toBeLessThanOrEqual(360);
-});
-
-test("reduced motion shows every scene statically", async ({ browser }) => {
-  const context = await browser.newContext({
-    reducedMotion: "reduce",
-    viewport: { width: 360, height: 800 },
-  });
-  const page = await context.newPage();
-  await page.goto("/");
-  await expect(page.getByTestId("scroll-story")).toHaveAttribute(
-    "data-mode",
-    "static",
-  );
-  for (const text of ["Ana 14h", "Problema resolvido", "Com a Zemana"]) {
-    const scene = page.getByText(text, { exact: true });
-    await scene.scrollIntoViewIfNeeded();
-    await expect(scene).toBeVisible();
-    expect(await paintedOpacity(scene)).toBe(1);
-  }
-  // The X is fully drawn.
-  const x = await bigX(page);
-  expect(x.count).toBeGreaterThan(0);
-  expect(x.opacity).toBe(1);
-  expect(x.drawn).toBe(1);
-  // "Ana 14h" is fully written: its clip is at least as wide as the text.
-  const ana = await page
-    .getByText("Ana 14h", { exact: true })
-    .evaluate((text: SVGTextElement) => {
-      const id = /url\(#(.+)\)/.exec(text.getAttribute("clip-path") ?? "")![1]!;
-      const rect = document
-        .getElementById(id)!
-        .querySelector<SVGRectElement>("rect")!;
-      return {
-        clip: rect.getBBox().width,
-        text: text.getBBox().width,
-      };
+// The before/after story: paper calendar with problems, then the phone with
+// the Zemana, each with its labels.
+for (const reducedMotion of ["no-preference", "reduce"] as const) {
+  test(`story shows both scenes (${reducedMotion})`, async ({ browser }) => {
+    const context = await browser.newContext({
+      reducedMotion,
+      viewport: { width: 360, height: 800 },
     });
-  expect(ana.text).toBeGreaterThan(0);
-  expect(ana.clip).toBeGreaterThanOrEqual(ana.text);
-  expect(await paintedOpacity(page.getByTestId("story-stamp"))).toBe(1);
-  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-  const width = await page.evaluate(() => document.documentElement.scrollWidth);
-  expect(width).toBeLessThanOrEqual(360);
-  await context.close();
-});
+    const page = await context.newPage();
+    await page.goto("/");
+    const story = page.getByTestId("scroll-story");
+    for (const text of [
+      "Antes: caderno e rasura",
+      "Horário duplicado",
+      "Com a Zemana",
+      "Cliente marcou pelo link",
+    ]) {
+      const item = story.getByText(text, { exact: true });
+      await item.scrollIntoViewIfNeeded();
+      await expect(item).toBeVisible();
+    }
+    await expect(
+      story.getByRole("img", { name: "Celular com a Zemana" }),
+    ).toBeVisible();
+    const width = await page.evaluate(
+      () => document.documentElement.scrollWidth,
+    );
+    expect(width).toBeLessThanOrEqual(360);
+    await context.close();
+  });
+}
