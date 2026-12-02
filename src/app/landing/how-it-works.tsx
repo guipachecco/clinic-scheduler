@@ -1,5 +1,5 @@
 import { RiseIn } from "./motion";
-import { displayClass, Float3D, Highlight, Sticker } from "./ui";
+import { displayClass, Float3D, Sticker } from "./ui";
 
 // Three steps, each with what the screen shows. Only what the system does
 // today: the clinic confirms and sends the ready-made WhatsApp message itself.
@@ -11,7 +11,7 @@ const STEPS = [
     lines: [
       { label: "Limpeza de pele", value: "R$ 120" },
       { label: "Design de sobrancelha", value: "R$ 60", on: true },
-      { label: "Massagem 60 min", value: "R$ 150" },
+      { label: "Fisioterapia", value: "R$ 150" },
     ],
   },
   {
@@ -40,7 +40,7 @@ export function HowItWorks() {
   return (
     <section
       aria-labelledby="landing-steps"
-      className="relative bg-[#eee9f5] text-[#1d1530]"
+      className="relative bg-[#f5f5f7] text-[#16151c]"
     >
       <div className="mx-auto w-full max-w-6xl px-4 py-20 sm:px-6 lg:py-28">
         <Sticker>Como funciona</Sticker>
@@ -48,13 +48,13 @@ export function HowItWorks() {
           id="landing-steps"
           className={`${displayClass} mt-5 max-w-3xl text-[clamp(2.75rem,10vw,4.75rem)]`}
         >
-          Três passos e sua agenda <Highlight>anda</Highlight>.
+          Três passos e sua agenda anda.
         </h2>
         <ol className="mt-12 grid gap-5 md:grid-cols-3">
           {STEPS.map((step, index) => (
             <li key={step.title}>
               <RiseIn delay={index * 0.08} className="h-full">
-                <article className="h-full rounded-[1.75rem] bg-white p-7 shadow-[0_14px_44px_-26px_rgba(29,21,48,0.4)]">
+                <article className="h-full rounded-2xl bg-white p-7 shadow-[0_1px_3px_rgba(16,16,24,0.08)]">
                   <div className="flex items-start justify-between">
                     <span
                       aria-hidden="true"
@@ -72,12 +72,12 @@ export function HowItWorks() {
                   <h3 className="mt-3 font-heading text-2xl font-extrabold [font-stretch:80%]">
                     {step.title}
                   </h3>
-                  <p className="mt-2 leading-relaxed text-[#1d1530]/70">
+                  <p className="mt-2 leading-relaxed text-[#16151c]/70">
                     {step.text}
                   </p>
                   <ul
                     aria-hidden="true"
-                    className="mt-5 grid gap-1.5 rounded-2xl bg-[#f7f5f8] p-3 text-[13px]"
+                    className="mt-5 grid gap-1.5 rounded-2xl bg-[#f5f5f7] p-3 text-[13px]"
                   >
                     {step.lines.map((line) => (
                       <li

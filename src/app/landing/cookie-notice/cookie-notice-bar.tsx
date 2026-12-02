@@ -170,7 +170,7 @@ export function CookieNoticeBar() {
         aria-label="Aviso de cookies"
         className="fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-40 sm:right-auto sm:left-5 sm:w-[25rem]"
       >
-        <div className="cn-card relative flex gap-4 rounded-[1.5rem] bg-white p-4 pr-5 text-[#1d1530] shadow-[0_24px_60px_-20px_rgba(20,3,58,0.45)] ring-1 ring-[#2a0081]/10">
+        <div className="cn-card relative flex gap-4 rounded-2xl bg-white p-4 pr-5 text-[#16151c] shadow-[0_1px_3px_rgba(16,16,24,0.08)] ring-1 ring-[#2a0081]/10">
           <div aria-hidden="true" className="relative size-16 shrink-0">
             <div className="cn-wobble size-full">
               <Cookie />
@@ -208,7 +208,7 @@ export function CookieNoticeBar() {
             <button
               type="button"
               onClick={accept}
-              className="mt-3 inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-[#2a0081] px-6 font-heading text-base font-bold text-white shadow-[0_10px_24px_-12px_#2a0081] transition-transform duration-150 outline-none hover:-translate-y-0.5 focus-visible:ring-4 focus-visible:ring-[#2a0081]/40 active:scale-95"
+              className="mt-3 inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-[#2a0081] px-6 font-heading text-base font-bold text-white shadow-[0_1px_3px_rgba(16,16,24,0.08)] transition-transform duration-150 outline-none hover:-translate-y-0.5 focus-visible:ring-4 focus-visible:ring-[#2a0081]/40 active:scale-95"
             >
               Entendi
               <span aria-hidden="true" className="text-[#f5c700]">

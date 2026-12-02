@@ -1,14 +1,14 @@
 import { cn } from "@/lib/utils";
 
 import { RiseIn } from "./motion";
-import { displayClass, Float3D, Highlight, Sticker } from "./ui";
+import { displayClass, Float3D, Sticker } from "./ui";
 
 // Only what the system already does: no automatic reminders, no app-store
 // app, no online payments.
 const FEATURES = [
   {
     title: "Agendamento pelo link",
-    text: "Sua clínica ganha um link só dela. A cliente escolhe o serviço e um horário livre, sem aquele vai e vem de mensagem.",
+    text: "Você ganha um link só seu. A cliente escolhe o serviço e um horário livre, sem aquele vai e vem de mensagem.",
     icon: "link",
     span: "lg:col-span-2",
     card: "bg-[#2a0081] text-white",
@@ -19,19 +19,19 @@ const FEATURES = [
     text: "Todos os horários num calendário só, e a ficha de cada cliente com contato e histórico de atendimentos.",
     icon: "calender",
     span: "",
-    card: "bg-white text-[#1d1530]",
-    muted: "text-[#1d1530]/70",
+    card: "bg-white text-[#16151c]",
+    muted: "text-[#16151c]/70",
   },
   {
     title: "Financeiro",
-    text: "Anote o que entrou e o que saiu e acompanhe o caixa da clínica, sem planilha e sem caderninho.",
+    text: "Anote o que entrou e o que saiu e acompanhe o caixa do seu negócio, sem planilha e sem caderninho.",
     icon: "wallet",
     span: "",
-    card: "bg-white text-[#1d1530]",
-    muted: "text-[#1d1530]/70",
+    card: "bg-white text-[#16151c]",
+    muted: "text-[#16151c]/70",
   },
   {
-    title: "Página da clínica",
+    title: "Sua página",
     text: "Uma página caprichada com seus serviços, as avaliações das clientes e o cartão fidelidade.",
     icon: "star",
     span: "lg:col-span-2",
@@ -45,7 +45,7 @@ export function Features() {
   return (
     <section
       aria-labelledby="landing-features"
-      className="relative bg-[#f7f5f8] text-[#1d1530]"
+      className="relative bg-[#f5f5f7] text-[#16151c]"
     >
       <div className="mx-auto w-full max-w-6xl px-4 py-20 sm:px-6 lg:py-28">
         <Sticker>O que a Zemana faz</Sticker>
@@ -53,7 +53,7 @@ export function Features() {
           id="landing-features"
           className={`${displayClass} mt-5 max-w-3xl text-[clamp(2.75rem,10vw,4.75rem)]`}
         >
-          Tudo num <Highlight>lugar só</Highlight>.
+          Agenda, fichas, caixa e a sua página.
         </h2>
         <ul className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {FEATURES.map((feature, index) => (
@@ -65,16 +65,10 @@ export function Features() {
               >
                 <article
                   className={cn(
-                    "group relative h-full overflow-hidden rounded-[1.75rem] p-7 shadow-[0_14px_44px_-26px_rgba(29,21,48,0.4)]",
+                    "group relative h-full overflow-hidden rounded-2xl p-7 shadow-[0_1px_3px_rgba(16,16,24,0.08)]",
                     feature.card,
                   )}
                 >
-                  <span
-                    aria-hidden="true"
-                    className="absolute top-6 right-7 font-heading text-sm font-extrabold opacity-50"
-                  >
-                    {String(index + 1).padStart(2, "0")}
-                  </span>
                   <Float3D
                     name={feature.icon}
                     size={96}

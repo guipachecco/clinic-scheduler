@@ -1,50 +1,39 @@
 import { describe, expect, test } from "vitest";
 
-import { formatBRL, pricingFor } from "./pricing";
+import { COMPARISON, formatBRL, pricingFor } from "./pricing";
 
 describe("pricingFor", () => {
   test("launch prices until 31/12/2026 23:59 in São Paulo", () => {
     const r = pricingFor(new Date("2027-01-01T02:59:00Z"));
     expect(r.launch).toBe(true);
     expect(r.plans.map((p) => [p.name, p.price, p.regularPrice])).toEqual([
-      ["Agenda", "R$ 29,90", "R$ 49,90"],
-      ["Completo", "R$ 99,00", "R$ 149,90"],
+      ["Vírgula", "R$ 29,90", "R$ 44,90"],
+      ["Ponto", "R$ 59,90", "R$ 69,90"],
+      ["Ponto Final", "R$ 99,00", "R$ 149,90"],
     ]);
   });
   test("regular prices from 01/01/2027 00:00 in São Paulo", () => {
     const r = pricingFor(new Date("2027-01-01T03:00:00Z"));
     expect(r.launch).toBe(false);
     expect(r.plans.map((p) => [p.price, p.regularPrice])).toEqual([
-      ["R$ 49,90", null],
+      ["R$ 44,90", null],
+      ["R$ 69,90", null],
       ["R$ 149,90", null],
     ]);
   });
   test("each plan opens WhatsApp naming the plan", () => {
-    const [agenda, completo] = pricingFor(new Date("2026-11-12")).plans;
-    expect(agenda!.ctaLabel).toBe("Quero o Agenda");
-    expect(decodeURIComponent(completo!.ctaHref)).toBe(
-      "https://wa.me/5547991037244?text=Oi! Quero o plano Completo da Zemana.",
+    const [virgula, , pontoFinal] = pricingFor(new Date("2026-11-12")).plans;
+    expect(virgula!.ctaLabel).toBe("Quero o Vírgula");
+    expect(decodeURIComponent(pontoFinal!.ctaHref)).toBe(
+      "https://wa.me/5547991037244?text=Oi! Quero o plano Ponto Final da Zemana.",
     );
   });
-  test("audience and includes copy is pinned", () => {
-    const [agenda, completo] = pricingFor(new Date("2026-11-12")).plans;
-    expect([agenda!.audience, agenda!.includes]).toEqual([
-      "Atende por horário",
-      [
-        "Agenda e fichas das clientes",
-        "Seu link de agendamento",
-        "Página com avaliações e fidelidade",
-      ],
-    ]);
-    expect([completo!.audience, completo!.includes]).toEqual([
-      "Vende pacote ou parcela",
-      [
-        "Tudo do Agenda",
-        "Orçamento, pacotes e parcelas",
-        "Caixa e valores a receber",
-        "Anamnese e produtos",
-      ],
-    ]);
+  test("WhatsApp messages included: 50, 150 and 300", () => {
+    const plans = pricingFor(new Date("2026-11-12")).plans;
+    expect(plans.map((p) => p.messages)).toEqual([50, 150, 300]);
+  });
+  test("comparison table has one cell per plan", () => {
+    for (const row of COMPARISON) expect(row.cells).toHaveLength(3);
   });
   test("audiences name a way of working, not a profession", () => {
     const text = JSON.stringify(
@@ -58,4 +47,5 @@ describe("pricingFor", () => {
 test("formatBRL", () => {
   expect(formatBRL(2990)).toBe("R$ 29,90");
   expect(formatBRL(9900)).toBe("R$ 99,00");
+  expect(formatBRL(17)).toBe("R$ 0,17");
 });

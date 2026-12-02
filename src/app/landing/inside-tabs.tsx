@@ -77,8 +77,8 @@ export function InsideTabs({ tabs }: { tabs: InsideTab[] }) {
               className={cn(
                 "min-h-11 rounded-full px-5 font-heading text-base font-bold transition-colors duration-150 outline-none focus-visible:ring-4 focus-visible:ring-[#2a0081]/40",
                 selected
-                  ? "bg-[#2a0081] text-white shadow-[0_10px_24px_-12px_#2a0081]"
-                  : "bg-white text-[#1d1530] shadow-[0_6px_18px_-10px_rgba(29,21,48,0.35)] hover:bg-[#f7f5f8]",
+                  ? "bg-[#2a0081] text-white shadow-[0_1px_3px_rgba(16,16,24,0.08)]"
+                  : "bg-white text-[#16151c] shadow-[0_1px_3px_rgba(16,16,24,0.08)] hover:bg-[#f5f5f7]",
               )}
             >
               {tab.label}
@@ -99,13 +99,13 @@ export function InsideTabs({ tabs }: { tabs: InsideTab[] }) {
         >
           <div className="flex flex-wrap items-end justify-center gap-8 lg:gap-10">
             {tab.desktop ? (
-              <div className="w-full min-w-0 overflow-hidden rounded-[20px] bg-white shadow-[0_40px_80px_-40px_rgba(20,3,58,0.55)] md:flex-1">
-                <div className="flex h-7 items-center gap-1.5 bg-[#f3eff8] pl-3">
+              <div className="w-full min-w-0 overflow-hidden rounded-[20px] bg-white shadow-[0_1px_3px_rgba(16,16,24,0.08)] md:flex-1">
+                <div className="flex h-7 items-center gap-1.5 bg-[#f5f5f7] pl-3">
                   {[0, 1, 2].map((dot) => (
                     <i
                       key={dot}
                       aria-hidden="true"
-                      className="size-2.5 rounded-full bg-[#1d1530]/20"
+                      className="size-2.5 rounded-full bg-[#16151c]/20"
                     />
                   ))}
                 </div>
@@ -125,7 +125,7 @@ export function InsideTabs({ tabs }: { tabs: InsideTab[] }) {
             {tab.phone ? (
               <div
                 className={cn(
-                  "w-44 shrink-0 rotate-3 overflow-hidden rounded-[30px] border-[6px] border-[#14033a] bg-white shadow-[0_40px_70px_-30px_rgba(20,3,58,0.6)]",
+                  "w-44 shrink-0 rotate-0 overflow-hidden rounded-[30px] border-[6px] border-[#111018] bg-white shadow-[0_1px_3px_rgba(16,16,24,0.08)]",
                   tab.desktop ? "sm:w-52" : "sm:w-60",
                 )}
               >

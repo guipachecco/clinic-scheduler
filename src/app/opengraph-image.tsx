@@ -6,7 +6,7 @@ import { ImageResponse } from "next/og";
 // The picture shown when the Zemana site is shared (WhatsApp, Instagram):
 // brand yellow, the Zemana symbol and the headline.
 // Rendered once at build time (static route).
-export const alt = "Zemana: sua agenda, sem bagunça.";
+export const alt = "Zemana: ponto final na sua bagunça.";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -79,11 +79,11 @@ export default async function OpenGraphImage() {
             letterSpacing: -3,
           }}
         >
-          <span>SUA AGENDA,</span>
-          <span>SEM BAGUNÇA.</span>
+          <span>PONTO FINAL NA</span>
+          <span>SUA BAGUNÇA.</span>
         </div>
         <div style={{ display: "flex", fontSize: 30, lineHeight: 1.3 }}>
-          Agenda online para profissionais de beleza e saúde
+          Agenda online pra quem atende com horário marcado
         </div>
       </div>
     </div>,

@@ -14,14 +14,11 @@ export const displayClass =
 
 // The yellow highlighter behind a word of a headline.
 export function Highlight({ children }: { children: React.ReactNode }) {
-  return (
-    <span className="rounded-[0.22em] bg-[#f5c700] box-decoration-clone px-[0.1em] text-[#2a0081]">
-      {children}
-    </span>
-  );
+  return <span className="text-[#2a0081]">{children}</span>;
 }
 
-// A small rounded label above a headline, with a purple dot.
+// A small plain label above a headline. No pill and no dot: the pill-with-dot
+// above every heading read as a template. Pass bg + padding for a badge.
 export function Sticker({
   children,
   className,
@@ -32,14 +29,10 @@ export function Sticker({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-2 rounded-full bg-white px-4 py-1.5 text-sm font-bold text-[#1d1530] shadow-[0_6px_22px_-10px_rgba(29,21,48,0.35)]",
+        "inline-flex items-center rounded-md text-sm font-bold tracking-[0.06em] text-[#2a0081] uppercase",
         className,
       )}
     >
-      <span
-        aria-hidden="true"
-        className="size-2 shrink-0 rounded-full bg-[#2a0081]"
-      />
       {children}
     </span>
   );
@@ -51,12 +44,16 @@ export function Float3D({
   size,
   className,
   delay = 0,
+  keep = false,
 }: {
   name: string;
   size: number;
   className?: string;
   delay?: number;
+  keep?: boolean;
 }) {
+  // prévia: 3D só em volta do celular do topo (igual ao site no ar)
+  if (!keep) return null;
   return (
     <Image
       src={`/landing/3d/${name}.webp`}
@@ -66,7 +63,7 @@ export function Float3D({
       height={size}
       style={{ animationDelay: `${delay}s` }}
       className={cn(
-        "landing-float pointer-events-none drop-shadow-[0_18px_22px_rgba(42,0,129,0.22)] select-none",
+        "landing-float pointer-events-none drop-shadow-[0_1px_3px_rgba(16,16,24,0.08)] select-none",
         className,
       )}
     />
@@ -75,14 +72,14 @@ export function Float3D({
 
 const buttonTone = {
   purple:
-    "bg-[#2a0081] text-white shadow-[0_14px_30px_-12px_#2a0081] focus-visible:ring-[#2a0081]/40",
+    "bg-[#2a0081] text-white shadow-[0_1px_3px_rgba(16,16,24,0.08)] focus-visible:ring-[#2a0081]/40",
   yellow:
-    "bg-[#f5c700] text-[#2a0081] shadow-[0_14px_30px_-12px_rgba(0,0,0,0.5)] focus-visible:ring-white/60",
+    "bg-[#f5c700] text-[#2a0081] shadow-[0_1px_3px_rgba(16,16,24,0.08)] focus-visible:ring-white/60",
 } as const;
 
-// "Quero um orçamento": opens the owner's WhatsApp in a new tab.
+// "Testar 1 mês grátis": opens the owner's WhatsApp in a new tab.
 export function QuoteButton({
-  tone = "purple",
+  tone = "yellow",
   className,
 }: {
   tone?: keyof typeof buttonTone;
@@ -113,7 +110,7 @@ export function QuoteButton({
         <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" />
         <path d="M8.5 12h.01M12 12h.01M15.5 12h.01" />
       </svg>
-      Quero um orçamento
+      Testar 1 mês grátis
     </a>
   );
 }
@@ -138,12 +135,12 @@ export function Mesh({ className }: { className?: string }) {
     <div
       aria-hidden="true"
       className={cn(
-        "landing-mesh pointer-events-none absolute rounded-full opacity-80 blur-[40px]",
+        "landing-mesh pointer-events-none absolute hidden rounded-full opacity-80 blur-[40px]",
         className,
       )}
       style={{
         background:
-          "radial-gradient(circle at 30% 30%, #ffd3f0, transparent 55%), radial-gradient(circle at 70% 60%, #c9b8ff, transparent 55%), radial-gradient(circle at 40% 80%, #ffe58a, transparent 50%)",
+          "radial-gradient(circle at 30% 30%, #efecff, transparent 55%), radial-gradient(circle at 70% 60%, #efecff, transparent 55%), radial-gradient(circle at 40% 80%, #f5f5f7, transparent 50%)",
       }}
     />
   );

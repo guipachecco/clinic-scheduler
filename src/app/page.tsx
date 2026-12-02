@@ -19,7 +19,7 @@ import { ScrollStory } from "./landing/scroll-story";
 import { SourceTag } from "./landing/source-tag";
 import { SITE_URL } from "./site-url";
 
-const TITLE = "Zemana — agenda online para profissionais de beleza e saúde";
+const TITLE = "Zemana — agenda online pra quem atende com horário marcado";
 
 // Built per request, never at module level: the starting price changes on the
 // launch cut-off date and a module-level value would go stale.

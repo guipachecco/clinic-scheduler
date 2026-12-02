@@ -13,7 +13,7 @@ test("cleanSource keeps a short plain word", () => {
 test("withSource tags the owner's WhatsApp message once", () => {
   const tagged = withSource(QUOTE_URL, "instagram");
   expect(new URL(tagged).searchParams.get("text")).toBe(
-    "Oi! Vi o site da Zemana e quero um orçamento para minha clínica. (vim pelo instagram)",
+    "Oi! Vi o site da Zemana e quero testar 1 mês grátis. (vim pelo instagram)",
   );
   expect(withSource(tagged, "instagram")).toBe(tagged);
 });
