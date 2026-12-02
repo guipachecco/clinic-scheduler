@@ -35,8 +35,8 @@ export function FinalCta() {
           sua agenda<span className="text-[#f5c700]">?</span>
         </h2>
         <p className="relative mt-6 max-w-lg text-lg leading-relaxed text-white/85">
-          Chama a gente no WhatsApp, conta como você atende e a gente
-          deixa sua agenda pronta com você, sem custo.
+          Chama a gente no WhatsApp, conta como você atende e a gente deixa sua
+          agenda pronta com você, sem custo.
         </p>
         <QuoteButton tone="yellow" className="relative mt-8" />
       </div>
