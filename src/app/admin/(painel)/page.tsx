@@ -13,6 +13,7 @@ import { PendingLinkNotice } from "./pacientes/pending-link-notice";
 import { agendarClass, FloatingAgendar, PlusIcon } from "./home/agendar-fab";
 import { DayList } from "./home/day-list";
 import { HomeHeader } from "./home/home-header";
+import { InstallCard } from "./home/install-card";
 import { NextCard } from "./home/next-card";
 
 export const metadata: Metadata = { title: "Início" };
@@ -200,6 +201,8 @@ export default async function PanelHomePage() {
           ))}
         </section>
       ) : null}
+
+      <InstallCard />
 
       {/* Phone: floats above the bottom bar (the page keeps room under the list). */}
       <FloatingAgendar />
