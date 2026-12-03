@@ -6,6 +6,7 @@ import "@fontsource-variable/bricolage-grotesque";
 import "@fontsource-variable/figtree";
 import "./globals.css";
 
+import { InstallPromptListener } from "@/lib/install-prompt";
 import { getTheme } from "@/lib/theme-server";
 import { cn } from "@/lib/utils";
 
@@ -43,6 +44,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="flex min-h-full flex-col">
         {children}
+        <InstallPromptListener />
         {/* Page views without cookies (Vercel Web Analytics). Only on Vercel
             (VERCEL=1): its script lives at /_vercel/insights, which a local
             build does not serve. It is added by a nonced script, so

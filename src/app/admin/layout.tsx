@@ -3,6 +3,8 @@ import type { Metadata } from "next";
 import { Toaster } from "@/components/ui/sonner";
 
 export const metadata: Metadata = {
+  // Installable app: not on the clinic pages, whose visitors are patients.
+  manifest: "/manifest.webmanifest",
   title: {
     default: "Painel",
     template: "%s | Painel",
