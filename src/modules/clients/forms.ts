@@ -46,6 +46,9 @@ export type SignupValues = z.infer<typeof signupSchema>;
 export const completeSchema = z.object({ name, phone });
 export type CompleteValues = z.infer<typeof completeSchema>;
 
+export const profileNameSchema = z.object({ name });
+export type ProfileNameValues = z.infer<typeof profileNameSchema>;
+
 export const loginSchema = z.object({
   email,
   password: z.string().min(1, "Informe a senha."),
@@ -62,6 +65,18 @@ export const newPasswordSchema = z
     message: "As senhas não são iguais.",
   });
 export type NewPasswordValues = z.infer<typeof newPasswordSchema>;
+
+export const changePasswordSchema = z
+  .object({
+    current: z.string().min(1, "Informe a senha atual."),
+    password,
+    confirm: z.string(),
+  })
+  .refine((values) => values.password === values.confirm, {
+    path: ["confirm"],
+    message: "As senhas não são iguais.",
+  });
+export type ChangePasswordValues = z.infer<typeof changePasswordSchema>;
 
 // Field errors of a failed parse, first message per field.
 export function fieldErrorsOf(error: z.ZodError): Record<string, string> {

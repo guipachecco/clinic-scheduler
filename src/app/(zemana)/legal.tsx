@@ -17,9 +17,11 @@ export const LEGAL_CONTACT_LABEL = "WhatsApp (47) 99103-7244";
 
 export function LegalPage({
   title,
+  updatedAt = LEGAL_UPDATED_AT,
   children,
 }: {
   title: string;
+  updatedAt?: string;
   children: React.ReactNode;
 }) {
   return (
@@ -28,7 +30,7 @@ export function LegalPage({
         <header className="grid gap-1">
           <h1 className="font-heading text-3xl font-bold">{title}</h1>
           <p className="text-muted-foreground">
-            Atualizada em {LEGAL_UPDATED_AT}.
+            Atualizada em {updatedAt}.
           </p>
         </header>
         {children}

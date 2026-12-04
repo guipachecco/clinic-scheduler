@@ -4,7 +4,7 @@ import type { Route } from "next";
 import Link from "next/link";
 import { useState } from "react";
 
-import { Avatar } from "@/components/avatar";
+import { Avatar, clientPhotoSrc } from "@/components/avatar";
 import { FormError } from "@/components/form-message";
 import { Icon } from "@/components/icon";
 import { Button } from "@/components/ui/button";
@@ -159,6 +159,7 @@ export function PatientSearch({ initialItems, initialNext }: Props) {
                 <Avatar
                   name={patient.name}
                   seed={patient.id}
+                  src={patient.photoId ? clientPhotoSrc(patient.photoId) : null}
                   muted={Boolean(patient.anonymizedAt)}
                 />
                 <span className="grid min-w-0 flex-1 gap-0.5">

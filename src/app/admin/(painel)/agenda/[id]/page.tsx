@@ -3,6 +3,7 @@ import type { Metadata, Route } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { Avatar, clientPhotoSrc } from "@/components/avatar";
 import { Icon } from "@/components/icon";
 import { SectionCard } from "@/components/section-card";
 import { Button } from "@/components/ui/button";
@@ -283,8 +284,15 @@ export default async function AppointmentPage({
           <Fact label="Paciente">
             <Link
               href={`/admin/pacientes/${appointment.patientId}` as Route}
-              className="font-semibold text-primary-text underline decoration-primary/40 underline-offset-4 hover:decoration-primary"
+              className="inline-flex items-center gap-2 font-semibold text-primary-text underline decoration-primary/40 underline-offset-4 hover:decoration-primary"
             >
+              {appointment.patientPhotoId ? (
+                <Avatar
+                  name={appointment.patientName}
+                  seed={appointment.patientId}
+                  src={clientPhotoSrc(appointment.patientPhotoId)}
+                />
+              ) : null}
               {appointment.patientName}
             </Link>
           </Fact>

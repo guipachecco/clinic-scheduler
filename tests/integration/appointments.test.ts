@@ -1023,6 +1023,7 @@ describe("getAppointment", () => {
       id,
       patientId,
       patientName: PATIENT_NAME,
+      patientPhotoId: null,
       serviceId: flexibleServiceId,
       serviceName: "Encaixe fictício",
       isFlexible: true,

@@ -20,18 +20,40 @@ export function initials(name: string) {
   return (first + last).toUpperCase();
 }
 
-// A circle with the person's initials, in one of the Zemana tints.
+// The panel's route of a client's photo.
+export function clientPhotoSrc(photoId: string) {
+  return `/admin/foto-cliente/${photoId}`;
+}
+
+// A circle with the person's photo (src), else the initials in one of the
+// Zemana tints.
 export function Avatar({
   name,
   seed,
+  src,
   muted = false,
   className,
 }: {
   name: string;
   seed: string;
+  src?: string | null;
   muted?: boolean;
   className?: string;
 }) {
+  if (src) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element -- private route, not an optimizable asset
+      <img
+        src={src}
+        alt=""
+        loading="lazy"
+        className={cn(
+          "inline-block size-10 shrink-0 rounded-full bg-muted object-cover",
+          className,
+        )}
+      />
+    );
+  }
   return (
     <span
       aria-hidden="true"

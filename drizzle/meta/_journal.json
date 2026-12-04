@@ -344,6 +344,13 @@
       "when": 1796349851684,
       "tag": "0048_clinical_anamnesis",
       "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1796565883640,
+      "tag": "0049_user_photos",
+      "breakpoints": true
     }
   ]
 }

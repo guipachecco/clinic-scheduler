@@ -13,7 +13,10 @@ export const metadata: Metadata = {
 // really stores and the providers it really uses.
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Política de privacidade">
+    <LegalPage
+      title="Política de privacidade"
+      updatedAt="3 de dezembro de 2026"
+    >
       <p>
         A Zemana é um sistema de agenda online para profissionais de beleza e
         saúde. Esta política explica quais dados pessoais passam pela Zemana,
@@ -42,6 +45,12 @@ export default function PrivacyPage() {
             <strong>Conta:</strong> nome, e-mail e senha (guardada de forma
             cifrada, que nem a Zemana consegue ler). Contas das profissionais
             também têm a verificação em duas etapas.
+          </li>
+          <li>
+            <strong>Foto do perfil (opcional):</strong> se você enviar uma, ela
+            é vista por você e pelas clínicas onde você tem cadastro. Ela não
+            fica pública, é guardada sem a localização da imagem original, e
+            você pode trocar ou remover em Perfil.
           </li>
           <li>
             <strong>Ficha na clínica:</strong> nome, telefone e e-mail, e o que

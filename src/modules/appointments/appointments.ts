@@ -15,6 +15,7 @@ import {
   saleSessions,
   serviceCategories,
   services,
+  userPhotos,
 } from "@/db/schema";
 import { asaasEnabled } from "@/modules/asaas/accounts";
 import type { Fetch } from "@/modules/asaas/api";
@@ -78,6 +79,7 @@ export type AppointmentRecord = {
   id: string;
   patientId: string;
   patientName: string;
+  patientPhotoId: string | null;
   serviceId: string;
   serviceName: string;
   isFlexible: boolean;
@@ -1323,6 +1325,7 @@ export async function getAppointment(
         id: appointments.id,
         patientId: appointments.patientId,
         patientName: patients.name,
+        patientPhotoId: userPhotos.id,
         anonymizedAt: patients.anonymizedAt,
         serviceId: appointments.serviceId,
         serviceName: appointments.serviceName,
@@ -1344,6 +1347,7 @@ export async function getAppointment(
       })
       .from(appointments)
       .innerJoin(patients, eq(appointments.patientId, patients.id))
+      .leftJoin(userPhotos, eq(userPhotos.userId, patients.userId))
       .innerJoin(services, eq(appointments.serviceId, services.id))
       .innerJoin(professionals, professionalJoin)
       .where(and(eq(appointments.id, id), eq(appointments.clinicId, clinicId)))
@@ -1411,6 +1415,7 @@ export async function getAppointment(
     id: row.id,
     patientId: row.patientId,
     patientName: row.anonymizedAt ? ANONYMIZED_NAME : row.patientName,
+    patientPhotoId: row.patientPhotoId,
     serviceId: row.serviceId,
     serviceName: row.serviceName,
     isFlexible: row.isFlexible,

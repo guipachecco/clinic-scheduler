@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { Avatar } from "@/components/avatar";
+import { Avatar, clientPhotoSrc } from "@/components/avatar";
 import { Button } from "@/components/ui/button";
 import { availableTemplates } from "@/modules/anamnesis/template";
 import { moduleActive, requireAdmin } from "@/modules/auth/session";
@@ -103,6 +103,7 @@ export default async function PatientPage({
           <Avatar
             name={patient.name}
             seed={patient.id}
+            src={patient.photoId ? clientPhotoSrc(patient.photoId) : null}
             className="size-14 text-lg"
           />
           <div className="grid min-w-0 gap-0.5">
