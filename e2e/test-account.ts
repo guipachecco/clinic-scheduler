@@ -203,3 +203,14 @@ export const TEST_ADMIN_PASSWORD_RESET = {
   name: "Dona da Senha Trocada",
   password: "senha-de-teste-senha-trocada-bem-longa",
 };
+
+// Owner used by the anamnesis by link suite (e2e/ficha.spec.ts), in a clinic
+// of its own with the clinical module on.
+export const FICHA_CLINIC_SLUG = "clinica-ficha";
+export const TEST_ADMIN_FICHA = {
+  role: "admin" as const,
+  clinicSlug: FICHA_CLINIC_SLUG,
+  email: "ficha@example.test",
+  name: "Dona da Ficha",
+  password: "senha-de-teste-ficha-bem-longa",
+};

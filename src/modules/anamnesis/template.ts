@@ -1,8 +1,11 @@
+import { clinicalTemplates } from "./clinical-templates";
+
 // The anamnesis questionnaire model. Pure data, safe for client components.
 // Question and section ids are stored with the answers and must stay stable
 // forever: never rename or reuse one, only add new ids.
 
-export type Option = { value: string; label: string };
+// alert: choosing it warns the professional on the patient's record.
+export type Option = { value: string; label: string; alert?: true };
 
 export type Question = { id: string; label: string; help?: string } & (
   { type: "text" | "long" } | { type: "single" | "multi"; options: Option[] }
@@ -23,7 +26,21 @@ export type AnamnesisTemplate = {
   sections: Section[];
 };
 
-export const CURRENT_TEMPLATE_ID = "integrativa-ads-v1";
+export const INTEGRATIVE_TEMPLATE_ID = "integrativa-ads-v1";
+// The template of the clinics that have their own (clinics.anamnesis_template).
+export const CURRENT_TEMPLATE_ID = INTEGRATIVE_TEMPLATE_ID;
+
+// The templates of the clinical module, in the order they are offered.
+export const CLINICAL_TEMPLATE_IDS = [
+  "facial-v1",
+  "corporal-v1",
+  "injetaveis-v1",
+  "odonto-v1",
+] as const;
+
+export function isClinicalTemplate(id: string): boolean {
+  return (CLINICAL_TEMPLATE_IDS as readonly string[]).includes(id);
+}
 
 const long = (id: string, label: string, help?: string): Question => ({
   id,
@@ -415,8 +432,24 @@ const integrativa: AnamnesisTemplate = {
 
 export const TEMPLATES: Record<string, AnamnesisTemplate> = {
   [CURRENT_TEMPLATE_ID]: integrativa,
+  ...clinicalTemplates,
 };
 
 export function getTemplate(id: string): AnamnesisTemplate | null {
   return Object.hasOwn(TEMPLATES, id) ? TEMPLATES[id] : null;
+}
+
+// The templates a clinic can use: its own, when it has one, and the clinical
+// ones while the module is on.
+export function availableTemplates(clinic: {
+  anamnesisTemplate: string | null;
+  modules: readonly string[];
+}): AnamnesisTemplate[] {
+  const ids = [
+    ...(clinic.anamnesisTemplate ? [clinic.anamnesisTemplate] : []),
+    ...(clinic.modules.includes("clinical") ? CLINICAL_TEMPLATE_IDS : []),
+  ];
+  return ids
+    .map((id) => getTemplate(id))
+    .filter((template) => template !== null);
 }

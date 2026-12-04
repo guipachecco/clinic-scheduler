@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   CLINIC_MODULES,
   CLINIC_MODULE_LABELS,
+  DEFAULT_CLINIC_MODULES,
   MODULE_OFF_ERROR,
   hasModule,
   modulesSchema,
@@ -31,6 +32,13 @@ describe("módulos da clínica", () => {
 
   it("tem rótulo para cada módulo, na mesma ordem", () => {
     expect(Object.keys(CLINIC_MODULE_LABELS)).toEqual([...CLINIC_MODULES]);
+  });
+
+  it("o prontuário existe e não vem ligado", () => {
+    expect(CLINIC_MODULES.at(-1)).toBe("clinical");
+    expect(DEFAULT_CLINIC_MODULES).toEqual(
+      CLINIC_MODULES.filter((key) => key !== "clinical"),
+    );
   });
 
   it("expõe a mensagem de módulo desligado", () => {

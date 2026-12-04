@@ -4,15 +4,30 @@ import type { Route } from "next";
 import { redirect } from "next/navigation";
 import * as z from "zod";
 
+import { SITE_URL } from "@/app/site-url";
 import {
   createAnamnesis,
   deleteAnamnesis,
   saveAnamnesis,
   setAnamnesisStatus,
+  type Actor,
 } from "@/modules/anamnesis/anamnesis";
 import type { Answers } from "@/modules/anamnesis/fields";
-import { getPanelContext, requireAdmin } from "@/modules/auth/session";
+import {
+  cancelAnamnesisLink,
+  createAnamnesisLink,
+  renewAnamnesisLink,
+  type LinkRefusal,
+  type LinkResult,
+} from "@/modules/anamnesis/links";
+import {
+  getPanelContext,
+  requireAdmin,
+  type PanelContext,
+} from "@/modules/auth/session";
 import { todayInClinic } from "@/modules/patients/fields";
+import { getPatient } from "@/modules/patients/patients";
+import { anamnesisLinkText, whatsappLink } from "@/modules/reminders/message";
 
 // Server Actions for the anamnesis of a patient. The answers are health data:
 // nothing here logs them, and unexpected errors (whose messages may carry
@@ -35,7 +50,16 @@ export type StatusResult =
 
 export type DeleteResult = { ok: false; reason: "session" | "error" };
 
+export type LinkActionResult =
+  { ok: true; whatsapp: string } | { ok: false; message: string };
+
 const idSchema = z.uuid();
+const templateSchema = z.string().max(40);
+
+const actorOf = (session: PanelContext): Actor => ({
+  userId: session.user.id,
+  isRoot: session.isRoot,
+});
 
 const saveSchema = z.object({
   // Checked against the template by saveAnamnesis.
@@ -51,18 +75,22 @@ const validIds = (...ids: unknown[]) =>
 
 export async function createAnamnesisAction(
   patientId: string,
+  templateId: string,
 ): Promise<CreateResult> {
   const session = await requireAdmin();
   const failure = {
     ok: false,
     message: "Não foi possível criar a anamnese. Tente novamente.",
   } as const;
-  if (!validIds(patientId)) return failure;
+  if (!validIds(patientId) || !templateSchema.safeParse(templateId).success) {
+    return failure;
+  }
   try {
     const result = await createAnamnesis(
       session.clinicId,
       patientId,
-      session.user.id,
+      templateId,
+      actorOf(session),
       todayInClinic(),
     );
     return result.ok ? result : failure;
@@ -91,7 +119,7 @@ export async function saveAnamnesisAction(
       patientId,
       id,
       parsed.data,
-      session.user.id,
+      actorOf(session),
       todayInClinic(),
     );
     if (result.ok) return result;
@@ -126,7 +154,7 @@ export async function setStatusAction(
       id,
       parsed.data,
       version.data,
-      session.user.id,
+      actorOf(session),
     );
     if (result.ok) return result;
     return { ok: false, reason: result.reason ?? "error" };
@@ -149,7 +177,7 @@ export async function deleteAnamnesisAction(
       session.clinicId,
       patientId,
       id,
-      session.user.id,
+      actorOf(session),
     );
     deleted = result.ok;
   } catch {
@@ -157,4 +185,94 @@ export async function deleteAnamnesisAction(
   }
   if (!deleted) return { ok: false, reason: "error" };
   redirect(`/admin/pacientes/${patientId}` as Route);
+}
+
+const LINK_ERRORS: Record<LinkRefusal, string> = {
+  not_found: "Não foi possível gerar o link. Tente novamente.",
+  no_birth_date: "Preencha a data de nascimento antes de enviar a ficha.",
+  no_phone: "Preencha o celular antes de enviar a ficha.",
+  pending_link: "Confirme primeiro se este cadastro é da mesma pessoa.",
+};
+
+// The WhatsApp message with the link. The code goes after the "#", which
+// browsers never send to a server.
+async function linkMessage(
+  session: PanelContext,
+  patientId: string,
+  create: () => Promise<LinkResult>,
+): Promise<LinkActionResult> {
+  try {
+    const result = await create();
+    if (!result.ok) return { ok: false, message: LINK_ERRORS[result.reason] };
+    const patient = await getPatient(session.clinicId, patientId);
+    const whatsapp =
+      patient?.phone &&
+      whatsappLink(
+        patient.phone,
+        anamnesisLinkText({
+          patientName: patient.name,
+          clinicName: session.clinic.name,
+          url: `${SITE_URL}/${session.clinic.slug}/ficha#${result.code}`,
+        }),
+      );
+    if (whatsapp) return { ok: true, whatsapp };
+  } catch {
+    // Same answer below: nothing of the error leaves the server.
+  }
+  return { ok: false, message: LINK_ERRORS.not_found };
+}
+
+export async function sendLinkAction(
+  patientId: string,
+  templateId: string,
+): Promise<LinkActionResult> {
+  const session = await requireAdmin();
+  if (!validIds(patientId) || !templateSchema.safeParse(templateId).success) {
+    return { ok: false, message: LINK_ERRORS.not_found };
+  }
+  return linkMessage(session, patientId, () =>
+    createAnamnesisLink(
+      session.clinicId,
+      patientId,
+      templateId,
+      actorOf(session),
+      todayInClinic(),
+    ),
+  );
+}
+
+export async function renewLinkAction(
+  patientId: string,
+  anamnesisId: string,
+): Promise<LinkActionResult> {
+  const session = await requireAdmin();
+  if (!validIds(patientId, anamnesisId)) {
+    return { ok: false, message: LINK_ERRORS.not_found };
+  }
+  return linkMessage(session, patientId, () =>
+    renewAnamnesisLink(
+      session.clinicId,
+      patientId,
+      anamnesisId,
+      actorOf(session),
+    ),
+  );
+}
+
+export async function cancelLinkAction(
+  patientId: string,
+  anamnesisId: string,
+): Promise<{ ok: boolean }> {
+  const session = await requireAdmin();
+  if (!validIds(patientId, anamnesisId)) return { ok: false };
+  try {
+    return await cancelAnamnesisLink(
+      session.clinicId,
+      patientId,
+      anamnesisId,
+      actorOf(session),
+    );
+  } catch {
+    return { ok: false };
+  }
 }

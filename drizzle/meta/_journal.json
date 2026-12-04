@@ -337,6 +337,13 @@
       "when": 1796030617650,
       "tag": "0047_whatsapp_reminders_switch",
       "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1796349851684,
+      "tag": "0048_clinical_anamnesis",
+      "breakpoints": true
     }
   ]
 }

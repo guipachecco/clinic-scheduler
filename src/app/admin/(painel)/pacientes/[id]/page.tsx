@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 
 import { Avatar } from "@/components/avatar";
 import { Button } from "@/components/ui/button";
+import { availableTemplates } from "@/modules/anamnesis/template";
 import { moduleActive, requireAdmin } from "@/modules/auth/session";
 import {
   ageOn,
@@ -23,6 +24,7 @@ import { PendingLinkNotice } from "../pending-link-notice";
 import { Anamneses } from "./anamneses";
 import { AnonymizeForm } from "./anonymize-form";
 import { AppointmentHistory } from "./appointment-history";
+import { HealthAlerts } from "./health-alerts";
 import { PatientFinance } from "./patient-finance";
 import { PatientLoyalty } from "./patient-loyalty";
 
@@ -39,6 +41,7 @@ export default async function PatientPage({
   // Optional modules: their blocks leave the page while off.
   const financeOn = moduleActive(session, "finance");
   const loyaltyOn = moduleActive(session, "loyalty");
+  const hasAnamnesis = availableTemplates(clinic).length > 0;
   const { id } = await params;
   const patient = await getPatient(clinicId, id);
   if (!patient) notFound();
@@ -61,7 +64,7 @@ export default async function PatientPage({
         >
           Dados pessoais apagados em {anonymizedOn} a pedido do titular (LGPD).
           O histórico de agendamentos é mantido.
-          {clinic.anamnesisTemplate ? " As anamneses foram apagadas." : null}
+          {hasAnamnesis ? " As anamneses foram apagadas." : null}
         </p>
         <AppointmentHistory patientId={patient.id} canSchedule={false} />
         {financeOn ? (
@@ -135,6 +138,8 @@ export default async function PatientPage({
         )}
       </header>
 
+      <HealthAlerts patientId={patient.id} />
+
       {pendingLinks.map((link) => (
         <PendingLinkNotice
           key={link.provisionalId}
@@ -153,7 +158,7 @@ export default async function PatientPage({
         <PatientForm mode="edit" id={patient.id} defaults={defaults} />
       </section>
 
-      {clinic.anamnesisTemplate ? <Anamneses patientId={patient.id} /> : null}
+      {hasAnamnesis ? <Anamneses patientId={patient.id} /> : null}
       <AppointmentHistory patientId={patient.id} canSchedule />
       {financeOn ? <PatientFinance patientId={patient.id} canQuote /> : null}
       {loyaltyOn ? <PatientLoyalty patientId={patient.id} /> : null}

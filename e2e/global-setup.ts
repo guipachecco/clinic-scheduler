@@ -11,11 +11,13 @@ import { resetDatabase } from "../tests/helpers/test-database";
 
 import { seedClientAreaClinics } from "./client-area-fixtures";
 import {
+  FICHA_CLINIC_SLUG,
   TEST_ADMIN,
   TEST_ADMIN_AGENDA,
   TEST_ADMIN_ANAMNESIS,
   TEST_ADMIN_CLIENT_AREA,
   TEST_ADMIN_CLINIC_PAGE,
+  TEST_ADMIN_FICHA,
   TEST_ADMIN_FINANCE,
   PAGE_BUILDER_CLINIC_SLUG,
   PANEL_HOME_CLINIC_SLUG,
@@ -50,6 +52,12 @@ export default async function globalSetup() {
     await owner.query(
       `INSERT INTO clinics (slug, name, slot_step_minutes) VALUES ($1, $2, 30)`,
       [PANEL_HOME_CLINIC_SLUG, "Clínica Painel Início (teste)"],
+    );
+    // Own clinic for the anamnesis by link suite: the clinical module on.
+    await owner.query(
+      `INSERT INTO clinics (slug, name, slot_step_minutes, modules)
+       VALUES ($1, $2, 30, ARRAY['clinical'])`,
+      [FICHA_CLINIC_SLUG, "Clínica Ficha (teste)"],
     );
     // Own clinic for the page builder suite: online booking on, so the public
     // page shows its booking button.
@@ -87,6 +95,7 @@ export default async function globalSetup() {
     await createAdmin(TEST_ROOT_BRANDING);
     await createAdmin(TEST_ROOT_AUTH);
     await createAdmin(TEST_ADMIN_ANAMNESIS);
+    await createAdmin(TEST_ADMIN_FICHA);
     await createAdmin(TEST_ROOT_ANAMNESIS);
     await createAdmin(TEST_ADMIN_PASSWORD_RESET);
   } finally {

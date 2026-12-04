@@ -34,7 +34,7 @@ export async function GET(
   _request: Request,
   { params }: { params: Promise<{ id: string; anamneseId: string }> },
 ) {
-  const { clinicId, user } = await requireAdmin();
+  const { clinicId, user, isRoot } = await requireAdmin();
   const { id: patientId, anamneseId } = await params;
 
   const anamnesis = await getAnamnesis(clinicId, patientId, anamneseId);
@@ -67,7 +67,10 @@ export async function GET(
     template: anamnesis.template,
     answers: anamnesis.answers,
   });
-  await recordPdfGenerated(clinicId, patientId, anamneseId, user.id);
+  await recordPdfGenerated(clinicId, patientId, anamneseId, {
+    userId: user.id,
+    isRoot,
+  });
 
   return new Response(new Uint8Array(buffer), {
     headers: {

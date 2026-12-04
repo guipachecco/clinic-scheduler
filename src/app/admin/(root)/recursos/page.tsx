@@ -24,6 +24,7 @@ const MODULE_HINTS: Record<ClinicModule, string> = {
   loyalty: "Cartão fidelidade",
   anamnesis: "Fichas de anamnese (precisa de modelo)",
   reviews: "Avaliações na página",
+  clinical: "Anamnese por especialidade, com link para a paciente",
 };
 
 // Every clinic has these; they are not switches.

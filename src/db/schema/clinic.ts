@@ -316,7 +316,7 @@ export const clinics = pgTable(
     ),
     check(
       "clinics_modules_check",
-      sql`${t.modules} <@ ARRAY['products', 'finance', 'online_booking', 'loyalty', 'anamnesis', 'reviews']::text[]`,
+      sql`${t.modules} <@ ARRAY['products', 'finance', 'online_booking', 'loyalty', 'anamnesis', 'reviews', 'clinical']::text[]`,
     ),
     check(
       "clinics_maps_url_check",

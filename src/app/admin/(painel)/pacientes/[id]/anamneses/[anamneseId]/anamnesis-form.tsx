@@ -11,19 +11,15 @@ import {
   useTransition,
 } from "react";
 
+import { QuestionField } from "@/components/anamnesis-question";
 import { FieldError, FormError } from "@/components/form-message";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
-import {
-  answersSchema,
-  LONG_MAX,
-  TEXT_MAX,
-  type Answers,
-} from "@/modules/anamnesis/fields";
-import type { AnamnesisTemplate, Question } from "@/modules/anamnesis/template";
+import { answersSchema, type Answers } from "@/modules/anamnesis/fields";
+import type { AnamnesisStatus } from "@/modules/anamnesis/anamnesis";
+import type { AnamnesisTemplate } from "@/modules/anamnesis/template";
 
 import {
   deleteAnamnesisAction,
@@ -31,6 +27,7 @@ import {
   setStatusAction,
   type SaveResult,
 } from "../actions";
+import { STATUS_LABELS } from "../labels";
 import { rememberSaved, startingPoint } from "../latest";
 import { askConfirm } from "@/components/confirm-dialog";
 
@@ -41,8 +38,6 @@ import { askConfirm } from "@/components/confirm-dialog";
 // save stored is also kept in memory (../latest.ts) for the browser's back and
 // forward buttons.
 
-type Status = "in_progress" | "completed";
-
 const AUTOSAVE_MS = 3_000;
 
 const MESSAGES = {
@@ -52,11 +47,6 @@ const MESSAGES = {
     "Esta anamnese foi alterada em outro aparelho. Copie o que digitou e recarregue a página.",
   error: "Não foi possível salvar. Tente novamente.",
 } as const;
-
-const STATUS_LABELS: Record<Status, string> = {
-  in_progress: "Em andamento",
-  completed: "Concluída",
-};
 
 const timeFormat = new Intl.DateTimeFormat("pt-BR", {
   hour: "2-digit",
@@ -69,9 +59,12 @@ type Props = {
   template: AnamnesisTemplate;
   initialAnswers: Answers;
   initialTakenOn: string;
-  initialStatus: Status;
+  initialStatus: AnamnesisStatus;
   initialUpdatedAt: string;
   today: string;
+  // Cannot be changed nor deleted once completed.
+  clinical: boolean;
+  isRoot: boolean;
 };
 
 export function AnamnesisForm({
@@ -83,6 +76,8 @@ export function AnamnesisForm({
   initialStatus,
   initialUpdatedAt,
   today,
+  clinical,
+  isRoot,
 }: Props) {
   // Back and forward bring the props of the first visit: start from what
   // this tab stored since, when it is newer.
@@ -108,7 +103,7 @@ export function AnamnesisForm({
     ),
   );
   const [takenOn, setTakenOn] = useState(start.takenOn);
-  const [status, setStatus] = useState<Status>(start.status);
+  const [status, setStatus] = useState<AnamnesisStatus>(start.status);
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
   const [savedAt, setSavedAt] = useState<Date | null>(null);
@@ -299,8 +294,22 @@ export function AnamnesisForm({
     return () => document.removeEventListener("click", onClick, true);
   }, [router, save]);
 
-  const changeStatus = (next: Status) => {
+  const changeStatus = async (next: "in_progress" | "completed") => {
+    if (clinical) {
+      const sure = await askConfirm({
+        title: "Concluir esta anamnese?",
+        description:
+          "Depois de concluída, esta anamnese não pode ser alterada nem apagada.",
+        confirmLabel: "Concluir",
+      });
+      if (!sure) return;
+    }
     setBusy(true);
+    // Once completed, a clinical one takes no more saves.
+    if (clinical && !(await save())) {
+      setBusy(false);
+      return;
+    }
     void enqueue(async () => {
       let result;
       try {
@@ -382,6 +391,10 @@ export function AnamnesisForm({
         ? `Salvo às ${timeFormat.format(savedAt)}`
         : "";
   const disabled = busy || deleting;
+  const viewOnly = clinical && isRoot;
+  const locked = viewOnly || (clinical && status === "completed");
+  // While completing too: what is typed then would be lost.
+  const readOnly = locked || (clinical && busy);
 
   return (
     <form
@@ -401,6 +414,7 @@ export function AnamnesisForm({
               type="date"
               className="w-auto"
               value={takenOn}
+              readOnly={readOnly}
               max={today}
               onChange={(event) => changeTakenOn(event.target.value)}
               aria-invalid={takenOnError ? true : undefined}
@@ -414,25 +428,35 @@ export function AnamnesisForm({
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Button type="submit">Salvar</Button>
-          <Button
-            type="button"
-            variant="outline"
-            disabled={disabled}
-            onClick={() =>
-              changeStatus(status === "completed" ? "in_progress" : "completed")
-            }
-          >
-            {status === "completed" ? "Reabrir" : "Marcar como concluída"}
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            disabled={disabled}
-            onClick={() => void generatePdf()}
-          >
-            Gerar PDF
-          </Button>
+          {locked ? null : (
+            <>
+              <Button type="submit">Salvar</Button>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={disabled}
+                onClick={() =>
+                  void changeStatus(
+                    status === "completed" ? "in_progress" : "completed",
+                  )
+                }
+              >
+                {status === "completed" ? "Reabrir" : "Marcar como concluída"}
+              </Button>
+            </>
+          )}
+          {viewOnly ? (
+            <p className="font-semibold">Somente leitura</p>
+          ) : (
+            <Button
+              type="button"
+              variant="outline"
+              disabled={disabled}
+              onClick={() => void generatePdf()}
+            >
+              Gerar PDF
+            </Button>
+          )}
         </div>
         <p role="status" className="min-h-5 text-sm text-muted-foreground">
           {saveState}
@@ -505,6 +529,7 @@ export function AnamnesisForm({
                     key={question.id}
                     question={question}
                     value={answers[question.id]}
+                    readOnly={readOnly}
                     onChange={(value) => setAnswer(question.id, value)}
                   />
                 ))}
@@ -514,20 +539,22 @@ export function AnamnesisForm({
         })}
       </div>
 
-      <div className="grid gap-4 rounded-2xl border bg-card p-5 shadow-sm md:p-5 md:p-6">
-        <div className="flex flex-wrap items-center gap-2">
-          <Button type="submit">Salvar</Button>
-          <Button
-            type="button"
-            variant="outline"
-            disabled={disabled}
-            className="text-destructive"
-            onClick={remove}
-          >
-            Excluir anamnese
-          </Button>
+      {locked ? null : (
+        <div className="grid gap-4 rounded-2xl border bg-card p-5 shadow-sm md:p-5 md:p-6">
+          <div className="flex flex-wrap items-center gap-2">
+            <Button type="submit">Salvar</Button>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={disabled}
+              className="text-destructive"
+              onClick={remove}
+            >
+              Excluir anamnese
+            </Button>
+          </div>
         </div>
-      </div>
+      )}
     </form>
   );
 }
@@ -536,7 +563,7 @@ function isAnswered(value: string | string[] | undefined): boolean {
   return Array.isArray(value) ? value.length > 0 : Boolean(value?.trim());
 }
 
-function StatusTag({ status }: { status: Status }) {
+function StatusTag({ status }: { status: AnamnesisStatus }) {
   return (
     <span
       className={cn(
@@ -548,135 +575,5 @@ function StatusTag({ status }: { status: Status }) {
     >
       {STATUS_LABELS[status]}
     </span>
-  );
-}
-
-// An option drawn as a pill. The real checkbox or radio covers the pill,
-// transparent, so it keeps its label, keyboard and screen reader behavior.
-function OptionPill({
-  id,
-  type,
-  name,
-  label,
-  checked,
-  onChange,
-}: {
-  id: string;
-  type: "checkbox" | "radio";
-  name?: string;
-  label: string;
-  checked: boolean;
-  onChange: (checked: boolean) => void;
-}) {
-  return (
-    <label
-      htmlFor={id}
-      className="relative inline-flex min-h-11 cursor-pointer items-center rounded-full border bg-muted/40 px-4 text-sm leading-snug break-words has-checked:border-highlight has-checked:bg-highlight has-checked:font-semibold has-checked:text-highlight-foreground has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50"
-    >
-      <input
-        id={id}
-        type={type}
-        name={name}
-        className="absolute inset-0 size-full cursor-pointer appearance-none rounded-full opacity-0"
-        checked={checked}
-        onChange={(event) => onChange(event.target.checked)}
-      />
-      {label}
-    </label>
-  );
-}
-
-function QuestionField({
-  question,
-  value,
-  onChange,
-}: {
-  question: Question;
-  value: string | string[] | undefined;
-  onChange: (value: string | string[]) => void;
-}) {
-  const fieldId = `q-${question.id}`;
-  const helpId = question.help ? `${fieldId}-help` : undefined;
-  const help = question.help ? (
-    <p id={helpId} className="text-sm text-muted-foreground">
-      {question.help}
-    </p>
-  ) : null;
-
-  if (question.type === "multi" || question.type === "single") {
-    const selected =
-      question.type === "multi"
-        ? Array.isArray(value)
-          ? value
-          : []
-        : typeof value === "string" && value
-          ? [value]
-          : [];
-    return (
-      <fieldset className="grid min-w-0 gap-2" aria-describedby={helpId}>
-        <legend className="mb-2 text-sm leading-snug font-medium break-words">
-          {question.label}
-        </legend>
-        {help}
-        <div className="flex flex-wrap gap-2">
-          {question.options.map((option) => (
-            <OptionPill
-              key={option.value}
-              id={`${fieldId}-${option.value}`}
-              type={question.type === "multi" ? "checkbox" : "radio"}
-              name={question.type === "single" ? fieldId : undefined}
-              label={option.label}
-              checked={selected.includes(option.value)}
-              onChange={(checked) =>
-                question.type === "multi"
-                  ? onChange(
-                      checked
-                        ? [...selected, option.value]
-                        : selected.filter((v) => v !== option.value),
-                    )
-                  : onChange(option.value)
-              }
-            />
-          ))}
-          {question.type === "single" && selected.length > 0 ? (
-            <Button
-              type="button"
-              variant="ghost"
-              className="min-h-11 text-muted-foreground"
-              onClick={() => onChange("")}
-            >
-              Limpar
-            </Button>
-          ) : null}
-        </div>
-      </fieldset>
-    );
-  }
-
-  const text = typeof value === "string" ? value : "";
-  return (
-    <div className="grid min-w-0 gap-2">
-      <Label htmlFor={fieldId} className="leading-snug break-words">
-        {question.label}
-      </Label>
-      {help}
-      {question.type === "long" ? (
-        <Textarea
-          id={fieldId}
-          value={text}
-          maxLength={LONG_MAX}
-          aria-describedby={helpId}
-          onChange={(event) => onChange(event.target.value)}
-        />
-      ) : (
-        <Input
-          id={fieldId}
-          value={text}
-          maxLength={TEXT_MAX}
-          aria-describedby={helpId}
-          onChange={(event) => onChange(event.target.value)}
-        />
-      )}
-    </div>
   );
 }

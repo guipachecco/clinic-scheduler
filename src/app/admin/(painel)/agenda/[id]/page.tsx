@@ -49,6 +49,7 @@ import {
 } from "../../financeiro/receipt-forms";
 import { formatDay, money } from "../../financeiro/ui";
 import { PaymentForm } from "../../financeiro/vendas/[id]/sale-forms";
+import { HealthAlerts } from "../../pacientes/[id]/health-alerts";
 import { StatusBadge } from "../status-badge";
 
 import { UndoUsageButton, UsageForm } from "./product-usage";
@@ -277,6 +278,7 @@ export default async function AppointmentPage({
             </span>
           </p>
         </div>
+        <HealthAlerts patientId={appointment.patientId} />
         <div className="relative grid gap-x-6 gap-y-4 border-t pt-5 sm:grid-cols-2 md:grid-cols-3">
           <Fact label="Paciente">
             <Link

@@ -5,6 +5,8 @@ import { clientDb, inClinic, platformDb } from "@/db/client";
 import { findPgError } from "@/db/errors";
 import { db, endPools } from "@/db/owner";
 import {
+  anamneses,
+  clinicalLinks,
   clinics,
   patients,
   platformErrors,
@@ -12,6 +14,7 @@ import {
 } from "@/db/schema";
 import { setClinicModule } from "@/modules/clinics/clinics";
 import {
+  getClinicalUsage,
   getClinicUsage,
   getDailyCreated,
   getDatabaseStats,
@@ -23,6 +26,7 @@ import {
   recordHealthCheck,
 } from "@/modules/platform/monitoring";
 
+import { unlocked } from "../helpers/unlocked";
 import { otherClinic } from "../helpers/clinic";
 
 // Migration 0040: root's monitoring screen. Counts per clinic, errors and
@@ -83,6 +87,54 @@ describe("platform monitoring", () => {
     expect(await pgErrorCode(platformDb.select().from(patients).limit(1))).toBe(
       "42501",
     );
+  });
+
+  it("counts the clinical links of 30 days, with no name nor answer", async () => {
+    try {
+      const [row] = await db
+        .insert(anamneses)
+        .values({
+          clinicId,
+          patientId,
+          template: "facial-v1",
+          takenOn: "2026-12-03",
+          status: "to_review",
+          answers: { facial_queixa: "segredo" },
+        })
+        .returning({ id: anamneses.id });
+      const now = Date.now();
+      const link = (hash: string, values: object) => ({
+        clinicId,
+        anamnesisId: row!.id,
+        codeHash: hash.repeat(64),
+        expiresAt: new Date(now + 86_400_000),
+        cancelledAt: new Date(now),
+        ...values,
+      });
+      await db.insert(clinicalLinks).values([
+        link("a", { usedAt: new Date(now), cancelledAt: null }),
+        link("b", { attempts: 5 }),
+        link("c", {
+          createdAt: new Date(now - 31 * 86_400_000),
+          expiresAt: new Date(now - 24 * 86_400_000),
+        }),
+      ]);
+      const usage = await getClinicalUsage();
+      expect(usage.get(clinicId)).toEqual({
+        linksSent: 2,
+        linksAnswered: 1,
+        linksLocked: 1,
+        toReview: 1,
+      });
+      expect(JSON.stringify([...usage])).not.toMatch(/segredo|Monitor/);
+    } finally {
+      await unlocked(async (tx) => {
+        await tx
+          .delete(clinicalLinks)
+          .where(eq(clinicalLinks.clinicId, clinicId));
+        await tx.delete(anamneses).where(eq(anamneses.clinicId, clinicId));
+      });
+    }
   });
 
   it("only app_platform may call the counting functions", async () => {

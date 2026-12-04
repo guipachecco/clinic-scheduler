@@ -146,6 +146,19 @@ export function whatsappLink(phone: string, text: string): string | null {
     : null;
 }
 
+// The link of an anamnesis, sent by hand from the clinic's own WhatsApp.
+export function anamnesisLinkText(input: {
+  patientName: string;
+  clinicName: string;
+  url: string;
+}): string {
+  return [
+    `Olá, ${firstName(input.patientName)}! Para agilizar sua consulta na ${input.clinicName.trim()}, preencha sua ficha por este link: ${input.url}`,
+    "",
+    "O link é só seu e vale por 7 dias.",
+  ].join("\n");
+}
+
 // ---- Messages she sends to Zemana's number (migration 0043) ----
 // Her "1" or "2" is recorded and answered with the clinic's contact.
 

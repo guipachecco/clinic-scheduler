@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  anamnesisLinkText,
   confirmedText,
   declinedText,
   firstName,
@@ -228,5 +229,19 @@ describe("the automatic reminder with opt-in", () => {
     expect(replyChoice("Sim!")).toBe("confirmed");
     expect(replyChoice("2")).toBe("declined");
     expect(replyChoice("1 hora depois?")).toBeNull();
+  });
+});
+
+describe("anamnesisLinkText", () => {
+  it("uses only the first name and the clinic's", () => {
+    expect(
+      anamnesisLinkText({
+        patientName: "Maria da Silva",
+        clinicName: "Clínica Exemplo",
+        url: "https://zemana.com.br/exemplo/ficha#abc",
+      }),
+    ).toBe(
+      "Olá, Maria! Para agilizar sua consulta na Clínica Exemplo, preencha sua ficha por este link: https://zemana.com.br/exemplo/ficha#abc\n\nO link é só seu e vale por 7 dias.",
+    );
   });
 });

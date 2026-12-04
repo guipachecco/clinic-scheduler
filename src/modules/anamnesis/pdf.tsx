@@ -13,7 +13,7 @@ import {
 import { formatStoredPhone } from "@/modules/patients/fields";
 
 import { answeredSections, type Answers } from "./fields";
-import type { AnamnesisTemplate } from "./template";
+import { INTEGRATIVE_TEMPLATE_ID, type AnamnesisTemplate } from "./template";
 
 // The printable anamnesis. No "server-only" here so the unit test can render
 // it; the route that serves it is the server boundary.
@@ -46,7 +46,11 @@ type Input = {
   answers: Answers;
 };
 
-const TITLE = "Anamnese Integrativa";
+// The integrative one keeps the short title its PDFs always had.
+const titleOf = (template: AnamnesisTemplate) =>
+  template.id === INTEGRATIVE_TEMPLATE_ID
+    ? "Anamnese Integrativa"
+    : template.title;
 
 const styles = StyleSheet.create({
   page: {
@@ -238,7 +242,7 @@ function AnamnesisDocument({
   ];
 
   return (
-    <Document title={`${TITLE} - ${formatDate(takenOn)}`}>
+    <Document title={`${titleOf(template)} - ${formatDate(takenOn)}`}>
       <Page size="A4" style={styles.page}>
         <View style={styles.header}>
           {header.logo ? (
@@ -257,7 +261,7 @@ function AnamnesisDocument({
           </View>
         </View>
 
-        <Text style={styles.title}>{TITLE}</Text>
+        <Text style={styles.title}>{titleOf(template)}</Text>
         <Text style={styles.muted}>Data: {formatDate(takenOn)}</Text>
 
         <View style={styles.identification}>

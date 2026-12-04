@@ -141,6 +141,14 @@ export async function updatePatientAction(
   return { ok: true, id: result.id };
 }
 
+const ANONYMIZE_ERRORS = {
+  not_found: "Paciente não encontrado.",
+  has_future_appointments:
+    "Este paciente tem consultas futuras. Cancele-as antes de anonimizar.",
+  has_clinical_record:
+    "Esta paciente tem prontuário concluído. A clínica precisa avaliar o pedido antes de apagar os dados.",
+} as const;
+
 export async function anonymizePatientAction(
   id: string,
   confirmation: string,
@@ -161,10 +169,7 @@ export async function anonymizePatientAction(
   if (!result.ok) {
     return {
       ok: false,
-      message:
-        result.reason === "has_future_appointments"
-          ? "Este paciente tem consultas futuras. Cancele-as antes de anonimizar."
-          : "Paciente não encontrado.",
+      message: ANONYMIZE_ERRORS[result.reason],
     };
   }
   return { ok: true };
