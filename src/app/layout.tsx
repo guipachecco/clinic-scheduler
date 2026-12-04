@@ -1,4 +1,3 @@
-import { Analytics } from "@vercel/analytics/next";
 import type { Metadata, Viewport } from "next";
 import { connection } from "next/server";
 
@@ -6,6 +5,7 @@ import "@fontsource-variable/bricolage-grotesque";
 import "@fontsource-variable/figtree";
 import "./globals.css";
 
+import { SiteAnalytics } from "@/components/site-analytics";
 import { InstallPromptListener } from "@/lib/install-prompt";
 import { getTheme } from "@/lib/theme-server";
 import { cn } from "@/lib/utils";
@@ -49,7 +49,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
             (VERCEL=1): its script lives at /_vercel/insights, which a local
             build does not serve. It is added by a nonced script, so
             'strict-dynamic' lets it run. */}
-        {process.env.VERCEL === "1" && <Analytics />}
+        {process.env.VERCEL === "1" && <SiteAnalytics />}
       </body>
     </html>
   );

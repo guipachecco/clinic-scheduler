@@ -4,6 +4,7 @@ import { listClinics } from "@/modules/clinics/clinics";
 
 import {
   getAccountTotals,
+  getClinicalUsage,
   getClinicUsage,
   getDailyCreated,
   getDatabaseStats,
@@ -24,7 +25,7 @@ export async function loadMonitoring(now: Date) {
   if (Math.random() < 0.1) await pruneOldMonitoringRows(now).catch(() => {});
 
   const start = performance.now();
-  const [db, errors, history, daily, accounts, clinics, usage] =
+  const [db, errors, history, daily, accounts, clinics, usage, clinical] =
     await Promise.all([
       getDatabaseStats(),
       getErrorSummary(now),
@@ -33,6 +34,7 @@ export async function loadMonitoring(now: Date) {
       getAccountTotals(now),
       listClinics(),
       getClinicUsage(),
+      getClinicalUsage(),
     ]);
   return {
     latency,
@@ -44,5 +46,6 @@ export async function loadMonitoring(now: Date) {
     accounts,
     clinics,
     usage,
+    clinical,
   };
 }

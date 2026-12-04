@@ -53,6 +53,20 @@ describe("anamnesis pdf", () => {
     expect(text).not.toContain("História de vida");
   });
 
+  it("a clinical one carries its own title", async () => {
+    const buffer = await renderAnamnesisPdf({
+      header,
+      patient,
+      takenOn: "2026-11-10",
+      template: TEMPLATES["facial-v1"]!,
+      answers: { facial_queixa: "Manchas" },
+    });
+    const pdf = await getDocumentProxy(new Uint8Array(buffer));
+    const { text } = await extractText(pdf, { mergePages: true });
+    expect(text).toContain("Anamnese facial");
+    expect(text).not.toContain("Anamnese Integrativa");
+  });
+
   it("identification comes from the record", async () => {
     const { text } = await render({ queixas_principais: "x" });
     expect(text).toContain("Celular / WhatsApp: (11) 98765-4321");

@@ -22,10 +22,14 @@ import { CLINIC, otherClinic } from "../helpers/clinic";
 const TODAY = "2026-11-10";
 const EMAIL = "admin-anamnese@fichas.example.test";
 
+const INTEGRATIVE = "integrativa-ads-v1";
+
 let other: string;
 let actorId: string;
 let patientId: string;
 let otherPatientId: string;
+
+const admin = () => ({ userId: actorId, isRoot: false });
 
 async function newPatient(clinicId: string, name: string, phone: string) {
   const [row] = await db
@@ -36,7 +40,13 @@ async function newPatient(clinicId: string, name: string, phone: string) {
 }
 
 async function create(today = TODAY) {
-  const result = await createAnamnesis(CLINIC, patientId, actorId, today);
+  const result = await createAnamnesis(
+    CLINIC,
+    patientId,
+    INTEGRATIVE,
+    admin(),
+    today,
+  );
   if (!result.ok) throw new Error("expected create to succeed");
   return result.id;
 }
@@ -60,7 +70,7 @@ async function save(
     patientId,
     id,
     { answers, takenOn, expectedUpdatedAt },
-    actorId,
+    admin(),
     TODAY,
   );
 }
@@ -78,7 +88,7 @@ async function setStatus(
     id,
     status,
     expectedUpdatedAt,
-    actorId,
+    admin(),
   );
 }
 
@@ -238,7 +248,7 @@ describe("anamnesis module", () => {
     expect(await getAnamnesis(other, patientId, id)).toBeNull();
     expect(await listAnamneses(other, otherPatientId)).toBeNull();
     expect(
-      await createAnamnesis(other, otherPatientId, actorId, TODAY),
+      await createAnamnesis(other, otherPatientId, INTEGRATIVE, admin(), TODAY),
     ).toEqual({ ok: false });
     expect(
       await setAnamnesisStatus(
@@ -247,10 +257,10 @@ describe("anamnesis module", () => {
         id,
         "completed",
         (await current(id)).updatedAt.toISOString(),
-        actorId,
+        admin(),
       ),
     ).toEqual({ ok: false });
-    expect(await deleteAnamnesis(other, patientId, id, actorId)).toEqual({
+    expect(await deleteAnamnesis(other, patientId, id, admin())).toEqual({
       ok: false,
     });
     // Her own clinic still has it, and a bad id is just not found.
@@ -287,8 +297,8 @@ describe("anamnesis module", () => {
     expect((await setStatus(id, "completed")).ok).toBe(true);
     expect((await current(id)).status).toBe("completed");
     expect((await setStatus(id, "in_progress")).ok).toBe(true);
-    await recordPdfGenerated(CLINIC, patientId, id, actorId);
-    expect(await deleteAnamnesis(CLINIC, patientId, id, actorId)).toEqual({
+    await recordPdfGenerated(CLINIC, patientId, id, admin());
+    expect(await deleteAnamnesis(CLINIC, patientId, id, admin())).toEqual({
       ok: true,
     });
     expect(await getAnamnesis(CLINIC, patientId, id)).toBeNull();
@@ -322,7 +332,9 @@ describe("anamnesis module", () => {
         .returning({ id: anamneses.id });
       expect(await listAnamneses(CLINIC, anon!.id)).toBeNull();
       expect(await getAnamnesis(CLINIC, anon!.id, row!.id)).toBeNull();
-      expect(await createAnamnesis(CLINIC, anon!.id, actorId, TODAY)).toEqual({
+      expect(
+        await createAnamnesis(CLINIC, anon!.id, INTEGRATIVE, admin(), TODAY),
+      ).toEqual({
         ok: false,
       });
     } finally {
@@ -340,7 +352,7 @@ describe("anamnesis module", () => {
     try {
       expect(await getAnamnesis(other, patientId, id)).toBeNull();
       expect(await listAnamneses(other, patientId)).toBeNull();
-      expect(await deleteAnamnesis(other, patientId, id, actorId)).toEqual({
+      expect(await deleteAnamnesis(other, patientId, id, admin())).toEqual({
         ok: false,
       });
     } finally {
@@ -354,8 +366,8 @@ describe("anamnesis module", () => {
 
   it("recordPdfGenerated writes nothing out of scope", async () => {
     const id = await create();
-    await recordPdfGenerated(other, patientId, id, actorId);
-    await recordPdfGenerated(CLINIC, otherPatientId, id, actorId);
+    await recordPdfGenerated(other, patientId, id, admin());
+    await recordPdfGenerated(CLINIC, otherPatientId, id, admin());
     expect(await actions(id)).toEqual(["anamnesis.created"]);
   });
 
@@ -414,7 +426,13 @@ describe("anamnesis module", () => {
           .where(eq(patients.id, vid));
       });
       await hasLock;
-      const creating = createAnamnesis(CLINIC, vid, actorId, TODAY);
+      const creating = createAnamnesis(
+        CLINIC,
+        vid,
+        INTEGRATIVE,
+        admin(),
+        TODAY,
+      );
       await new Promise((resolve) => setTimeout(resolve, 300));
       release();
       await anonymizing;

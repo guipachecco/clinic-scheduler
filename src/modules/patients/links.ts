@@ -16,6 +16,7 @@ import {
   reviews,
   sales,
 } from "@/db/schema";
+import { cancelActiveLinks } from "@/modules/anamnesis/links";
 
 // The owner's answer to a provisional record: a client who signed up online
 // with the phone of a patient the clinic already had (register_client_patient,
@@ -195,6 +196,7 @@ export async function confirmLink(
           eq(loyaltyRedemptions.patientId, provisionalId),
         ),
       );
+    await cancelActiveLinks(tx, clinicId, provisionalId);
     await tx
       .update(anamneses)
       .set({ patientId: existingId })

@@ -160,6 +160,7 @@ export default async function MonitoringPage() {
     accounts,
     clinics,
     usage,
+    clinical,
   } = await loadMonitoring(now);
 
   const level = latencyLevel(latency.median);
@@ -195,6 +196,10 @@ export default async function MonitoringPage() {
         (b.use?.appointments30d ?? 0) - (a.use?.appointments30d ?? 0) ||
         a.clinic.name.localeCompare(b.clinic.name, "pt-BR"),
     );
+
+  const clinicalClinics = clinics.filter((clinic) =>
+    clinic.modules.includes("clinical"),
+  );
 
   return (
     <div className="grid grid-cols-1 gap-8">
@@ -539,6 +544,75 @@ export default async function MonitoringPage() {
           </table>
         </div>
       </Section>
+
+      {clinicalClinics.length > 0 ? (
+        <Section
+          id="prontuario"
+          title="Prontuário"
+          description="Clínicas com o módulo ligado. Links dos últimos 30 dias; só números, nunca respostas."
+        >
+          <div className="overflow-x-auto rounded-2xl border bg-card shadow-xs">
+            <table className="w-full min-w-[32rem] text-sm">
+              <caption className="sr-only">Prontuário de cada clínica</caption>
+              <thead className="bg-brand text-brand-foreground">
+                <tr>
+                  <th scope="col" className="px-4 py-3 text-left font-semibold">
+                    Clínica
+                  </th>
+                  <th
+                    scope="col"
+                    className="px-3 py-3 text-right font-semibold"
+                  >
+                    Links enviados
+                  </th>
+                  <th
+                    scope="col"
+                    className="px-3 py-3 text-right font-semibold"
+                  >
+                    Respondidos
+                  </th>
+                  <th
+                    scope="col"
+                    className="px-3 py-3 text-right font-semibold"
+                  >
+                    Travados
+                  </th>
+                  <th
+                    scope="col"
+                    className="px-3 py-3 text-right font-semibold"
+                  >
+                    Para revisar
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {clinicalClinics.map((clinic) => (
+                  <tr key={clinic.id} className="border-t">
+                    <th
+                      scope="row"
+                      className="px-4 py-2.5 text-left font-semibold break-words"
+                    >
+                      {clinic.name}
+                    </th>
+                    <td className="px-3 py-2.5 text-right tabular-nums">
+                      {n(clinical.get(clinic.id)?.linksSent ?? 0)}
+                    </td>
+                    <td className="px-3 py-2.5 text-right tabular-nums">
+                      {n(clinical.get(clinic.id)?.linksAnswered ?? 0)}
+                    </td>
+                    <td className="px-3 py-2.5 text-right tabular-nums">
+                      {n(clinical.get(clinic.id)?.linksLocked ?? 0)}
+                    </td>
+                    <td className="px-3 py-2.5 text-right tabular-nums">
+                      {n(clinical.get(clinic.id)?.toReview ?? 0)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Section>
+      ) : null}
 
       <Section
         id="banco"

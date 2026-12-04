@@ -9,9 +9,15 @@ export const CLINIC_MODULES = [
   "loyalty",
   "anamnesis",
   "reviews",
+  "clinical",
 ] as const;
 
 export type ClinicModule = (typeof CLINIC_MODULES)[number];
+
+// What a new clinic starts with: everything but the clinical record, which
+// root turns on.
+export const DEFAULT_CLINIC_MODULES: readonly ClinicModule[] =
+  CLINIC_MODULES.filter((key) => key !== "clinical");
 
 export const CLINIC_MODULE_LABELS: Record<ClinicModule, string> = {
   products: "Produtos",
@@ -20,6 +26,7 @@ export const CLINIC_MODULE_LABELS: Record<ClinicModule, string> = {
   loyalty: "Fidelidade",
   anamnesis: "Anamnese",
   reviews: "Avaliações",
+  clinical: "Prontuário",
 };
 
 export const MODULE_OFF_ERROR = "Este recurso não está ativo para a clínica.";

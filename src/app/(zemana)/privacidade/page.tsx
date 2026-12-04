@@ -60,6 +60,13 @@ export default function PrivacyPage() {
           </li>
         </ul>
         <p>
+          Quando a clínica envia uma ficha de saúde por link, guardamos o que
+          você responde nela. São dados sensíveis. Quem vê é a equipe da clínica
+          e, quando necessário, o suporte da Zemana, que só pode ler; cada
+          abertura fica registrada. Para abrir o link, conferimos a sua data de
+          nascimento.
+        </p>
+        <p>
           As observações da profissional podem incluir informações de saúde
           ligadas ao atendimento, que são dados sensíveis. Elas só são vistas
           pela clínica que as registrou.
@@ -119,9 +126,10 @@ export default function PrivacyPage() {
       <LegalSection title="Cookies">
         <p>
           Usamos apenas cookies necessários: o que mantém você conectada à sua
-          conta, o que guarda a sua escolha de tema claro ou escuro e o que
-          lembra que você já viu o aviso de cookies. A contagem de visitas não
-          usa cookies.
+          conta, o que mantém aberta, por até duas horas, a ficha que você está
+          preenchendo por link, o que guarda a sua escolha de tema claro ou
+          escuro e o que lembra que você já viu o aviso de cookies. A contagem
+          de visitas não usa cookies.
         </p>
       </LegalSection>
 
@@ -130,7 +138,9 @@ export default function PrivacyPage() {
           Enquanto a conta ou a relação com a clínica existir e, depois disso,
           pelo tempo exigido por lei. A pedido, a clínica pode anonimizar a sua
           ficha: o nome e os contatos são apagados e ficam apenas números sem
-          identificação, como o total de atendimentos.
+          identificação, como o total de atendimentos. O prontuário já concluído
+          pode precisar ser guardado pela clínica pelo tempo que a lei exige;
+          nesse caso, ela explica a você o que fica guardado e por quê.
         </p>
       </LegalSection>
 

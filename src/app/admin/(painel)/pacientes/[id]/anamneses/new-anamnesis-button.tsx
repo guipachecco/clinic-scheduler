@@ -5,28 +5,35 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
 import { FormError } from "@/components/form-message";
-import { Button } from "@/components/ui/button";
 
 import { createAnamnesisAction } from "./actions";
+import { TemplateButton, type TemplateChoice } from "./template-button";
 
-// Creates the anamnesis (prefilled from the latest one) and opens it.
-export function NewAnamnesisButton({ patientId }: { patientId: string }) {
+// Creates the anamnesis (prefilled from the latest one of the same template)
+// and opens it.
+export function NewAnamnesisButton({
+  patientId,
+  templates,
+}: {
+  patientId: string;
+  templates: TemplateChoice[];
+}) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
 
   return (
     <div className="grid justify-items-end gap-2">
-      <Button
-        type="button"
-        variant="outline"
+      <TemplateButton
+        label="Nova anamnese"
+        templates={templates}
         disabled={pending}
-        onClick={() =>
+        onChoose={(templateId) =>
           startTransition(async () => {
             setError(null);
             let result;
             try {
-              result = await createAnamnesisAction(patientId);
+              result = await createAnamnesisAction(patientId, templateId);
             } catch {
               result = {
                 ok: false as const,
@@ -42,9 +49,7 @@ export function NewAnamnesisButton({ patientId }: { patientId: string }) {
             );
           })
         }
-      >
-        Nova anamnese
-      </Button>
+      />
       <FormError message={error} />
     </div>
   );

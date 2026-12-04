@@ -1,3 +1,4 @@
+import type { AnamnesisStatus } from "@/modules/anamnesis/anamnesis";
 import type { Answers } from "@/modules/anamnesis/fields";
 
 // What this tab last stored of each anamnesis, kept in memory only (never in
@@ -13,7 +14,7 @@ export type AnamnesisSnapshot = {
   updatedAt: string;
   answers: Answers;
   takenOn: string;
-  status: "in_progress" | "completed";
+  status: AnamnesisStatus;
 };
 
 const latestById = new Map<string, AnamnesisSnapshot>();

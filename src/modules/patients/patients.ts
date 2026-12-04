@@ -20,6 +20,8 @@ import { inClinic, type Tx } from "@/db/client";
 import { findPgError, isUniqueViolation } from "@/db/errors";
 import { anamneses, appointments, auditLogs, patients } from "@/db/schema";
 
+import { cancelActiveLinks } from "@/modules/anamnesis/links";
+import { CLINICAL_TEMPLATE_IDS } from "@/modules/anamnesis/template";
 import { getClinicTimezone } from "@/modules/clinic-page/panel";
 
 import { ageTurning, birthdayKeys } from "./birthdays";
@@ -240,6 +242,10 @@ export async function updatePatient(
             : {}),
         })
         .where(and(eq(patients.id, id), eq(patients.clinicId, clinicId)));
+      // The anamnesis link was sent to the old phone.
+      if (values.phone !== current.phone) {
+        await cancelActiveLinks(tx, clinicId, id);
+      }
       await tx.insert(auditLogs).values({
         clinicId,
         actorType: "admin",
@@ -524,7 +530,11 @@ export async function anonymizePatient(
   id: string,
   actorUserId: string,
 ): Promise<
-  { ok: true } | { ok: false; reason: "not_found" | "has_future_appointments" }
+  | { ok: true }
+  | {
+      ok: false;
+      reason: "not_found" | "has_future_appointments" | "has_clinical_record";
+    }
 > {
   if (!UUID_PATTERN.test(id)) return { ok: false, reason: "not_found" };
   return inClinic(clinicId, async (tx) => {
@@ -550,7 +560,23 @@ export async function anonymizePatient(
     if (future)
       return { ok: false, reason: "has_future_appointments" } as const;
 
-    // Health data does not outlive the identity it described.
+    // A completed clinical anamnesis may have to be kept for years, so the
+    // clinic has to judge the request: nothing is erased.
+    const [record] = await tx
+      .select({ id: anamneses.id })
+      .from(anamneses)
+      .where(
+        and(
+          eq(anamneses.clinicId, clinicId),
+          eq(anamneses.patientId, id),
+          eq(anamneses.status, "completed"),
+          inArray(anamneses.template, [...CLINICAL_TEMPLATE_IDS]),
+        ),
+      )
+      .limit(1);
+    if (record) return { ok: false, reason: "has_clinical_record" } as const;
+
+    // Other health data does not outlive the identity it described.
     await tx
       .delete(anamneses)
       .where(

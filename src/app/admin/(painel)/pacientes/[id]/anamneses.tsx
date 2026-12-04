@@ -3,17 +3,18 @@ import Link from "next/link";
 
 import { cn } from "@/lib/utils";
 import { listAnamneses } from "@/modules/anamnesis/anamnesis";
+import {
+  availableTemplates,
+  isClinicalTemplate,
+} from "@/modules/anamnesis/template";
 import { requireAdmin } from "@/modules/auth/session";
 
 import { formatDate } from "../format";
 
 import { NewAnamnesisButton } from "./anamneses/new-anamnesis-button";
+import { STATUS_LABELS } from "./anamneses/labels";
+import { SendLinkButton } from "./anamneses/send-link-button";
 import { RefreshWhenChanged } from "./anamneses/refresh-when-changed";
-
-const STATUS_LABELS = {
-  in_progress: "Em andamento",
-  completed: "Concluída",
-} as const;
 
 const updatedOn = new Intl.DateTimeFormat("pt-BR", {
   timeZone: "America/Sao_Paulo",
@@ -25,9 +26,16 @@ const updatedOn = new Intl.DateTimeFormat("pt-BR", {
 // The patient's anamneses, newest first. Renders nothing when the clinic has
 // no anamnesis.
 export async function Anamneses({ patientId }: { patientId: string }) {
-  const { clinicId } = await requireAdmin();
+  const { clinicId, clinic, isRoot } = await requireAdmin();
   const items = await listAnamneses(clinicId, patientId);
   if (!items) return null;
+  const templates = availableTemplates(clinic);
+  const choices = templates.map(({ id, title }) => ({ id, title }));
+  const clinical = choices.filter(({ id }) => isClinicalTemplate(id));
+  // Root only reads the clinical ones.
+  const creatable = isRoot
+    ? choices.filter(({ id }) => !isClinicalTemplate(id))
+    : choices;
 
   return (
     <section aria-labelledby="anamneses" className="grid gap-4">
@@ -36,7 +44,14 @@ export async function Anamneses({ patientId }: { patientId: string }) {
         <h2 id="anamneses" className="font-heading text-lg font-bold">
           Anamneses
         </h2>
-        <NewAnamnesisButton patientId={patientId} />
+        <div className="flex flex-wrap justify-end gap-2">
+          {creatable.length > 0 ? (
+            <NewAnamnesisButton patientId={patientId} templates={creatable} />
+          ) : null}
+          {clinical.length > 0 && !isRoot ? (
+            <SendLinkButton patientId={patientId} templates={clinical} />
+          ) : null}
+        </div>
       </div>
       {items.length === 0 ? (
         <p className="text-muted-foreground">Nenhuma anamnese ainda.</p>
@@ -63,6 +78,9 @@ export async function Anamneses({ patientId }: { patientId: string }) {
                 >
                   {STATUS_LABELS[item.status]}
                 </span>
+                {choices.length > 1 ? (
+                  <span className="text-sm">{item.templateTitle}</span>
+                ) : null}
                 <span className="text-sm text-muted-foreground">
                   atualizada em {updatedOn.format(item.updatedAt)}
                 </span>
