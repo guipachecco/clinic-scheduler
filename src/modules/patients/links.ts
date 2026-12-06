@@ -13,6 +13,7 @@ import {
   loyaltyRedemptions,
   patients,
   quotes,
+  returnContacts,
   reviews,
   sales,
 } from "@/db/schema";
@@ -194,6 +195,15 @@ export async function confirmLink(
         and(
           eq(loyaltyRedemptions.clinicId, clinicId),
           eq(loyaltyRedemptions.patientId, provisionalId),
+        ),
+      );
+    await tx
+      .update(returnContacts)
+      .set({ patientId: existingId })
+      .where(
+        and(
+          eq(returnContacts.clinicId, clinicId),
+          eq(returnContacts.patientId, provisionalId),
         ),
       );
     await cancelActiveLinks(tx, clinicId, provisionalId);

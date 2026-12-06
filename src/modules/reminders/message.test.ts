@@ -9,6 +9,7 @@ import {
   optInCodeFrom,
   replyChoice,
   reminderParams,
+  returnText,
   reminderText,
   templateText,
   whatsappLink,
@@ -229,6 +230,28 @@ describe("the automatic reminder with opt-in", () => {
     expect(replyChoice("Sim!")).toBe("confirmed");
     expect(replyChoice("2")).toBe("declined");
     expect(replyChoice("1 hora depois?")).toBeNull();
+  });
+});
+
+describe("returnText", () => {
+  it("calls her by nickname or first name and never names the procedure", () => {
+    const text = returnText({
+      patientName: "Maria da Silva",
+      nickname: null,
+      clinicName: " Clínica Exemplo ",
+      bookingUrl: "https://zemana.com.br/clinica-exemplo/marcar",
+    });
+    expect(text).toBe(
+      "Oi, Maria! Tudo bem? Já está na hora do seu retorno aqui na Clínica Exemplo. Quer marcar? É só escolher o horário por aqui: https://zemana.com.br/clinica-exemplo/marcar",
+    );
+    expect(
+      returnText({
+        patientName: "Maria da Silva",
+        nickname: "Mari",
+        clinicName: "Clínica Exemplo",
+        bookingUrl: "https://x.example.test",
+      }),
+    ).toMatch(/^Oi, Mari!/);
   });
 });
 

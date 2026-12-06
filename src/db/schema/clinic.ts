@@ -558,6 +558,9 @@ export const patients = pgTable(
     // A new phone clears both.
     whatsappOptInAt: timestamp("whatsapp_opt_in_at", { withTimezone: true }),
     whatsappSenderId: text("whatsapp_sender_id"),
+    // She asked not to be called about returns (migration 0050): she leaves
+    // the "Retornos" list and the button refuses.
+    noReturnContact: boolean("no_return_contact").notNull().default(false),
     anonymizedAt: timestamp("anonymized_at", { withTimezone: true }),
     // The client account that books online as this patient (one per clinic).
     userId: uuid("user_id").references(() => users.id, {
@@ -927,6 +930,39 @@ export const appointmentServices = pgTable(
     check(
       "appointment_services_position_check",
       sql`${t.position} between 1 and 9`,
+    ),
+  ],
+);
+
+// The clinic called the patient about her return from "Retornos" (migration
+// 0050, src/modules/patients/returns.ts). A visit she books up to 30 days
+// later counts in the month's estimated recovered value.
+export const returnContacts = pgTable(
+  "return_contacts",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    clinicId: uuid("clinic_id")
+      .notNull()
+      .references(() => clinics.id, { onDelete: "restrict" }),
+    patientId: uuid("patient_id").notNull(),
+    contactedAt: timestamp("contacted_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    createdByUserId: uuid("created_by_user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    foreignKey({
+      name: "return_contacts_patient_fk",
+      columns: [t.clinicId, t.patientId],
+      foreignColumns: [patients.clinicId, patients.id],
+    }).onDelete("cascade"),
+    index("return_contacts_patient_idx").on(
+      t.clinicId,
+      t.patientId,
+      t.contactedAt,
     ),
   ],
 );

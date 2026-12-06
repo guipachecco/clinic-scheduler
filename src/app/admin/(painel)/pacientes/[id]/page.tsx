@@ -94,6 +94,7 @@ export default async function PatientPage({
     referralSource: patient.referralSource ?? "",
     referredBy: patient.referredBy ?? "",
     notes: patient.notes ?? "",
+    noReturnContact: patient.noReturnContact,
   };
 
   return (

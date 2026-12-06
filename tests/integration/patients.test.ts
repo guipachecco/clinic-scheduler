@@ -34,7 +34,9 @@ import { CLINIC, otherClinic } from "../helpers/clinic";
 let actorId: string;
 let serviceId: string;
 
-function form(overrides: Record<string, string> = {}): PatientFormValues {
+function form(
+  overrides: Record<string, string | boolean> = {},
+): PatientFormValues {
   return patientFormSchema.parse({
     name: "Maria Fictícia",
     nickname: "Mari",
@@ -290,6 +292,13 @@ describe("updatePatient", () => {
       "notes",
     ]);
     expect((await getPatient(CLINIC, id))?.nickname).toBe("Mara");
+  });
+
+  it("saves the no-return-contact choice", async () => {
+    const id = await created();
+    expect((await getPatient(CLINIC, id))?.noReturnContact).toBe(false);
+    await updatePatient(CLINIC, id, form({ noReturnContact: true }), actorId);
+    expect((await getPatient(CLINIC, id))?.noReturnContact).toBe(true);
   });
 
   it("keeps the name search in step with a rename", async () => {

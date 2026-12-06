@@ -21,6 +21,8 @@ import {
   TEST_ADMIN_FINANCE,
   PAGE_BUILDER_CLINIC_SLUG,
   PANEL_HOME_CLINIC_SLUG,
+  RETURNS_CLINIC_SLUG,
+  TEST_ADMIN_RETURNS,
   TEST_ADMIN_AGENDA_PHONE,
   TEST_ADMIN_PAGE_BUILDER,
   TEST_ADMIN_PANEL_HOME,
@@ -59,6 +61,12 @@ export default async function globalSetup() {
        VALUES ($1, $2, 30, ARRAY['clinical'])`,
       [FICHA_CLINIC_SLUG, "Clínica Ficha (teste)"],
     );
+    // Own clinic for the returns suite: the clinical module on.
+    await owner.query(
+      `INSERT INTO clinics (slug, name, slot_step_minutes, modules)
+       VALUES ($1, $2, 30, ARRAY['clinical'])`,
+      [RETURNS_CLINIC_SLUG, "Clínica Retornos (teste)"],
+    );
     // Own clinic for the page builder suite: online booking on, so the public
     // page shows its booking button.
     await owner.query(
@@ -96,6 +104,7 @@ export default async function globalSetup() {
     await createAdmin(TEST_ROOT_AUTH);
     await createAdmin(TEST_ADMIN_ANAMNESIS);
     await createAdmin(TEST_ADMIN_FICHA);
+    await createAdmin(TEST_ADMIN_RETURNS);
     await createAdmin(TEST_ROOT_ANAMNESIS);
     await createAdmin(TEST_ADMIN_PASSWORD_RESET);
   } finally {
