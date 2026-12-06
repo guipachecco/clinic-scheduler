@@ -29,9 +29,7 @@ export function LegalPage({
       <article className="grid gap-6 text-sm leading-relaxed text-foreground [&_li]:ml-5 [&_li]:list-disc [&_ul]:grid [&_ul]:gap-1">
         <header className="grid gap-1">
           <h1 className="font-heading text-3xl font-bold">{title}</h1>
-          <p className="text-muted-foreground">
-            Atualizada em {updatedAt}.
-          </p>
+          <p className="text-muted-foreground">Atualizada em {updatedAt}.</p>
         </header>
         {children}
         <footer className="flex flex-wrap gap-x-4 border-t pt-2">
