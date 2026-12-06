@@ -146,6 +146,18 @@ export function whatsappLink(phone: string, text: string): string | null {
     : null;
 }
 
+// The "Retornos" call, sent by hand from the clinic's own WhatsApp. Never
+// names the procedure: a message must not reveal health information.
+export function returnText(input: {
+  patientName: string;
+  nickname: string | null;
+  clinicName: string;
+  bookingUrl: string;
+}): string {
+  const name = firstName(input.nickname ?? input.patientName);
+  return `Oi, ${name}! Tudo bem? Já está na hora do seu retorno aqui na ${input.clinicName.trim()}. Quer marcar? É só escolher o horário por aqui: ${input.bookingUrl}`;
+}
+
 // The link of an anamnesis, sent by hand from the clinic's own WhatsApp.
 export function anamnesisLinkText(input: {
   patientName: string;
