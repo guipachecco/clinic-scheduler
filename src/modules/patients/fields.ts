@@ -302,6 +302,8 @@ export const patientFormSchema = z
       1000,
       "As observações podem ter no máximo 1000 caracteres.",
     ),
+    // She asked not to be called about returns ("Retornos").
+    noReturnContact: z.boolean().default(false),
   })
   .superRefine((data, ctx) => {
     if (data.referredBy !== null && data.referralSource !== "referral") {

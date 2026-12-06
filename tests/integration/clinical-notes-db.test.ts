@@ -18,7 +18,7 @@ import {
 } from "../helpers/clinical-notes";
 import { unlocked } from "../helpers/unlocked";
 
-// The session notes and their addenda in the database (migration 0050). Every
+// The session notes and their addenda in the database (migration 0051). Every
 // record is fictitious and exists only during the test.
 
 let other: string;

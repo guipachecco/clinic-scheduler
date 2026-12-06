@@ -14,6 +14,7 @@ import {
   loyaltyRedemptions,
   patients,
   quotes,
+  returnContacts,
   reviews,
   sales,
 } from "@/db/schema";
@@ -197,6 +198,15 @@ export async function confirmLink(
           eq(loyaltyRedemptions.patientId, provisionalId),
         ),
       );
+    await tx
+      .update(returnContacts)
+      .set({ patientId: existingId })
+      .where(
+        and(
+          eq(returnContacts.clinicId, clinicId),
+          eq(returnContacts.patientId, provisionalId),
+        ),
+      );
     await cancelActiveLinks(tx, clinicId, provisionalId);
     await tx
       .update(anamneses)
@@ -207,7 +217,7 @@ export async function confirmLink(
           eq(anamneses.patientId, provisionalId),
         ),
       );
-    // Her session notes, completed ones too (migration 0050 lets patient_id
+    // Her session notes, completed ones too (migration 0051 lets patient_id
     // change); their addenda follow the note.
     await tx
       .update(clinicalNotes)

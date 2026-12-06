@@ -204,6 +204,17 @@ export const TEST_ADMIN_PASSWORD_RESET = {
   password: "senha-de-teste-senha-trocada-bem-longa",
 };
 
+// Owner used by the returns suite (e2e/returns.spec.ts), in a clinic of its
+// own with the clinical module on.
+export const RETURNS_CLINIC_SLUG = "clinica-retornos";
+export const TEST_ADMIN_RETURNS = {
+  role: "admin" as const,
+  clinicSlug: RETURNS_CLINIC_SLUG,
+  email: "retornos@example.test",
+  name: "Dona dos Retornos",
+  password: "senha-de-teste-retornos-bem-longa",
+};
+
 // Owner used by the anamnesis by link suite (e2e/ficha.spec.ts), in a clinic
 // of its own with the clinical module on.
 export const FICHA_CLINIC_SLUG = "clinica-ficha";

@@ -40,6 +40,7 @@ const EMPTY: PatientFormInput = {
   referralSource: "",
   referredBy: "",
   notes: "",
+  noReturnContact: false,
 };
 
 const SAVE_ERROR = "Não foi possível salvar. Tente novamente.";
@@ -311,6 +312,15 @@ export function PatientForm(props: Props) {
         </p>
         <FieldError id="notes-error" message={notesError} />
       </div>
+
+      <label className="flex min-h-11 items-center gap-3 text-sm font-medium">
+        <input
+          type="checkbox"
+          className="size-5 accent-primary"
+          {...register("noReturnContact")}
+        />
+        Não quer receber contato de retorno
+      </label>
 
       {existingId ? (
         <div role="alert" className="grid gap-1 text-sm">

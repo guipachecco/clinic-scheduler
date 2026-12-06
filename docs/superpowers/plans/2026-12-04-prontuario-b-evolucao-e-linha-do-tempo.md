@@ -4,7 +4,7 @@
 
 **Objetivo:** a profissional registra a evolução de cada atendimento (ou avulsa), conclui e ela trava; correção vira adendo. Na ficha, uma linha do tempo junta atendimentos, anamneses, evoluções e pagamentos.
 
-**Arquitetura:** uma migração (`0050_clinical_notes.sql`) com duas tabelas (`clinical_notes`, `clinical_note_addenda`), RLS só para `app_panel`, gatilhos de trava e uma contagem nova em `platform_clinical_usage()`. Um módulo novo `src/modules/clinical-notes/` com as funções de dados (no jeito de `anamnesis.ts`: `clinicId` da sessão, `Actor`, `inClinic`, auditoria só com ids). Telas em `src/app/admin/(painel)/pacientes/[id]/evolucoes/`, um bloco na página do atendimento e um bloco "Linha do tempo" na ficha. Tudo só com o módulo `clinical` ligado.
+**Arquitetura:** uma migração (`0051_clinical_notes.sql`) com duas tabelas (`clinical_notes`, `clinical_note_addenda`), RLS só para `app_panel`, gatilhos de trava e uma contagem nova em `platform_clinical_usage()`. Um módulo novo `src/modules/clinical-notes/` com as funções de dados (no jeito de `anamnesis.ts`: `clinicId` da sessão, `Actor`, `inClinic`, auditoria só com ids). Telas em `src/app/admin/(painel)/pacientes/[id]/evolucoes/`, um bloco na página do atendimento e um bloco "Linha do tempo" na ficha. Tudo só com o módulo `clinical` ligado.
 
 **Tecnologia:** Next 16 (App Router, Server Actions), Drizzle + Postgres (Neon), Zod, Vitest (unit + integration), Playwright (Edge local).
 
@@ -19,7 +19,7 @@ Bate, com estes ajustes (nenhum muda decisão do Guilherme):
 | "Atendimento realizado"                  | `appointments.status = 'completed'`; de `completed` pode ir a `no_show` e voltar | "Registrar evolução" só com `completed`. Se o atendimento mudar depois, a evolução fica.                                              |
 | "Puxa os produtos já baixados"           | `listAppointmentUsage()` em `src/modules/stock/stock.ts` (com `reversed`)        | Ao criar a evolução do atendimento, copia nome e quantidade das baixas **não desfeitas**; lote e validade em branco. Nada no estoque. |
 | "Guarda a profissional escolhida"        | `professionals` tem `name` e `registration`; nunca é apagada (só inativada)      | Guarda `professional_id` (FK composta) **e** cópia de nome e registro, para a concluída não mudar se a profissional for renomeada.    |
-| Migração "no próximo número livre"       | main termina em 0049; entrega E em paralelo                                      | Usa **0050** (a 0049 é do perfil da cliente, PR #85). Quem mesclar depois renumera.                                                   |
+| Migração "no próximo número livre"       | main termina em 0049; entrega E em paralelo                                      | Usa **0051**: a 0049 é do perfil da cliente (PR #85) e a 0050 é da entrega E (PR #86), que entrou antes.                                                   |
 | "É a mesma" move tudo                    | `src/modules/patients/links.ts` move tabela por tabela                           | Acrescenta `clinical_notes`. Adendo não tem `patient_id`: vai junto pela evolução.                                                    |
 | Anonimizar recusa com evolução concluída | `anonymizePatient` já recusa com `has_clinical_record` e apaga anamneses         | Acrescenta a checagem de evolução concluída e apaga os rascunhos de evolução. Mesma mensagem que já existe.                           |
 | Monitoramento mostra "evoluções"         | `platform_clinical_usage()` com 4 contagens, mostradas em `/admin/monitoramento` | Função recriada com `notes_completed` (30 dias); uma coluna a mais.                                                                   |
@@ -46,12 +46,12 @@ Bate, com estes ajustes (nenhum muda decisão do Guilherme):
 
 ---
 
-### Tarefa 1: Migração 0050 e esquema
+### Tarefa 1: Migração 0051 e esquema
 
 **Arquivos:**
 
 - Criar: `src/db/schema/clinical-notes.ts`; exportar em `src/db/schema/index.ts`
-- Criar: `drizzle/0050_clinical_notes.sql` (gerar com `db:generate`, depois acrescentar à mão RLS, grants, gatilhos e a função) + o `meta/` gerado
+- Criar: `drizzle/0051_clinical_notes.sql` (gerar com `db:generate`, depois acrescentar à mão RLS, grants, gatilhos e a função) + o `meta/` gerado
 - Teste: `tests/integration/clinical-notes-db.test.ts`
 
 **`clinical_notes`:** `id`, `clinic_id` (FK clinics, restrict), `patient_id`, `appointment_id` (nulo = avulsa), `professional_id`, `professional_name` (1–60), `professional_registration` (nulo, até 40), `performed_on` (date), `status` (`text` com CHECK `in ('draft','completed')`, sem enum novo), `procedure`, `complication`, `guidance`, `next_steps` (texto, default `''`, CHECK até 4000 cada), `products` (jsonb, default `'[]'`, CHECK array, até 30 itens, `pg_column_size <= 50000`), `completed_at`, `created_by_user_id`, `updated_by_user_id` (FK users, set null), `created_at`, `updated_at`.
@@ -81,7 +81,7 @@ Bate, com estes ajustes (nenhum muda decisão do Guilherme):
   - "adendo só em concluída e nunca muda" → em rascunho `23514`; em concluída passa; dono: UPDATE do `body` e DELETE `23514`; painel: UPDATE/DELETE `42501`.
   - "monitoramento conta evoluções concluídas" → `platform_clinical_usage()` via `platformDb` traz `notes_completed = 1`.
 - [ ] **Passo 2:** `npx pnpm@10.28.0 test:integration tests/integration/clinical-notes-db.test.ts` → falha (tabela não existe).
-- [ ] **Passo 3:** esquema, `db:generate`, completar o SQL. Conferir que saiu `0050_…` e nenhum ALTER inesperado.
+- [ ] **Passo 3:** esquema, `db:generate`, completar o SQL. Conferir que saiu `0051_…` e nenhum ALTER inesperado.
 - [ ] **Passo 4:** rodar de novo → passa. `anamnesis-db.test.ts` e `platform-monitoring.test.ts` → continuam passando.
 
 ---
@@ -345,7 +345,7 @@ export function getTimeline(
 - [ ] Revisão independente do diff inteiro (revisor novo, modelo mais capaz), com foco no "Foco da revisão", isolamento e root.
 - [ ] Corrigir o que a revisão achar.
 - [ ] Atualizar a linha de situação do desenho: "Entrega B construída em 04/12/2026 na branch `feat/evolucao-sessao`, ainda não publicada" e citar este plano.
-- [ ] **Parar e pedir OK ao Guilherme** para o commit. Depois, um de cada vez: push; migração em produção (adaptar `zemana\migrar-producao-0048.ps1` para 0050, ele roda); conferir `/admin/monitoramento`; merge.
+- [ ] **Parar e pedir OK ao Guilherme** para o commit. Depois, um de cada vez: push; migração em produção (adaptar `zemana\migrar-producao-0048.ps1` para 0051, ele roda); conferir `/admin/monitoramento`; merge.
 
 ## Fora desta entrega
 

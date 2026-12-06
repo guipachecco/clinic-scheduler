@@ -6,6 +6,7 @@ import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { requireAdmin } from "@/modules/auth/session";
 import { vocabulary } from "@/modules/business-type/vocabulary";
+import { hasModule } from "@/modules/clinics/modules";
 import { searchPatients } from "@/modules/patients/patients";
 
 import { PatientSearch } from "./patient-search";
@@ -43,6 +44,11 @@ export default async function PatientsPage() {
         <Button asChild variant="outline">
           <Link href="/admin/pacientes/sumidas">Sumidas</Link>
         </Button>
+        {hasModule(clinic, "clinical") ? (
+          <Button asChild variant="outline">
+            <Link href="/admin/pacientes/retornos">Retornos</Link>
+          </Button>
+        ) : null}
         <Button asChild>
           <Link href="/admin/pacientes/novo">
             <Icon name="plus" />

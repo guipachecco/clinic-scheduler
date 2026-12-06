@@ -19,7 +19,7 @@ import { users } from "./auth";
 import { appointments, clinics, patients, professionals } from "./clinic";
 import { createdAt, updatedAt } from "./columns";
 
-// The professional's record of a session (migration 0050): one per
+// The professional's record of a session (migration 0051): one per
 // appointment, or loose (no appointment). A draft is edited and deleted; a
 // completed one is locked by the trigger clinical_notes_locked, and a
 // correction is an addendum. Only the panel reaches these tables. The texts are

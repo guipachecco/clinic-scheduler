@@ -1,7 +1,7 @@
 import * as z from "zod";
 
 // What the panel fills in for a session note. Pure: safe for client
-// components. The limits match the CHECKs of migration 0050.
+// components. The limits match the CHECKs of migration 0051.
 
 export const NOTE_TEXT_MAX = 4000;
 export const NOTE_PRODUCTS_MAX = 30;

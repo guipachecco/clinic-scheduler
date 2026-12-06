@@ -90,7 +90,12 @@ describe("patientFormSchema", () => {
       expect(r.data.cpf).toBeNull();
       expect(r.data.email).toBeNull();
       expect(r.data.gender).toBeNull();
+      expect(r.data.noReturnContact).toBe(false);
     }
+  });
+  it("keeps the no-return-contact choice", () => {
+    const r = patientFormSchema.parse({ ...valid, noReturnContact: true });
+    expect(r.noReturnContact).toBe(true);
   });
   it("rejects a future birth date", () => {
     expect(

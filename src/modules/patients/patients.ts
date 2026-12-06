@@ -24,6 +24,7 @@ import {
   appointments,
   auditLogs,
   patients,
+  returnContacts,
   userPhotos,
 } from "@/db/schema";
 
@@ -65,6 +66,7 @@ export type PatientRecord = {
   referralSource: PatientFormValues["referralSource"];
   referredBy: string | null;
   notes: string | null;
+  noReturnContact: boolean;
   createdAt: Date;
   updatedAt: Date;
   anonymizedAt: Date | null;
@@ -107,6 +109,7 @@ const FORM_KEYS = [
   "referralSource",
   "referredBy",
   "notes",
+  "noReturnContact",
 ] as const satisfies readonly (keyof PatientFormValues)[];
 
 function rowValues(values: PatientFormValues) {
@@ -296,6 +299,7 @@ export async function getPatient(
         referralSource: patients.referralSource,
         referredBy: patients.referredBy,
         notes: patients.notes,
+        noReturnContact: patients.noReturnContact,
         createdAt: patients.createdAt,
         updatedAt: patients.updatedAt,
         anonymizedAt: patients.anonymizedAt,
@@ -611,6 +615,14 @@ export async function anonymizePatient(
         ),
       );
 
+    await tx
+      .delete(returnContacts)
+      .where(
+        and(
+          eq(returnContacts.clinicId, clinicId),
+          eq(returnContacts.patientId, id),
+        ),
+      );
     // Other health data does not outlive the identity it described.
     await tx
       .delete(anamneses)

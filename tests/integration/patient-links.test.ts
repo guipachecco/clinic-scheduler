@@ -12,6 +12,7 @@ import {
   auditLogs,
   loyaltyRedemptions,
   patients,
+  returnContacts,
   reviews,
   serviceCategories,
   services,
@@ -349,6 +350,24 @@ describe("pending links", () => {
       .select({ patientId: anamneses.patientId })
       .from(anamneses)
       .where(eq(anamneses.id, row!.id));
+    expect(moved?.patientId).toBe(s.existingId);
+  });
+
+  it("confirm moves her return contacts", async () => {
+    const s = await scenario();
+    const [row] = await db
+      .insert(returnContacts)
+      .values({ clinicId, patientId: s.provisionalId })
+      .returning({ id: returnContacts.id });
+
+    expect(await confirmLink(clinicId, s.provisionalId, ownerId)).toEqual({
+      ok: true,
+    });
+
+    const [moved] = await db
+      .select({ patientId: returnContacts.patientId })
+      .from(returnContacts)
+      .where(eq(returnContacts.id, row!.id));
     expect(moved?.patientId).toBe(s.existingId);
   });
 

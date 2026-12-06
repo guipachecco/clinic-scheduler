@@ -245,6 +245,7 @@ describe("the clinic's side", () => {
       referralSource: null,
       referredBy: null,
       notes: null,
+      noReturnContact: false,
     };
     const update = (phone: string) =>
       updatePatient(clinicId, patientId, { ...values, phone }, owner.userId);
