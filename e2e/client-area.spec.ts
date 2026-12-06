@@ -530,7 +530,7 @@ test.describe("client area", () => {
   test("profile shows her name and e-mail and the nav points to it", async () => {
     await client.goto(`/${A.slug}/perfil`);
     await expect(client.getByRole("heading", { name: "Perfil" })).toBeVisible();
-    await expect(client.getByText(CLIENT.name)).toBeVisible();
+    await expect(client.getByLabel("Nome")).toHaveValue(CLIENT.name);
     await expect(client.getByText(CLIENT.email)).toBeVisible();
     await expect(client.getByRole("button", { name: "Sair" })).toBeVisible();
     await expect(
@@ -538,6 +538,87 @@ test.describe("client area", () => {
         .getByRole("navigation", { name: "Navegação" })
         .getByRole("link", { name: "Perfil" }),
     ).toHaveAttribute("href", `/${A.slug}/perfil`);
+  });
+
+  test("profile: photo, name and password", async ({ browser, request }) => {
+    await client.goto(`/${A.slug}/perfil`);
+    const file = client.getByLabel("Escolher foto");
+    await file.setInputFiles({
+      name: "nota.png",
+      mimeType: "image/png",
+      buffer: Buffer.from("isto não é uma imagem"),
+    });
+    await expect(
+      client.getByText("Não foi possível ler essa imagem."),
+    ).toBeVisible();
+
+    await file.setInputFiles("public/app-icon-512.png");
+    const photo = client.getByRole("img", { name: "Sua foto" });
+    await expect(photo).toBeVisible();
+    const src = (await photo.getAttribute("src"))!;
+    const own = await client.request.get(src);
+    expect(own.headers()["cache-control"]).toBe("private, max-age=3600");
+    expect((await request.get(src)).status()).toBe(404);
+    expect(await noSidewaysScroll(client)).toBe(true);
+
+    // The owner sees it on the record and on the appointment.
+    const panelContext = await browser.newContext();
+    const panel = await panelContext.newPage();
+    await signInToPanel(panel, TEST_ADMIN_CLIENT_AREA);
+    const panelPhoto = panel.locator('img[src^="/admin/foto-cliente/"]');
+    const [visit] = await query<{ id: string; patient_id: string }>(
+      `SELECT a.id, a.patient_id FROM appointments a
+       JOIN patients p ON p.id = a.patient_id
+       JOIN users u ON u.id = p.user_id
+       JOIN clinics c ON c.id = a.clinic_id
+       WHERE u.email = $1 AND c.slug = $2 LIMIT 1`,
+      [CLIENT.email, A.slug],
+    );
+    for (const path of [
+      "/admin/pacientes",
+      `/admin/pacientes/${visit!.patient_id}`,
+      `/admin/agenda/${visit!.id}`,
+    ]) {
+      await panel.goto(path);
+      await expect(panelPhoto.first()).toBeVisible();
+      await expect
+        .poll(() =>
+          panelPhoto
+            .first()
+            .evaluate((img) => (img as HTMLImageElement).naturalWidth),
+        )
+        .toBeGreaterThan(0);
+    }
+    await panelContext.close();
+
+    await client.getByRole("button", { name: "Remover foto" }).click();
+    await expect(photo).toHaveCount(0);
+
+    const name = client.getByLabel("Nome");
+    await name.fill("");
+    await client.getByRole("button", { name: "Salvar nome" }).click();
+    await expect(client.getByText("Informe o nome.")).toBeVisible();
+    await name.fill("Cliente Nome Novo");
+    await client.getByRole("button", { name: "Salvar nome" }).click();
+    await expect(client.getByText("Nome salvo.")).toBeVisible();
+    await client.reload();
+    await expect(name).toHaveValue("Cliente Nome Novo");
+    await name.fill(CLIENT.name);
+    await client.getByRole("button", { name: "Salvar nome" }).click();
+    await expect(client.getByText("Nome salvo.")).toBeVisible();
+
+    // Back to the same password, so the later tests still sign in.
+    const current = client.getByLabel("Senha atual");
+    await current.fill("senha-errada-bem-longa");
+    await client.getByLabel("Nova senha", { exact: true }).fill(NEW_PASSWORD);
+    await client.getByLabel("Repita a nova senha").fill(NEW_PASSWORD);
+    await client.getByRole("button", { name: "Trocar senha" }).click();
+    await expect(client.getByText("Senha incorreta.")).toBeVisible();
+    await current.fill(NEW_PASSWORD);
+    await client.getByRole("button", { name: "Trocar senha" }).click();
+    await expect(client.getByText("Senha alterada.")).toBeVisible();
+    await client.reload();
+    await expect(client.getByLabel("Nome")).toHaveValue(CLIENT.name);
   });
 
   test("owner photo route serves only an active clinic's photo", async ({

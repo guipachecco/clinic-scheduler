@@ -3,6 +3,7 @@ import {
   bigint,
   boolean,
   check,
+  customType,
   index,
   integer,
   pgEnum,
@@ -51,6 +52,32 @@ export const users = pgTable(
       // Only an admin has a clinic. ::text because the migrations add 'root'
       // (0007) and 'client' (0012) in the same transaction that uses them.
       sql`(${t.role}::text = 'admin') = (${t.clinicId} is not null)`,
+    ),
+  ],
+);
+
+const bytea = customType<{ data: Buffer; driverData: Buffer }>({
+  dataType: () => "bytea",
+});
+
+// The client's own photo, one per account (a new one replaces it). Not in
+// media: that table belongs to one clinic and an account may be in several.
+export const userPhotos = pgTable(
+  "user_photos",
+  {
+    userId: uuid("user_id")
+      .primaryKey()
+      .references(() => users.id, { onDelete: "cascade" }),
+    // Changes with the image, so the URL of an image never shows another.
+    id: uuid("id").notNull().unique().defaultRandom(),
+    data: bytea("data").notNull(),
+    byteSize: integer("byte_size").notNull(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    check(
+      "user_photos_byte_size_check",
+      sql`${t.byteSize} > 0 and ${t.byteSize} <= 102400`,
     ),
   ],
 );

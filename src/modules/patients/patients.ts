@@ -18,7 +18,13 @@ import { alias } from "drizzle-orm/pg-core";
 
 import { inClinic, type Tx } from "@/db/client";
 import { findPgError, isUniqueViolation } from "@/db/errors";
-import { anamneses, appointments, auditLogs, patients } from "@/db/schema";
+import {
+  anamneses,
+  appointments,
+  auditLogs,
+  patients,
+  userPhotos,
+} from "@/db/schema";
 
 import { cancelActiveLinks } from "@/modules/anamnesis/links";
 import { CLINICAL_TEMPLATE_IDS } from "@/modules/anamnesis/template";
@@ -61,6 +67,7 @@ export type PatientRecord = {
   createdAt: Date;
   updatedAt: Date;
   anonymizedAt: Date | null;
+  photoId: string | null;
 };
 
 export type PatientListItem = {
@@ -70,6 +77,7 @@ export type PatientListItem = {
   phone: string | null;
   birthDate: string | null;
   anonymizedAt: Date | null;
+  photoId: string | null;
 };
 
 // nameNormalized carries the sort-key value (see SORT_KEY), which for an
@@ -290,8 +298,10 @@ export async function getPatient(
         createdAt: patients.createdAt,
         updatedAt: patients.updatedAt,
         anonymizedAt: patients.anonymizedAt,
+        photoId: userPhotos.id,
       })
       .from(patients)
+      .leftJoin(userPhotos, eq(userPhotos.userId, patients.userId))
       .where(and(eq(patients.id, id), eq(patients.clinicId, clinicId)))
       .limit(1),
   );
@@ -366,8 +376,10 @@ export async function searchPatients(
         phone: patients.phone,
         birthDate: patients.birthDate,
         anonymizedAt: patients.anonymizedAt,
+        photoId: userPhotos.id,
       })
       .from(patients)
+      .leftJoin(userPhotos, eq(userPhotos.userId, patients.userId))
       .where(and(...conditions))
       .orderBy(asc(SORT_KEY), asc(patients.id))
       .limit(PAGE_SIZE + 1),
@@ -384,6 +396,7 @@ export async function searchPatients(
       phone: row.phone,
       birthDate: row.birthDate,
       anonymizedAt: row.anonymizedAt,
+      photoId: row.photoId,
     })),
     ...(hasMore && last
       ? { next: { nameNormalized: last.sortKey, id: last.id } }

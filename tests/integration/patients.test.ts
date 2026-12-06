@@ -366,6 +366,7 @@ describe("searchPatients", () => {
       phone: "+5548999991234",
       birthDate: "1990-05-10",
       anonymizedAt: null,
+      photoId: null,
     });
   });
 

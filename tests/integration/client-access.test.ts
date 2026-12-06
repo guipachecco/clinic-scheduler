@@ -966,6 +966,7 @@ describe("client access", () => {
         "reviews",
         "service_categories",
         "services",
+        "user_photos",
       ].map((table_name) => ({ table_name, rls: true })),
     );
 

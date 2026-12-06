@@ -129,6 +129,7 @@ export const auth = betterAuth({
     storage: "database",
     customRules: {
       "/sign-in/email": { window: 60, max: 5 },
+      "/change-password": { window: 60, max: 5 },
       "/request-password-reset": EMAIL_LINK_LIMIT,
       "/reset-password": EMAIL_LINK_LIMIT,
       "/verify-email": EMAIL_LINK_LIMIT,
