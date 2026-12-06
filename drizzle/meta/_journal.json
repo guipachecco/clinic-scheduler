@@ -351,6 +351,13 @@
       "when": 1796565883640,
       "tag": "0049_user_photos",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1796569930644,
+      "tag": "0050_clinical_notes",
+      "breakpoints": true
     }
   ]
 }

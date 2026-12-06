@@ -79,6 +79,7 @@ export type AppointmentRecord = {
   id: string;
   patientId: string;
   patientName: string;
+  patientAnonymized: boolean;
   patientPhotoId: string | null;
   serviceId: string;
   serviceName: string;
@@ -1415,6 +1416,7 @@ export async function getAppointment(
     id: row.id,
     patientId: row.patientId,
     patientName: row.anonymizedAt ? ANONYMIZED_NAME : row.patientName,
+    patientAnonymized: Boolean(row.anonymizedAt),
     patientPhotoId: row.patientPhotoId,
     serviceId: row.serviceId,
     serviceName: row.serviceName,

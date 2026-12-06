@@ -583,6 +583,12 @@ export default async function MonitoringPage() {
                   >
                     Para revisar
                   </th>
+                  <th
+                    scope="col"
+                    className="px-3 py-3 text-right font-semibold"
+                  >
+                    Evoluções (30 dias)
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -605,6 +611,9 @@ export default async function MonitoringPage() {
                     </td>
                     <td className="px-3 py-2.5 text-right tabular-nums">
                       {n(clinical.get(clinic.id)?.toReview ?? 0)}
+                    </td>
+                    <td className="px-3 py-2.5 text-right tabular-nums">
+                      {n(clinical.get(clinic.id)?.notesCompleted ?? 0)}
                     </td>
                   </tr>
                 ))}

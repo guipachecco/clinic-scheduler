@@ -24,23 +24,28 @@ import { PendingLinkNotice } from "../pending-link-notice";
 import { Anamneses } from "./anamneses";
 import { AnonymizeForm } from "./anonymize-form";
 import { AppointmentHistory } from "./appointment-history";
+import { Evolucoes } from "./evolucoes";
 import { HealthAlerts } from "./health-alerts";
 import { PatientFinance } from "./patient-finance";
 import { PatientLoyalty } from "./patient-loyalty";
+import { Timeline, timelineFilterOf } from "./timeline";
 
 // No patient data in the title: it would reach the browser history.
 export const metadata: Metadata = { title: "Paciente" };
 
 export default async function PatientPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ linha?: string | string[] }>;
 }) {
   const session = await requireAdmin();
   const { clinicId, clinic } = session;
   // Optional modules: their blocks leave the page while off.
   const financeOn = moduleActive(session, "finance");
   const loyaltyOn = moduleActive(session, "loyalty");
+  const clinicalOn = moduleActive(session, "clinical");
   const hasAnamnesis = availableTemplates(clinic).length > 0;
   const { id } = await params;
   const patient = await getPatient(clinicId, id);
@@ -160,6 +165,13 @@ export default async function PatientPage({
       </section>
 
       {hasAnamnesis ? <Anamneses patientId={patient.id} /> : null}
+      {clinicalOn ? <Evolucoes patientId={patient.id} /> : null}
+      {clinicalOn ? (
+        <Timeline
+          patientId={patient.id}
+          filter={timelineFilterOf((await searchParams).linha)}
+        />
+      ) : null}
       <AppointmentHistory patientId={patient.id} canSchedule />
       {financeOn ? <PatientFinance patientId={patient.id} canQuote /> : null}
       {loyaltyOn ? <PatientLoyalty patientId={patient.id} /> : null}

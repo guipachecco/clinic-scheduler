@@ -1,6 +1,6 @@
 # Prontuário e Diário da paciente (pacotes 1 e 2)
 
-Data: 03/12/2026. Situação: **aprovado em 03/12/2026**. Base: `origin/main` em e4f646b. Entrega A construída em 03/12/2026 na branch `feat/anamnese-por-link`, ainda não publicada; B a E por construir. Estende o [desenho da anamnese](2026-11-10-anamnese-design.md).
+Data: 03/12/2026. Situação: **aprovado em 03/12/2026**. Base: `origin/main` em e4f646b. Entrega A publicada em 04/12/2026 (PR #84, migração 0048). Entrega B construída em 06/12/2026 na branch `feat/evolucao-sessao` ([plano](../plans/2026-12-04-prontuario-b-evolucao-e-linha-do-tempo.md), migração 0050), ainda não publicada; C a E por construir. Estende o [desenho da anamnese](2026-11-10-anamnese-design.md).
 
 ## Por quê
 

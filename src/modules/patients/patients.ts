@@ -20,6 +20,7 @@ import { inClinic, type Tx } from "@/db/client";
 import { findPgError, isUniqueViolation } from "@/db/errors";
 import {
   anamneses,
+  clinicalNotes,
   appointments,
   auditLogs,
   patients,
@@ -588,6 +589,27 @@ export async function anonymizePatient(
       )
       .limit(1);
     if (record) return { ok: false, reason: "has_clinical_record" } as const;
+    // A completed session note too (locked by the database anyway).
+    const [note] = await tx
+      .select({ id: clinicalNotes.id })
+      .from(clinicalNotes)
+      .where(
+        and(
+          eq(clinicalNotes.clinicId, clinicId),
+          eq(clinicalNotes.patientId, id),
+          eq(clinicalNotes.status, "completed"),
+        ),
+      )
+      .limit(1);
+    if (note) return { ok: false, reason: "has_clinical_record" } as const;
+    await tx
+      .delete(clinicalNotes)
+      .where(
+        and(
+          eq(clinicalNotes.clinicId, clinicId),
+          eq(clinicalNotes.patientId, id),
+        ),
+      );
 
     // Other health data does not outlive the identity it described.
     await tx

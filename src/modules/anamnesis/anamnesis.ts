@@ -97,7 +97,7 @@ const rowOf = (clinicId: string, patientId: string, id: string) =>
 
 // A new write time, always later than the stored one so the version check
 // tells two quick saves apart (JS dates have millisecond precision).
-function nextUpdatedAt(previous: Date): Date {
+export function nextUpdatedAt(previous: Date): Date {
   const now = Date.now();
   return new Date(Math.max(now, previous.getTime() + 1));
 }
@@ -121,7 +121,7 @@ export function audit(
   });
 }
 
-async function auditedRecently(
+export async function auditedRecently(
   tx: Tx,
   clinicId: string,
   action: string,
@@ -277,7 +277,7 @@ function keepValid(answers: Answers, template: AnamnesisTemplate): Answers {
   return out;
 }
 
-function isRealDate(value: string): boolean {
+export function isRealDate(value: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const date = new Date(`${value}T00:00:00Z`);
   return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value);

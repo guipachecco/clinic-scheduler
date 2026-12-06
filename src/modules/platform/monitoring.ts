@@ -364,9 +364,11 @@ export type ClinicalUsage = {
   linksAnswered: number;
   linksLocked: number;
   toReview: number;
+  notesCompleted: number;
 };
 
-// The links of the last 30 days and what waits for review, per clinic.
+// The links and completed session notes of the last 30 days and what waits
+// for review, per clinic.
 export async function getClinicalUsage(): Promise<Map<string, ClinicalUsage>> {
   const result = await platformDb.execute<{
     clinic_id: string;
@@ -374,6 +376,7 @@ export async function getClinicalUsage(): Promise<Map<string, ClinicalUsage>> {
     links_answered: number;
     links_locked: number;
     to_review: number;
+    notes_completed: number;
   }>(sql`select * from platform_clinical_usage()`);
   return new Map(
     result.rows.map((row) => [
@@ -383,6 +386,7 @@ export async function getClinicalUsage(): Promise<Map<string, ClinicalUsage>> {
         linksAnswered: num(row.links_answered),
         linksLocked: num(row.links_locked),
         toReview: num(row.to_review),
+        notesCompleted: num(row.notes_completed),
       },
     ]),
   );
