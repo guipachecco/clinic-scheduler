@@ -125,6 +125,7 @@ describe("platform monitoring", () => {
         linksAnswered: 1,
         linksLocked: 1,
         toReview: 1,
+        notesCompleted: 0,
       });
       expect(JSON.stringify([...usage])).not.toMatch(/segredo|Monitor/);
     } finally {

@@ -36,6 +36,8 @@ import {
 } from "@/modules/schedule/time";
 import { reminderLeadLabel } from "@/modules/reminders/lead";
 import { whatsappRemindersAvailable } from "@/modules/reminders/whatsapp";
+import { NOTE_STATUS_LABELS } from "@/modules/clinical-notes/fields";
+import { findAppointmentNote } from "@/modules/clinical-notes/notes";
 import { getService, listActiveServices } from "@/modules/services/services";
 import {
   listAppointmentUsage,
@@ -50,6 +52,7 @@ import {
 } from "../../financeiro/receipt-forms";
 import { formatDay, money } from "../../financeiro/ui";
 import { PaymentForm } from "../../financeiro/vendas/[id]/sale-forms";
+import { OpenNoteButton } from "../../pacientes/[id]/evolucoes/open-note-button";
 import { HealthAlerts } from "../../pacientes/[id]/health-alerts";
 import { StatusBadge } from "../status-badge";
 
@@ -108,6 +111,18 @@ export default async function AppointmentPage({
     : [null, [], null];
   const financeOn = moduleActive(session, "finance");
   const productsOn = moduleActive(session, "products");
+  // "Evolução": the clinical module, on a completed appointment (or the note
+  // it already has).
+  const clinicalOn = moduleActive(session, "clinical");
+  const note = clinicalOn
+    ? await findAppointmentNote(clinicId, appointment.id)
+    : null;
+  const canRegisterNote =
+    clinicalOn &&
+    !note &&
+    !session.isRoot &&
+    !appointment.patientAnonymized &&
+    appointment.status === "completed";
   // "Produtos usados": stock needs products; only confirmed or completed
   // appointments use products. The sale picker needs finance too.
   const usageOpen =
@@ -478,6 +493,30 @@ export default async function AppointmentPage({
               }),
             )}
           />
+        </SectionCard>
+      ) : null}
+
+      {note || canRegisterNote ? (
+        <SectionCard id="evolucao" title="Evolução" icon="pencil">
+          {note ? (
+            <p>
+              {NOTE_STATUS_LABELS[note.status]} ·{" "}
+              <Link
+                href={
+                  `/admin/pacientes/${note.patientId}/evolucoes/${note.id}` as Route
+                }
+                className="font-semibold text-primary-text underline decoration-primary/40 underline-offset-4 hover:decoration-primary"
+              >
+                Abrir evolução
+              </Link>
+            </p>
+          ) : (
+            <OpenNoteButton
+              label="Registrar evolução"
+              variant="default"
+              target={{ appointmentId: appointment.id }}
+            />
+          )}
         </SectionCard>
       ) : null}
 

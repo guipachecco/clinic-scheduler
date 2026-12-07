@@ -6,6 +6,7 @@ import { inClinic, type Tx } from "@/db/client";
 import { isUniqueViolation } from "@/db/errors";
 import {
   anamneses,
+  clinicalNotes,
   appointments,
   asaasCustomers,
   asaasDeposits,
@@ -214,6 +215,17 @@ export async function confirmLink(
         and(
           eq(anamneses.clinicId, clinicId),
           eq(anamneses.patientId, provisionalId),
+        ),
+      );
+    // Her session notes, completed ones too (migration 0051 lets patient_id
+    // change); their addenda follow the note.
+    await tx
+      .update(clinicalNotes)
+      .set({ patientId: existingId })
+      .where(
+        and(
+          eq(clinicalNotes.clinicId, clinicId),
+          eq(clinicalNotes.patientId, provisionalId),
         ),
       );
     // Her Pix deposits follow her (the panel may change only their patient_id
