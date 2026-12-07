@@ -15,10 +15,10 @@ import {
 // appointment and product.
 test.describe.configure({ mode: "serial" });
 
-const PATIENT_ID = "00000000-0000-4000-8000-0000000b0001";
-const APPOINTMENT_ID = "00000000-0000-4000-8000-0000000b0002";
-const SERVICE_ID = "00000000-0000-4000-8000-0000000b0003";
-const PRODUCT_ID = "00000000-0000-4000-8000-0000000b0004";
+const PATIENT_ID = "00000000-0000-4000-8000-0000000c0001";
+const APPOINTMENT_ID = "00000000-0000-4000-8000-0000000c0002";
+const SERVICE_ID = "00000000-0000-4000-8000-0000000c0003";
+const PRODUCT_ID = "00000000-0000-4000-8000-0000000c0004";
 const PROCEDURE = "Limpeza de pele com extração (teste)";
 const NOTE_PATH =
   /\/admin\/pacientes\/[0-9a-f-]{36}\/evolucoes\/[0-9a-f-]{36}$/;
