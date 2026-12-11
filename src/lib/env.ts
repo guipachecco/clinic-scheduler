@@ -60,6 +60,10 @@ export const serverEnvSchema = z
     // Without MP_CLIENT_ID the panel hides "Conectar Mercado Pago".
     MP_CLIENT_ID: optionalText(),
     MP_CLIENT_SECRET: optionalText(),
+    // "Entrar com Google" for clients (Google Cloud Console > Credenciais,
+    // OAuth "Aplicativo da Web"). Without them the button stays hidden.
+    GOOGLE_CLIENT_ID: optionalText(),
+    GOOGLE_CLIENT_SECRET: optionalText(),
     // Signs the notifications (Webhooks > Configurar notificações, in the
     // application). Without it, every notification is refused.
     MP_WEBHOOK_SECRET: optionalText(),
@@ -131,6 +135,15 @@ export const serverEnvSchema = z
     {
       error: "defina MP_CLIENT_ID e MP_CLIENT_SECRET juntas",
       path: ["MP_CLIENT_SECRET"],
+    },
+  )
+  .refine(
+    (env) =>
+      (env.GOOGLE_CLIENT_ID === undefined) ===
+      (env.GOOGLE_CLIENT_SECRET === undefined),
+    {
+      error: "defina GOOGLE_CLIENT_ID e GOOGLE_CLIENT_SECRET juntas",
+      path: ["GOOGLE_CLIENT_SECRET"],
     },
   )
   .refine(
