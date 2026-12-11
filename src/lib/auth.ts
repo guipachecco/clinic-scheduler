@@ -24,6 +24,7 @@ import {
   MAX_PASSWORD_LENGTH,
   MIN_PASSWORD_LENGTH,
 } from "@/modules/auth/password-policy";
+import { mayLinkSocialAccount } from "@/modules/auth/social";
 import {
   sendResetPasswordEmail,
   sendVerificationEmail,
@@ -99,9 +100,26 @@ export const auth = betterAuth({
   emailVerification: {
     sendVerificationEmail,
   },
+  // Clients only, and only when both keys are set (src/lib/env.ts).
+  socialProviders:
+    env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET
+      ? {
+          google: {
+            clientId: env.GOOGLE_CLIENT_ID,
+            clientSecret: env.GOOGLE_CLIENT_SECRET,
+            prompt: "select_account",
+          },
+        }
+      : {},
   user: {
     additionalFields: {
-      role: { type: "string", required: true, input: false },
+      // Set by our own inserts; "client" only for whom Google creates.
+      role: {
+        type: "string",
+        required: true,
+        input: false,
+        defaultValue: "client",
+      },
       // The admin's clinic; empty for root (see src/modules/auth/session.ts).
       clinicId: { type: "string", required: false, input: false },
     },
@@ -112,6 +130,21 @@ export const auth = betterAuth({
   },
   hooks: { before: blockTwoFactorOutsideRoot },
   databaseHooks: {
+    // Google on an e-mail of the panel: no link, the sign-in fails.
+    account: {
+      create: {
+        before: async (account, ctx) => {
+          if (account.providerId === "credential") return;
+          // Through Better Auth's adapter: a new Google user is created in
+          // the same transaction, which another connection would not see.
+          const user = await ctx?.context.internalAdapter.findUserById(
+            account.userId,
+          );
+          const role = (user as { role?: string } | null | undefined)?.role;
+          if (!mayLinkSocialAccount(account.providerId, role)) return false;
+        },
+      },
+    },
     session: {
       create: {
         before: async (session) => {
@@ -129,6 +162,7 @@ export const auth = betterAuth({
     storage: "database",
     customRules: {
       "/sign-in/email": { window: 60, max: 5 },
+      "/sign-in/social": { window: 60, max: 10 },
       "/change-password": { window: 60, max: 5 },
       "/request-password-reset": EMAIL_LINK_LIMIT,
       "/reset-password": EMAIL_LINK_LIMIT,
@@ -143,7 +177,6 @@ export const auth = betterAuth({
   // Endpoints the site does not use. Fewer endpoints, less to attack.
   disabledPaths: [
     "/sign-up/email",
-    "/sign-in/social",
     "/link-social",
     "/unlink-account",
     "/list-accounts",
@@ -172,3 +205,8 @@ export const auth = betterAuth({
 });
 
 export type Session = typeof auth.$Infer.Session;
+
+// Whether the clinic pages show "Entrar com Google".
+export const GOOGLE_ENABLED = Boolean(
+  env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET,
+);

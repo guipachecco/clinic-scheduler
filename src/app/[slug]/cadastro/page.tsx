@@ -9,6 +9,9 @@ import {
   safeNext,
 } from "@/modules/clients/session";
 
+import { GOOGLE_ENABLED } from "@/lib/auth";
+
+import { GoogleButton, OrDivider } from "../google-button";
 import { PageTitle, Unavailable } from "../ui";
 
 import { CompleteForm, SignupForm } from "./signup-forms";
@@ -44,6 +47,12 @@ export default async function SignupPage({
       <PageTitle description="Você usa o e-mail e a senha para entrar e marcar seus horários.">
         Criar conta
       </PageTitle>
+      {GOOGLE_ENABLED && (
+        <>
+          <GoogleButton slug={clinic.slug} next={next} />
+          <OrDivider />
+        </>
+      )}
       <SignupForm slug={clinic.slug} next={next} />
       <p className="text-center text-sm text-muted-foreground">
         Já tem conta?{" "}
