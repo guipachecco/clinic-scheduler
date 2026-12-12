@@ -2,7 +2,12 @@
 
 import { revalidatePath } from "next/cache";
 
-import { moduleActive, requireAdmin } from "@/modules/auth/session";
+import {
+  isWritable,
+  moduleActive,
+  READ_ONLY_ERROR,
+  requireAdmin,
+} from "@/modules/auth/session";
 import {
   connectAccount,
   asaasEnabled,
@@ -39,6 +44,8 @@ export async function connectAction(
 ): Promise<SinalActionResult> {
   const ctx = await session();
   if (!ctx) return OFF;
+  if (!(await isWritable(ctx)))
+    return { ok: false, formError: READ_ONLY_ERROR };
   const parsed = connectSchema.safeParse(input);
   if (!parsed.success) {
     return { ok: false, fieldErrors: issuesToFieldErrors(parsed.error.issues) };
@@ -57,6 +64,8 @@ export async function connectAction(
 export async function refreshAction(): Promise<SinalActionResult> {
   const ctx = await session();
   if (!ctx) return OFF;
+  if (!(await isWritable(ctx)))
+    return { ok: false, formError: READ_ONLY_ERROR };
   try {
     await refreshAccount(ctx.clinicId);
     revalidatePath("/admin/financeiro/sinal-pix");
@@ -71,6 +80,8 @@ export async function setDepositEnabledAction(
 ): Promise<SinalActionResult> {
   const ctx = await session();
   if (!ctx) return OFF;
+  if (!(await isWritable(ctx)))
+    return { ok: false, formError: READ_ONLY_ERROR };
   try {
     await setDepositEnabled(ctx.clinicId, enabled === true, ctx.user.id);
     revalidatePath("/admin/financeiro/sinal-pix");

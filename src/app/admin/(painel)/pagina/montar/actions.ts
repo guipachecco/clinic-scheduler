@@ -2,7 +2,11 @@
 
 import type * as z from "zod";
 
-import { requireAdmin } from "@/modules/auth/session";
+import {
+  isWritable,
+  READ_ONLY_ERROR,
+  requireAdmin,
+} from "@/modules/auth/session";
 import {
   discardDraft,
   type DraftImageSlot,
@@ -51,6 +55,7 @@ export async function saveStepAction(
   patch: unknown,
 ): Promise<{ ok: true } | ActionFailure> {
   const session = await requireAdmin();
+  if (!(await isWritable(session))) return failure(READ_ONLY_ERROR);
   const parsed = pageDraftSchema.safeParse(patch);
   if (!parsed.success) {
     return {
@@ -73,6 +78,7 @@ export async function uploadImageAction(
   formData: FormData,
 ): Promise<{ ok: true; mediaId: string } | ActionFailure> {
   const session = await requireAdmin();
+  if (!(await isWritable(session))) return failure(READ_ONLY_ERROR);
   const slot = SLOTS.find((s) => s === formData.get("slot"));
   const file = formData.get("file");
   if (!slot || !(file instanceof File) || file.size === 0) {
@@ -95,6 +101,7 @@ export async function uploadImageAction(
 
 export async function publishAction(): Promise<{ ok: true } | ActionFailure> {
   const session = await requireAdmin();
+  if (!(await isWritable(session))) return failure(READ_ONLY_ERROR);
   try {
     const result = await publishDraft(session.clinicId, session.user.id);
     if (!result.ok) return failure(result.formError);
@@ -106,6 +113,7 @@ export async function publishAction(): Promise<{ ok: true } | ActionFailure> {
 
 export async function discardAction(): Promise<{ ok: true } | ActionFailure> {
   const session = await requireAdmin();
+  if (!(await isWritable(session))) return failure(READ_ONLY_ERROR);
   try {
     await discardDraft(session.clinicId, session.user.id);
   } catch {

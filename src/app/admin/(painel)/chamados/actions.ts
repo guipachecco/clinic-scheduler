@@ -4,7 +4,11 @@ import { revalidatePath } from "next/cache";
 import * as z from "zod";
 
 import { issuesToFieldErrors } from "@/modules/finance/fields";
-import { getPanelContext } from "@/modules/auth/session";
+import {
+  getPanelContext,
+  isWritable,
+  READ_ONLY_ERROR,
+} from "@/modules/auth/session";
 import { createTicket } from "@/modules/support/tickets";
 
 // The clinic's team opens a correction request for Zemana ("Chamados").
@@ -38,6 +42,8 @@ export async function openTicketAction(
   const ctx = await getPanelContext();
   if (!ctx)
     return { ok: false, formError: "Sua sessão terminou. Entre de novo." };
+  if (!(await isWritable(ctx)))
+    return { ok: false, formError: READ_ONLY_ERROR };
   const parsed = schema.safeParse(input);
   if (!parsed.success)
     return { ok: false, fieldErrors: issuesToFieldErrors(parsed.error.issues) };

@@ -4,7 +4,7 @@ import * as z from "zod";
 
 import { revalidatePath } from "next/cache";
 
-import { requireAdmin } from "@/modules/auth/session";
+import { isWritable, requireAdmin } from "@/modules/auth/session";
 import { markReturnContacted } from "@/modules/patients/returns";
 
 // Records the call after the owner opened the patient's WhatsApp from
@@ -14,6 +14,7 @@ export async function markReturnContactedAction(
   patientId: unknown,
 ): Promise<{ ok: boolean }> {
   const session = await requireAdmin();
+  if (!(await isWritable(session))) return { ok: false };
   const id = z.uuid().safeParse(patientId);
   if (!id.success) return { ok: false };
   try {

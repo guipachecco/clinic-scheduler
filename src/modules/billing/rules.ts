@@ -31,6 +31,26 @@ export type BillingRow = {
 
 export type BillingStage = "ok" | "due" | "late" | "read_only";
 
+export const READ_ONLY_ERROR =
+  "Seu painel está só para leitura até a mensalidade ser paga.";
+
+// Panel actions ("<file under (painel)>:<function>") that still run while the
+// panel is read-only: what touches the end client, the subscription itself,
+// and actions that only read. panel-actions-guard.test.ts checks every other
+// action goes through requireWritable / isWritable.
+export const READ_ONLY_ALLOWED: ReadonlySet<string> = new Set([
+  // Approve or refuse a request, confirm (also after the Pix deposit),
+  // cancel, mark attended or no-show.
+  "agenda/actions.ts:changeStatusAction",
+  "agenda/actions.ts:rescheduleAction",
+  "assinatura/actions.ts:cancelSubscriptionAction",
+  "assinatura/actions.ts:reactivateSubscriptionAction",
+  // Read only.
+  "agenda/actions.ts:loadCalendarAction",
+  "agenda/actions.ts:loadPackageCreditsAction",
+  "pacientes/actions.ts:searchPatientsAction",
+]);
+
 export function billingStage(
   row: BillingRow | null,
   today: string,

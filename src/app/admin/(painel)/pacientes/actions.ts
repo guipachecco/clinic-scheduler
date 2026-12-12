@@ -2,7 +2,11 @@
 
 import * as z from "zod";
 
-import { requireAdmin } from "@/modules/auth/session";
+import {
+  isWritable,
+  READ_ONLY_ERROR,
+  requireAdmin,
+} from "@/modules/auth/session";
 import {
   patientFormSchema,
   type PatientFormInput,
@@ -93,6 +97,9 @@ export async function createPatientAction(
   input: PatientFormInput,
 ): Promise<SaveResult> {
   const session = await requireAdmin();
+  if (!(await isWritable(session))) {
+    return { ok: false, fieldErrors: {}, formError: READ_ONLY_ERROR };
+  }
   const parsed = parseForm(input);
   if (!parsed.ok) return parsed.result;
 
@@ -115,6 +122,9 @@ export async function updatePatientAction(
   input: PatientFormInput,
 ): Promise<SaveResult> {
   const session = await requireAdmin();
+  if (!(await isWritable(session))) {
+    return { ok: false, fieldErrors: {}, formError: READ_ONLY_ERROR };
+  }
   if (!idSchema.safeParse(id).success) {
     return { ok: false, fieldErrors: {}, formError: GENERIC_ERROR };
   }
@@ -154,6 +164,8 @@ export async function anonymizePatientAction(
   confirmation: string,
 ): Promise<AnonymizeResult> {
   const session = await requireAdmin();
+  if (!(await isWritable(session)))
+    return { ok: false, message: READ_ONLY_ERROR };
   if (!idSchema.safeParse(id).success || confirmation !== "ANONIMIZAR") {
     return { ok: false, message: "Confirmação inválida." };
   }
@@ -185,6 +197,8 @@ export async function confirmLinkAction(
   provisionalId: string,
 ): Promise<LinkResult> {
   const session = await requireAdmin();
+  if (!(await isWritable(session)))
+    return { ok: false, message: READ_ONLY_ERROR };
   if (!idSchema.safeParse(provisionalId).success) {
     return { ok: false, message: LINK_NOT_FOUND };
   }
@@ -213,6 +227,8 @@ export async function rejectLinkAction(
   provisionalId: string,
 ): Promise<LinkResult> {
   const session = await requireAdmin();
+  if (!(await isWritable(session)))
+    return { ok: false, message: READ_ONLY_ERROR };
   if (!idSchema.safeParse(provisionalId).success) {
     return { ok: false, message: LINK_NOT_FOUND };
   }

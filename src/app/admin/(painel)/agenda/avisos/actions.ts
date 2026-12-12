@@ -4,7 +4,11 @@ import * as z from "zod";
 
 import { revalidatePath } from "next/cache";
 
-import { getPanelContext, requireAdmin } from "@/modules/auth/session";
+import {
+  getPanelContext,
+  isWritable,
+  requireAdmin,
+} from "@/modules/auth/session";
 import { setWhatsappReminders } from "@/modules/clinic-page/panel";
 import { markReminded } from "@/modules/reminders/manual";
 
@@ -15,6 +19,7 @@ export async function markRemindedAction(
   appointmentId: unknown,
 ): Promise<{ ok: boolean }> {
   const session = await requireAdmin();
+  if (!(await isWritable(session))) return { ok: false };
   const id = z.uuid().safeParse(appointmentId);
   if (!id.success) return { ok: false };
   try {
@@ -32,6 +37,7 @@ export async function setWhatsappRemindersAction(
 ): Promise<{ ok: boolean }> {
   const ctx = await getPanelContext();
   if (!ctx || typeof on !== "boolean") return { ok: false };
+  if (!(await isWritable(ctx))) return { ok: false };
   try {
     await setWhatsappReminders(ctx.clinicId, on);
   } catch {

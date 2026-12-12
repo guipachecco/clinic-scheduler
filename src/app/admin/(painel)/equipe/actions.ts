@@ -3,7 +3,11 @@
 import { revalidatePath } from "next/cache";
 import * as z from "zod";
 
-import { requireAdmin } from "@/modules/auth/session";
+import {
+  isWritable,
+  READ_ONLY_ERROR,
+  requireAdmin,
+} from "@/modules/auth/session";
 import {
   professionalFormSchema,
   type ProfessionalFormInput,
@@ -53,6 +57,7 @@ export async function createProfessionalAction(
   input: ProfessionalFormInput,
 ): Promise<SaveResult> {
   const session = await requireAdmin();
+  if (!(await isWritable(session))) return failure(READ_ONLY_ERROR);
   const parsed = professionalFormSchema.safeParse(input);
   if (!parsed.success) {
     return { ok: false, fieldErrors: collectErrors(parsed.error) };
@@ -71,6 +76,7 @@ export async function updateProfessionalAction(
   input: ProfessionalFormInput,
 ): Promise<SaveResult> {
   const session = await requireAdmin();
+  if (!(await isWritable(session))) return failure(READ_ONLY_ERROR);
   if (!idSchema.safeParse(id).success) {
     return failure("Profissional não encontrada.");
   }

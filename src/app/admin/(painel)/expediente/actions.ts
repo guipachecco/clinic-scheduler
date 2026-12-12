@@ -2,7 +2,11 @@
 
 import * as z from "zod";
 
-import { requireAdmin } from "@/modules/auth/session";
+import {
+  isWritable,
+  READ_ONLY_ERROR,
+  requireAdmin,
+} from "@/modules/auth/session";
 import {
   businessHoursSchema,
   timeBlockSchema,
@@ -49,6 +53,7 @@ export async function saveBusinessHoursAction(
   input: BusinessHoursInput,
 ): Promise<{ ok: true } | ActionFailure> {
   const session = await requireAdmin();
+  if (!(await isWritable(session))) return failure(READ_ONLY_ERROR);
   const parsed = businessHoursSchema.safeParse(input);
   if (!parsed.success) {
     return { ok: false, fieldErrors: collectErrors(parsed.error) };
@@ -65,6 +70,7 @@ export async function createTimeBlockAction(
   input: TimeBlockInput,
 ): Promise<{ ok: true; conflicts: string[] } | ActionFailure> {
   const session = await requireAdmin();
+  if (!(await isWritable(session))) return failure(READ_ONLY_ERROR);
   const parsed = timeBlockSchema.safeParse(input);
   if (!parsed.success) {
     return { ok: false, fieldErrors: collectErrors(parsed.error) };
@@ -85,6 +91,7 @@ export async function deleteTimeBlockAction(
   id: string,
 ): Promise<{ ok: true } | ActionFailure> {
   const session = await requireAdmin();
+  if (!(await isWritable(session))) return failure(READ_ONLY_ERROR);
   try {
     const result = await deleteTimeBlock(session.clinicId, id, session.user.id);
     if (result.ok) return { ok: true };
@@ -102,6 +109,7 @@ export async function addNationalHolidaysAction(
   year: number,
 ): Promise<{ ok: true; created: number } | ActionFailure> {
   const session = await requireAdmin();
+  if (!(await isWritable(session))) return failure(READ_ONLY_ERROR);
   const current = Number(todayLocal().slice(0, 4));
   if (year !== current && year !== current + 1) {
     return failure("Escolha o ano atual ou o próximo.");
