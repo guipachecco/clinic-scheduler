@@ -5,7 +5,11 @@ import { Button } from "@/components/ui/button";
 import { requireRoot } from "@/modules/auth/session";
 import { listClinics } from "@/modules/clinics/clinics";
 
-import { openClinicAction, toggleClinicAction } from "./actions";
+import {
+  openClinicAction,
+  toggleBenchmarksAction,
+  toggleClinicAction,
+} from "./actions";
 import { ClinicForm } from "./clinic-form";
 
 export const metadata: Metadata = { title: "Clínicas" };
@@ -38,6 +42,7 @@ export default async function ClinicsPage() {
               <p className="text-sm text-muted-foreground">
                 /{clinic.slug}
                 {clinic.isActive ? "" : " · desativada"}
+                {clinic.inBenchmarks ? "" : " · fora da média"}
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -50,6 +55,17 @@ export default async function ClinicsPage() {
                   Editar
                 </Link>
               </Button>
+              <form action={toggleBenchmarksAction}>
+                <input type="hidden" name="clinicId" value={clinic.id} />
+                <input
+                  type="hidden"
+                  name="on"
+                  value={clinic.inBenchmarks ? "false" : "true"}
+                />
+                <Button type="submit" variant="outline">
+                  {clinic.inBenchmarks ? "Tirar da média" : "Pôr na média"}
+                </Button>
+              </form>
               <form action={toggleClinicAction}>
                 <input type="hidden" name="clinicId" value={clinic.id} />
                 <input

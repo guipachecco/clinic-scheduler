@@ -5,14 +5,16 @@ import {
   date,
   index,
   integer,
+  numeric,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   uuid,
 } from "drizzle-orm/pg-core";
 
 import { users } from "./auth";
-import { clinics } from "./clinic";
+import { businessType, clinics } from "./clinic";
 import { createdAt, updatedAt } from "./columns";
 
 // Server errors seen by the app (src/instrumentation.ts, onRequestError), for
@@ -197,5 +199,36 @@ export const supportTickets = pgTable(
       "support_tickets_status_check",
       sql`${t.status} in ('open', 'doing', 'done')`,
     ),
+  ],
+);
+
+// The anonymous monthly averages of the "Resumo do mês" (migration 0053): one
+// median per business type and metric, written on the 1st by
+// /api/cron/resumo from platform_monthly_benchmarks(). No clinic id and no
+// value of a single clinic. app_panel only reads it.
+export const BENCHMARK_METRICS = [
+  "avg_ticket_cents",
+  "no_show_rate",
+  "return_rate",
+] as const;
+export type BenchmarkMetric = (typeof BENCHMARK_METRICS)[number];
+
+export const monthlyBenchmarks = pgTable(
+  "monthly_benchmarks",
+  {
+    month: date("month", { mode: "string" }).notNull(),
+    businessType: businessType("business_type").notNull(),
+    metric: text("metric").$type<BenchmarkMetric>().notNull(),
+    median: numeric("median", { mode: "number" }).notNull(),
+    clinicsCount: integer("clinics_count").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.month, t.businessType, t.metric] }),
+    check(
+      "monthly_benchmarks_metric_check",
+      sql`${t.metric} in ('avg_ticket_cents', 'no_show_rate', 'return_rate')`,
+    ),
+    check("monthly_benchmarks_count_check", sql`${t.clinicsCount} >= 5`),
   ],
 );

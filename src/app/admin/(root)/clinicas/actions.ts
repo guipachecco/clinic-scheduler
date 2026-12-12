@@ -10,6 +10,7 @@ import {
   createClinic,
   getClinic,
   setClinicActive,
+  setClinicInBenchmarks,
   updateClinic,
 } from "@/modules/clinics/clinics";
 import {
@@ -117,5 +118,17 @@ export async function toggleClinicAction(formData: FormData): Promise<void> {
   const active = formData.get("active") === "true";
   if (typeof id !== "string" || !idSchema.safeParse(id).success) return;
   await setClinicActive(id, active, session.user.id);
+  redirect("/admin/clinicas");
+}
+
+// "Entra na média": a test account stays out of the anonymous averages.
+export async function toggleBenchmarksAction(
+  formData: FormData,
+): Promise<void> {
+  const session = await requireRoot();
+  const id = formData.get("clinicId");
+  const on = formData.get("on") === "true";
+  if (typeof id !== "string" || !idSchema.safeParse(id).success) return;
+  await setClinicInBenchmarks(id, on, session.user.id);
   redirect("/admin/clinicas");
 }
