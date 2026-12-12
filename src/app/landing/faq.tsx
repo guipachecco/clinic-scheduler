@@ -36,8 +36,8 @@ const QUESTIONS = [
     a: "O Vírgula é pra quem atende sozinho e quer a agenda organizada: agenda, fichas das clientes, link de agendamento, página com avaliações e cartão fidelidade e 50 mensagens de WhatsApp por mês. O Ponto é pra quem já tem movimento: traz tudo do Vírgula e mais sinal por Pix pra garantir o horário, caixa com o que entrou e o que saiu, vários profissionais na mesma agenda e 150 mensagens por mês. O Ponto Final é pra quem vende tratamento: traz tudo do Ponto e mais orçamento, pacotes de sessões, parcelas, valores a receber, anamnese, controle de produtos e 300 mensagens por mês. Na seção de preços, o botão “Conhecer as diferenças” mostra tudo lado a lado.",
   },
   {
-    q: "Quanto custa e como funciona o primeiro mês grátis?",
-    a: "No preço de lançamento, o Vírgula sai por R$ 29,90 por mês, o Ponto por R$ 59,90 e o Ponto Final por R$ 99,00. Quem entrar agora garante o preço de lançamento por 12 meses. O primeiro mês é grátis: você usa tudo de verdade e só começa a pagar depois, se gostar.",
+    q: "Quanto custa e como funciona o primeiro mês?",
+    a: "O primeiro mês custa R$ 5,00, pago por Pix. Depois você paga a mensalidade do plano que escolheu: o Vírgula sai por R$ 44,90, o Ponto por R$ 69,90 e o Ponto Final por R$ 149,90, por Pix, que é o jeito padrão. Dá pra cancelar quando quiser, direto no painel.",
   },
   {
     q: "Como funcionam as mensagens de WhatsApp de cada plano?",

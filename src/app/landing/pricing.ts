@@ -2,7 +2,7 @@ import { whatsappUrl } from "./quote-link";
 
 export type PlanId = "virgula" | "ponto" | "ponto-final";
 
-// Launch prices end at 01/01/2027 00:00 in São Paulo (UTC-3).
+// The launch price window (billing rules) ends at 01/01/2027 00:00 in São Paulo (UTC-3).
 export const LAUNCH_ENDS_AT = new Date("2027-01-01T03:00:00Z");
 
 // WhatsApp messages beyond the plan's monthly allowance, in cents.
@@ -136,8 +136,8 @@ export function pricingFor(now: Date): { launch: boolean; plans: ShownPlan[] } {
       description: p.description,
       includes: p.includes,
       messages: p.messages,
-      price: formatBRL(launch ? p.launchCents : p.regularCents),
-      regularPrice: launch ? formatBRL(p.regularCents) : null,
+      price: formatBRL(p.regularCents),
+      regularPrice: null,
       ctaLabel: `Quero o ${p.name}`,
       ctaHref: whatsappUrl(`Oi! Quero o plano ${p.name} da Zemana.`),
     })),

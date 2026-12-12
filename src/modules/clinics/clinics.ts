@@ -17,6 +17,7 @@ import {
   productCategories,
   serviceCategories,
   services,
+  zemanaSubscriptions,
 } from "@/db/schema";
 
 import type { BusinessType } from "@/modules/business-type/vocabulary";
@@ -139,11 +140,22 @@ export async function listActiveClinicSlugs(): Promise<string[]> {
 }
 
 export async function listClinics(): Promise<
-  (ClinicSummary & { inBenchmarks: boolean })[]
+  (ClinicSummary & {
+    inBenchmarks: boolean;
+    // Zemana plan and billing situation; null when the clinic has no subscription.
+    plan: string | null;
+    subscriptionStatus: "active" | "overdue" | "cancelled" | null;
+  })[]
 > {
   return platformDb
-    .select({ ...summaryColumns, inBenchmarks: clinics.inBenchmarks })
+    .select({
+      ...summaryColumns,
+      inBenchmarks: clinics.inBenchmarks,
+      plan: zemanaSubscriptions.plan,
+      subscriptionStatus: zemanaSubscriptions.status,
+    })
     .from(clinics)
+    .leftJoin(zemanaSubscriptions, eq(zemanaSubscriptions.clinicId, clinics.id))
     .orderBy(asc(clinics.name));
 }
 

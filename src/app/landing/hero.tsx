@@ -4,6 +4,7 @@ import {
   Highlight,
   Mesh,
   QuoteButton,
+  TalkButton,
   Sticker,
 } from "./ui";
 
@@ -160,6 +161,7 @@ export function Hero() {
           </p>
           <div className="mt-8 flex flex-wrap items-center gap-4">
             <QuoteButton />
+            <TalkButton />
             <a
               href="#como-funciona"
               className="inline-flex min-h-14 items-center gap-1.5 rounded-full bg-white px-6 font-heading text-base font-bold text-[#1d1530] shadow-[0_6px_22px_-10px_rgba(29,21,48,0.35)] outline-none focus-visible:ring-4 focus-visible:ring-[#2a0081]/40"
@@ -181,7 +183,7 @@ export function Hero() {
             </a>
           </div>
           <p className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm font-semibold text-[#1d1530]/65">
-            <span>✓ 1º mês grátis</span>
+            <span>✓ 1º mês por R$ 5</span>
             <span>✓ Sem fidelidade</span>
             <span>✓ Funciona no celular</span>
           </p>

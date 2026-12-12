@@ -1,6 +1,7 @@
 import type { Metadata, Route } from "next";
 import Link from "next/link";
 
+import { pricingFor, type PlanId } from "@/app/landing/pricing";
 import { Button } from "@/components/ui/button";
 import { requireRoot } from "@/modules/auth/session";
 import { listClinics } from "@/modules/clinics/clinics";
@@ -13,6 +14,23 @@ import {
 import { ClinicForm } from "./clinic-form";
 
 export const metadata: Metadata = { title: "Clínicas" };
+
+const STATUS_LABEL = {
+  active: "em dia",
+  overdue: "atrasada",
+  cancelled: "cancelada",
+} as const;
+
+function subscriptionLabel(
+  plan: string | null,
+  status: keyof typeof STATUS_LABEL | null,
+): string {
+  if (!plan || !status) return "sem assinatura";
+  const name = pricingFor(new Date()).plans.find(
+    (p) => p.id === (plan as PlanId),
+  )?.name;
+  return `${name ?? plan} · ${STATUS_LABEL[status]}`;
+}
 
 // Root only: every clinic, the one to open in the panel, and a new clinic.
 export default async function ClinicsPage() {
@@ -43,6 +61,9 @@ export default async function ClinicsPage() {
                 /{clinic.slug}
                 {clinic.isActive ? "" : " · desativada"}
                 {clinic.inBenchmarks ? "" : " · fora da média"}
+              </p>
+              <p className="text-sm text-muted-foreground">
+                {subscriptionLabel(clinic.plan, clinic.subscriptionStatus)}
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
