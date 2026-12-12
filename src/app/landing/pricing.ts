@@ -96,6 +96,14 @@ const PLANS: {
 
 // The "Conhecer as diferenças" table: one row per feature, one cell per plan
 // in PLANS order. true = included, false = not, string = the amount.
+export function planCents(plan: PlanId): {
+  launchCents: number;
+  regularCents: number;
+} {
+  const { launchCents, regularCents } = PLANS.find((p) => p.id === plan)!;
+  return { launchCents, regularCents };
+}
+
 export const COMPARISON: { feature: string; cells: (boolean | string)[] }[] = [
   { feature: "Agenda e fichas das clientes", cells: [true, true, true] },
   { feature: "Link de agendamento", cells: [true, true, true] },
