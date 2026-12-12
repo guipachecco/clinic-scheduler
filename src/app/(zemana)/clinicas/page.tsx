@@ -4,15 +4,18 @@ import Link from "next/link";
 import { PageTitle } from "@/app/[slug]/ui";
 import { getSession } from "@/modules/auth/session";
 import { listMyClinics, listPublicClinics } from "@/modules/clients/my-clinics";
+import { clinicSearchText } from "@/modules/clients/my-clinics-list";
 import { MY_CLINICS_PATH } from "@/modules/clients/safe-next";
 
 import { AuthShell, authLinkClass } from "../auth-shell";
 import { ClinicCardHeader } from "../clinic-card";
 
+import { PublicClinicList } from "./public-clinic-list";
+
 export const metadata: Metadata = {
   title: "Clínicas",
   description:
-    "Escolha a sua clínica na Zemana para criar sua conta e marcar horários online.",
+    "Encontre sua clínica na Zemana, pelo nome ou perto de você, para criar sua conta e marcar horários online.",
   alternates: { canonical: "/clinicas" },
 };
 
@@ -48,18 +51,21 @@ export default async function ClinicsPage() {
             : "Nenhuma clínica aceita cadastro online agora."}
         </p>
       ) : (
-        <ul className="grid gap-3">
-          {clinics.map((clinic) => (
-            <li key={clinic.slug}>
+        <PublicClinicList
+          entries={clinics.map((clinic) => ({
+            slug: clinic.slug,
+            searchText: clinicSearchText(clinic),
+            location: clinic.location,
+            card: (
               <Link
                 href={`/${clinic.slug}/cadastro?next=${next}` as Route}
                 className="block rounded-2xl border bg-card p-2 pb-3 transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
               >
-                <ClinicCardHeader clinic={clinic} />
+                <ClinicCardHeader clinic={clinic} address={clinic.address} />
               </Link>
-            </li>
-          ))}
-        </ul>
+            ),
+          }))}
+        />
       )}
       <p className="text-center text-sm text-muted-foreground">
         {client ? (

@@ -58,6 +58,10 @@ export const serverEnvSchema = z
     // Mercado Pago (docs/mercado-pago.md). The application of the Zemana at
     // Mercado Pago: clinics connect their own accounts to it by OAuth.
     // Without MP_CLIENT_ID the panel hides "Conectar Mercado Pago".
+    // Finding clinic addresses on the map with OpenStreetMap
+    // (src/modules/geo/geocode.ts). "off" in the automated tests, which never
+    // call it.
+    GEOCODING: z.enum(["on", "off"]).default("on"),
     MP_CLIENT_ID: optionalText(),
     MP_CLIENT_SECRET: optionalText(),
     // "Entrar com Google" for clients (Google Cloud Console > Credenciais,

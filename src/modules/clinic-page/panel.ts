@@ -11,6 +11,8 @@ import {
   reviews,
 } from "@/db/schema";
 
+import { geocodeAddress } from "@/modules/geo/geocode";
+
 import type { Amenity, ClinicPageInput, LoyaltyInput } from "./fields";
 
 // The owner's side of the clinic page, as app_panel inside the clinic
@@ -46,14 +48,52 @@ export async function getClinicPageSettings(
   });
 }
 
+type Location = { latitude: number | null; longitude: number | null };
+
+// Where the address is, looked up only when it changed (or was never found);
+// undefined keeps the stored location. Called outside any transaction: the
+// lookup can take seconds.
+async function locationFor(
+  clinicId: string,
+  address: string | null,
+): Promise<Location | undefined> {
+  const [current] = await inClinic(clinicId, (tx) =>
+    tx
+      .select({ address: clinics.address, latitude: clinics.latitude })
+      .from(clinics)
+      .where(eq(clinics.id, clinicId)),
+  );
+  if (current?.address === address && current.latitude !== null) return;
+  if (!address) return { latitude: null, longitude: null };
+  return (await geocodeAddress(address)) ?? { latitude: null, longitude: null };
+}
+
+// Looks the clinic's saved address up again (pnpm geocode). True when found.
+export async function refreshClinicLocation(clinicId: string) {
+  const [row] = await inClinic(clinicId, (tx) =>
+    tx
+      .select({ address: clinics.address })
+      .from(clinics)
+      .where(eq(clinics.id, clinicId)),
+  );
+  const point = row?.address ? await geocodeAddress(row.address) : null;
+  const location = point ?? { latitude: null, longitude: null };
+  await inClinic(clinicId, (tx) =>
+    tx.update(clinics).set(location).where(eq(clinics.id, clinicId)),
+  );
+  return point !== null;
+}
+
 export async function updateClinicPage(
   clinicId: string,
   input: ClinicPageInput,
 ): Promise<void> {
+  const location = await locationFor(clinicId, input.address);
   await inClinic(clinicId, (tx) =>
     tx
       .update(clinics)
       .set({
+        ...location,
         whatsappPhone: input.whatsappPhone,
         contactEmail: input.contactEmail,
         address: input.address,

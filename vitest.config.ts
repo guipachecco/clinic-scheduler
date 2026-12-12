@@ -41,6 +41,8 @@ export default defineConfig({
       BETTER_AUTH_SECRET: "segredo-apenas-para-testes-automatizados-0123456789",
       BETTER_AUTH_URL: "http://localhost:3000",
       LOG_LEVEL: "warn",
+      // Never OpenStreetMap from the tests (geocode.test.ts passes a fake fetch).
+      GEOCODING: "off",
       // Without MAILERSEND_API_KEY the e-mails the tests send are written here.
       EMAIL_OUTBOX_DIR: path.join(tmpdir(), "clinic-scheduler-test-emails"),
       // Fictitious Mercado Pago application. The tests never call Mercado

@@ -35,6 +35,8 @@ export const E2E_SERVER_ENV = {
   MAILERSEND_API_KEY: "",
   EMAIL_FROM: "",
   NEXT_TELEMETRY_DISABLED: "1",
+  // Never OpenStreetMap from the tests.
+  GEOCODING: "off",
 };
 
 export default defineConfig({

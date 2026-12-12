@@ -358,6 +358,24 @@ describe("listPublicClinics", () => {
       areaLabel: "Estética",
       hasPhoto: false,
       coverPhotoId: null,
+      address: null,
+      location: null,
+    });
+  });
+
+  it("gives the address and the location found for it", async () => {
+    await db
+      .update(clinics)
+      .set({
+        address: "Rua Fictícia, 100 - Centro",
+        latitude: -27.5954,
+        longitude: -48.548,
+      })
+      .where(eq(clinics.slug, slugs.b));
+    const list = await listPublicClinics();
+    expect(list.find((clinic) => clinic.slug === slugs.b)).toMatchObject({
+      address: "Rua Fictícia, 100 - Centro",
+      location: { latitude: -27.5954, longitude: -48.548 },
     });
   });
 });

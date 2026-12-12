@@ -5,6 +5,7 @@ import {
   check,
   customType,
   date,
+  doublePrecision,
   foreignKey,
   index,
   integer,
@@ -172,6 +173,11 @@ export const clinics = pgTable(
     contactEmail: text("contact_email"),
     address: text("address"),
     mapsUrl: text("maps_url"),
+    // Where `address` is, found by OpenStreetMap when the clinic saves it
+    // (src/modules/geo/geocode.ts); null when not found. Orders the public
+    // list by distance (migration 0052).
+    latitude: doublePrecision("latitude"),
+    longitude: doublePrecision("longitude"),
     // Both media references are composite with the clinic (see the foreign
     // keys below), so a clinic can only point at its own images.
     logoMediaId: uuid("logo_media_id"),
@@ -293,6 +299,10 @@ export const clinics = pgTable(
     check(
       "clinics_max_active_check",
       sql`${t.maxActiveAppointmentsPerPhone} between 1 and 20`,
+    ),
+    check(
+      "clinics_location_check",
+      sql`(${t.latitude} is null and ${t.longitude} is null) or (${t.latitude} between -90 and 90 and ${t.longitude} between -180 and 180)`,
     ),
     check(
       "clinics_instagram_check",
