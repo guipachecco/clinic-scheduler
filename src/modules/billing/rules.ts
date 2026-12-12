@@ -1,9 +1,5 @@
 import { DateTime } from "luxon";
-import {
-  LAUNCH_ENDS_AT,
-  planCents,
-  type PlanId,
-} from "@/app/landing/pricing";
+import { LAUNCH_ENDS_AT, planCents, type PlanId } from "@/app/landing/pricing";
 
 export const FIRST_MONTH_CENTS = 500;
 export const DRAFT_TTL_HOURS = 24;
