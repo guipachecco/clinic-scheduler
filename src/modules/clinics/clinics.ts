@@ -138,9 +138,11 @@ export async function listActiveClinicSlugs(): Promise<string[]> {
   return rows.map((row) => row.slug);
 }
 
-export async function listClinics(): Promise<ClinicSummary[]> {
+export async function listClinics(): Promise<
+  (ClinicSummary & { inBenchmarks: boolean })[]
+> {
   return platformDb
-    .select(summaryColumns)
+    .select({ ...summaryColumns, inBenchmarks: clinics.inBenchmarks })
     .from(clinics)
     .orderBy(asc(clinics.name));
 }
@@ -377,6 +379,33 @@ export async function setClinicModule(
       entityType: "clinic",
       entityId: id,
       changes: { modules: { before: current.modules, after: next } },
+    });
+    return { ok: true };
+  });
+}
+
+// Root's "entra na média" switch: a test account stays out of the anonymous
+// monthly averages (migration 0053).
+export async function setClinicInBenchmarks(
+  id: string,
+  inBenchmarks: boolean,
+  actorUserId: string,
+): Promise<{ ok: boolean }> {
+  if (!UUID_PATTERN.test(id)) return { ok: false };
+  return platformDb.transaction(async (tx) => {
+    const updated = await tx
+      .update(clinics)
+      .set({ inBenchmarks })
+      .where(eq(clinics.id, id))
+      .returning({ id: clinics.id });
+    if (updated.length === 0) return { ok: false };
+    await tx.insert(auditLogs).values({
+      clinicId: id,
+      actorType: "admin",
+      actorUserId,
+      action: inBenchmarks ? "clinic.benchmarks_on" : "clinic.benchmarks_off",
+      entityType: "clinic",
+      entityId: id,
     });
     return { ok: true };
   });

@@ -372,6 +372,13 @@
       "when": 1797004627073,
       "tag": "0052_clinic_location",
       "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "7",
+      "when": 1797043857253,
+      "tag": "0053_monthly_benchmarks",
+      "breakpoints": true
     }
   ]
 }

@@ -25,6 +25,7 @@ export function formatDay(date: string | null): string {
 
 const TABS = [
   { href: "/admin/financeiro", label: "Resumo" },
+  { href: "/admin/financeiro/mes", label: "Resumo do mês" },
   { href: "/admin/financeiro/orcamentos", label: "Orçamentos" },
   { href: "/admin/financeiro/vendas", label: "Vendas" },
   { href: "/admin/financeiro/receber", label: "A receber" },

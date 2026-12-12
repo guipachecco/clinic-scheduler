@@ -165,6 +165,9 @@ export const clinics = pgTable(
     slug: text("slug").notNull().unique(),
     name: text("name").notNull(),
     isActive: boolean("is_active").notNull().default(true),
+    // Counts in the anonymous monthly averages (migration 0053). Root turns it
+    // off for test accounts.
+    inBenchmarks: boolean("in_benchmarks").notNull().default(true),
     professionalName: text("professional_name"),
     professionalRegistration: text("professional_registration"),
     headline: text("headline"),
