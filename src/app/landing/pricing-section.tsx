@@ -1,3 +1,6 @@
+import type { Route } from "next";
+import Link from "next/link";
+
 import { cn } from "@/lib/utils";
 
 import { RiseIn } from "./motion";
@@ -126,17 +129,15 @@ export function PricingSection() {
                         </li>
                       ))}
                     </ul>
-                    <a
-                      href={plan.ctaHref}
-                      target="_blank"
-                      rel="noopener noreferrer"
+                    <Link
+                      href={plan.ctaHref as Route}
                       className={cn(
                         "inline-flex min-h-14 items-center justify-center rounded-full px-7 font-heading text-lg font-bold transition-transform duration-200 outline-none hover:-translate-y-0.5 focus-visible:ring-4",
                         look.button,
                       )}
                     >
                       {plan.ctaLabel}
-                    </a>
+                    </Link>
                   </article>
                 </RiseIn>
               </li>

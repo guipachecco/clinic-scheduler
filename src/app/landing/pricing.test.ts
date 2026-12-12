@@ -3,7 +3,7 @@ import { join } from "node:path";
 
 import { describe, expect, test } from "vitest";
 
-import { COMPARISON, formatBRL, pricingFor } from "./pricing";
+import { COMPARISON, formatBRL, planFromParam, pricingFor } from "./pricing";
 
 describe("pricingFor", () => {
   test("shows the regular price only, before and after the launch date", () => {
@@ -24,12 +24,16 @@ describe("pricingFor", () => {
       );
     }
   });
-  test("each plan opens WhatsApp naming the plan", () => {
+  test("each plan card starts the signup with that plan", () => {
     const [virgula, , pontoFinal] = pricingFor(new Date("2026-11-12")).plans;
     expect(virgula!.ctaLabel).toBe("Quero o Vírgula");
-    expect(decodeURIComponent(pontoFinal!.ctaHref)).toBe(
-      "https://wa.me/5547991037244?text=Oi! Quero o plano Ponto Final da Zemana.",
-    );
+    expect(pontoFinal!.ctaHref).toBe("/comecar?plano=ponto-final");
+  });
+  test("planFromParam accepts only plan ids", () => {
+    expect(planFromParam("ponto")).toBe("ponto");
+    for (const v of ["x", "", undefined, ["ponto"]]) {
+      expect(planFromParam(v)).toBeUndefined();
+    }
   });
   test("WhatsApp messages included: 50, 150 and 300", () => {
     const plans = pricingFor(new Date("2026-11-12")).plans;

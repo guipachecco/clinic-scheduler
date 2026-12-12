@@ -1,5 +1,3 @@
-import { whatsappUrl } from "./quote-link";
-
 export type PlanId = "virgula" | "ponto" | "ponto-final";
 
 // The launch price window (billing rules) ends at 01/01/2027 00:00 in São Paulo (UTC-3).
@@ -29,6 +27,13 @@ const brl = new Intl.NumberFormat("pt-BR", {
 // Plain space instead of the no-break space Intl emits, so text compares simply.
 export function formatBRL(cents: number): string {
   return brl.format(cents / 100).replace(/ /g, " ");
+}
+
+// The ?plano= value of a link to /comecar, or undefined when it is not a plan.
+export function planFromParam(
+  value: string | string[] | undefined,
+): PlanId | undefined {
+  return PLANS.find((p) => p.id === value)?.id;
 }
 
 // Prices in cents.
@@ -139,7 +144,7 @@ export function pricingFor(now: Date): { launch: boolean; plans: ShownPlan[] } {
       price: formatBRL(p.regularCents),
       regularPrice: null,
       ctaLabel: `Quero o ${p.name}`,
-      ctaHref: whatsappUrl(`Oi! Quero o plano ${p.name} da Zemana.`),
+      ctaHref: `/comecar?plano=${p.id}`,
     })),
   };
 }

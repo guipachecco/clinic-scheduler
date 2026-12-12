@@ -2,7 +2,12 @@ import type { Metadata } from "next";
 
 import { QUOTE_URL } from "@/app/landing/quote-link";
 import { PageTitle } from "@/app/[slug]/ui";
-import { formatBRL, planCents, pricingFor } from "@/app/landing/pricing";
+import {
+  formatBRL,
+  planCents,
+  planFromParam,
+  pricingFor,
+} from "@/app/landing/pricing";
 import { zemanaAsaasConfigured } from "@/modules/billing/zemana-asaas";
 
 import { AuthShell, authLinkClass } from "../auth-shell";
@@ -11,7 +16,12 @@ import { SignupForm } from "./signup-form";
 
 export const metadata: Metadata = { title: "Começar" };
 
-export default function StartPage() {
+export default async function StartPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ plano?: string | string[] }>;
+}) {
+  const { plano } = await searchParams;
   if (!zemanaAsaasConfigured()) {
     return (
       <AuthShell>
@@ -36,7 +46,7 @@ export default function StartPage() {
       <PageTitle description="Preencha, pague R$ 5,00 no Pix e sua conta fica pronta na hora.">
         Comece seu primeiro mês por R$ 5,00
       </PageTitle>
-      <SignupForm plans={plans} />
+      <SignupForm plans={plans} defaultPlan={planFromParam(plano)} />
     </AuthShell>
   );
 }

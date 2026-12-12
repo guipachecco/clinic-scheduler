@@ -138,11 +138,8 @@ test("pricing shows the three plans with the new prices and plan WhatsApp", asyn
   await expect(section.getByText("R$ 149,90", { exact: true })).toBeVisible();
   await expect(section.getByText("R$ 69,90", { exact: true })).toBeVisible();
   const cta = section.getByRole("link", { name: "Quero o Ponto Final" });
-  await expect(cta).toHaveAttribute(
-    "href",
-    `https://wa.me/5547991037244?text=${encodeURIComponent("Oi! Quero o plano Ponto Final da Zemana.")}`,
-  );
-  await expect(cta).toHaveAttribute("target", "_blank");
+  await expect(cta).toHaveAttribute("href", "/comecar?plano=ponto-final");
+  await expect(cta).not.toHaveAttribute("target", "_blank");
 });
 
 test("inside tabs switch the screenshot", async ({ page }) => {

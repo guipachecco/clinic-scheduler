@@ -26,7 +26,13 @@ type ShownPlan = { id: PlanId; name: string; audience: string; price: string };
 
 // One long form in four short blocks. The server validates everything and
 // answers per field (including "that address is taken").
-export function SignupForm({ plans }: { plans: ShownPlan[] }) {
+export function SignupForm({
+  plans,
+  defaultPlan = "ponto",
+}: {
+  plans: ShownPlan[];
+  defaultPlan?: PlanId;
+}) {
   const router = useRouter();
   const [formError, setFormError] = useState<string | null>(null);
   const {
@@ -37,7 +43,7 @@ export function SignupForm({ plans }: { plans: ShownPlan[] }) {
     getFieldState,
     formState: { errors, isSubmitting },
   } = useForm<SignupInput>({
-    defaultValues: { businessType: "other", plan: "ponto" },
+    defaultValues: { businessType: "other", plan: defaultPlan },
   });
 
   const name = register("businessName", {
