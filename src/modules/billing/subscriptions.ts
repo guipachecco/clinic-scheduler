@@ -11,6 +11,7 @@ import {
   createSubscription,
   getPayment,
   listCustomerSubscriptions,
+  listSubscriptionPayments,
   type Fetch,
 } from "@/modules/asaas/api";
 
@@ -156,6 +157,28 @@ export async function handleZemanaPayment(
   if (clinicId === null) return "ignored";
   await ensureSubscription(clinicId, fetchImpl);
   return "updated";
+}
+
+// The webhook is the fast path, not the only one: Asaas may pause its queue.
+// Applies the received payments that would still move paid_through, through
+// the same idempotent handler. Answers how many changed the row.
+export async function catchUpZemanaPayments(
+  row: { asaasSubscriptionId: string; paidThrough: string | null },
+  fetchImpl: Fetch = fetch,
+): Promise<number> {
+  const payments = await listSubscriptionPayments(
+    zemanaApiKey(),
+    row.asaasSubscriptionId,
+    fetchImpl,
+  );
+  let updated = 0;
+  for (const p of payments) {
+    if (p.deleted || !PAID.has(p.status) || !p.dueDate) continue;
+    if (row.paidThrough !== null && addOneMonth(p.dueDate) <= row.paidThrough)
+      continue;
+    if ((await handleZemanaPayment(p.id, fetchImpl)) === "updated") updated++;
+  }
+  return updated;
 }
 
 export async function handleZemanaSubscriptionGone(

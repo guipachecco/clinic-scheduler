@@ -1,4 +1,5 @@
 import { eq, like, sql } from "drizzle-orm";
+import { DateTime } from "luxon";
 import {
   afterAll,
   afterEach,
@@ -15,6 +16,7 @@ import { db, endPools } from "@/db/owner";
 import { signupDrafts, users, zemanaSubscriptions } from "@/db/schema";
 import { env } from "@/lib/env";
 import type { SignupInput } from "@/modules/billing/fields";
+import { addOneMonth, billingStage } from "@/modules/billing/rules";
 import { startSignup } from "@/modules/billing/signup";
 
 import { otherClinic } from "../helpers/clinic";
@@ -71,6 +73,14 @@ function fakeAsaas() {
         return json({ errors: [{ code: "falha" }] }, 400);
       }
       return json({ id: `sub_${++n}` });
+    }
+    const ofSub = /^\/subscriptions\/([^/]+)\/payments$/.exec(path);
+    if (ofSub && method === "GET") {
+      return json({
+        data: [...payments]
+          .filter(([, p]) => p.subscription === ofSub[1])
+          .map(([id, p]) => ({ id, ...p })),
+      });
     }
     const one = /^\/payments\/([^/]+)$/.exec(path);
     if (one && method === "GET") {
@@ -159,6 +169,8 @@ function subPayment(
     subscription,
   });
 }
+
+const todaySp = () => DateTime.now().setZone("America/Sao_Paulo").toISODate()!;
 
 const RUN = Date.now().toString(36);
 let seq = 0;
@@ -521,8 +533,48 @@ describe("rotina diária", () => {
     expect((await subscription()).asaasSubscriptionId).toMatch(/^sub_/);
   });
 
+  it("pagamento sem webhook: a rotina lê a Asaas e volta a liberar o painel", async () => {
+    const late = DateTime.now()
+      .setZone("America/Sao_Paulo")
+      .minus({ days: 8 })
+      .toISODate()!;
+    await seedSubscription({
+      status: "overdue",
+      nextDueDate: late,
+      paidThrough: late,
+      overdueSince: late,
+    });
+    // Paid at Asaas, but the notice never arrived.
+    subPayment("pay_1", "RECEIVED", late);
+    subPayment("pay_apagado", "RECEIVED", late);
+    asaas.payments.get("pay_apagado")!.deleted = true;
+    const saved = env.CRON_SECRET;
+    (env as { CRON_SECRET?: string }).CRON_SECRET = CRON_SECRET;
+    try {
+      const response = await cron(cronRequest());
+      expect(await response.json()).toMatchObject({
+        reconciled: 1,
+        failed: 0,
+      });
+    } finally {
+      (env as { CRON_SECRET?: string }).CRON_SECRET = saved;
+    }
+    const row = await subscription();
+    expect(row).toMatchObject({
+      status: "active",
+      overdueSince: null,
+      paidThrough: addOneMonth(late),
+      nextDueDate: addOneMonth(late),
+    });
+    expect(billingStage(row, todaySp())).toBe("ok");
+  });
+
   it("rascunho velho cujo Pix já foi apagado na Asaas: expira sem travar", async () => {
-    const old = await startSignup(signupInput(), "198.51.100.6", asaas.fetchImpl);
+    const old = await startSignup(
+      signupInput(),
+      "198.51.100.6",
+      asaas.fetchImpl,
+    );
     if (!old.ok) throw new Error("signup");
     const [draft] = await db.select().from(signupDrafts);
     asaas.payments.delete(draft!.asaasPaymentId);
@@ -537,9 +589,7 @@ describe("rotina diária", () => {
     } finally {
       (env as { CRON_SECRET?: string }).CRON_SECRET = saved;
     }
-    expect(
-      (await db.select().from(signupDrafts))[0]!.status,
-    ).toBe("expired");
+    expect((await db.select().from(signupDrafts))[0]!.status).toBe("expired");
     expect(asaas.count("DELETE", /^\/payments\//)).toBe(0);
   });
 });
