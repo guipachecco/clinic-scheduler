@@ -35,7 +35,10 @@ export default async function AdminNewPasswordPage({
       </CardHeader>
       <CardContent>
         {valid ? (
-          <NewPasswordForm signInHref="/admin/entrar?senha=nova" token={token} />
+          <NewPasswordForm
+            signInHref="/admin/entrar?senha=nova"
+            token={token}
+          />
         ) : (
           <Link
             href="/admin/esqueci-senha"

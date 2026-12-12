@@ -38,10 +38,12 @@
 ### Task 1: Billing rules (pure)
 
 **Files:**
+
 - Create: `src/modules/billing/rules.ts`, `src/modules/billing/rules.test.ts`
 - Modify: `src/app/landing/pricing.ts` (export a `planCents(plan)` returning `{ launchCents, regularCents }`; no duplicated numbers)
 
 **Interfaces:**
+
 - Produces:
   - `FIRST_MONTH_CENTS = 500`, `DRAFT_TTL_HOURS = 24`, `LATE_BANNER_DAYS = 3`, `READ_ONLY_DAYS = 7`
   - `planPriceCents(plan: PlanId, dueDate: string /* yyyy-mm-dd */): number` — launch price if `dueDate` is before `LAUNCH_ENDS_AT` in São Paulo, else regular.
@@ -68,10 +70,12 @@
 ### Task 2: Schema, migration 0054, env, reserved slug
 
 **Files:**
+
 - Create: `src/db/schema/billing.ts`; generated `drizzle/0054_*.sql` + meta; `tests/integration/billing-db.test.ts`
 - Modify: `src/db/schema/index.ts`, `src/lib/env.ts` (+ `src/lib/env.test.ts`), `src/modules/clinics/fields.ts` (`"comecar"` in `RESERVED_SLUGS`)
 
 **Interfaces:**
+
 - Produces tables:
   - `signup_drafts`: `id uuid pk`, `business_name`, `business_type` (existing `businessType` enum), `whatsapp_phone`, `slug`, `owner_name`, `email`, `password_hash`, `plan text check in ('virgula','ponto','ponto-final')`, `cpf_cnpj_hash`, `cpf_cnpj_last4`, `asaas_customer_id`, `asaas_payment_id unique`, `status` enum `signup_draft_status ('pending','paid','done','refunded','expired')`, `clinic_id uuid null fk clinics`, `expires_at`, `created_at`, `updated_at`.
   - `zemana_subscriptions`: `clinic_id uuid pk fk clinics restrict`, `plan`, `billing_type text check in ('PIX','CREDIT_CARD') default 'PIX'`, `asaas_customer_id not null`, `asaas_subscription_id unique null`, `status` enum `zemana_subscription_status ('active','overdue','cancelled')`, `next_due_date date`, `paid_through date`, `overdue_since date`, `cpf_cnpj_hash not null unique`, timestamps.
@@ -88,9 +92,11 @@
 ### Task 3: Asaas subscription calls
 
 **Files:**
+
 - Modify: `src/modules/asaas/api.ts`, `src/modules/asaas/api.test.ts`
 
 **Interfaces:**
+
 - Produces (same style as `createPixPayment`: `apiKey` first, `fetchImpl` last):
   - `createSubscription(apiKey, { customer: string; billingType: "PIX" | "CREDIT_CARD"; valueCents: number; nextDueDate: string; externalReference: string /* clinicId */; description: string }, fetchImpl?): Promise<{ id: string }>` — POST `/subscriptions`, `cycle: "MONTHLY"`.
   - `updateSubscription(apiKey, id, { billingType?: "PIX" | "CREDIT_CARD"; valueCents?: number }, fetchImpl?): Promise<void>` — PUT, `updatePendingPayments: true`.
@@ -106,9 +112,11 @@
 ### Task 4: Clinic and owner creation inside a caller's transaction
 
 **Files:**
+
 - Modify: `src/modules/clinics/clinics.ts`, `src/modules/auth/admin-accounts.ts`, `tests/integration/admin-accounts.test.ts`
 
 **Interfaces:**
+
 - Produces:
   - `insertClinicTx(tx, values: ClinicFormInput, actor: { type: "admin"; userId: string } | { type: "system" }): Promise<ClinicResult>` — today's `createClinic` body; `createClinic` keeps its signature and wraps it in `platformDb.transaction`.
   - `insertAdminTx(tx, { clinicId: string; email: string; name: string; passwordHash: string }): Promise<{ id: string }>` — throws `AdminAccountError("Já existe uma conta com esse e-mail.")` if taken; audit `admin.created`, actor `system`. `createAdmin` keeps its signature and calls it.
@@ -122,9 +130,11 @@
 ### Task 5: Signup module
 
 **Files:**
+
 - Create: `src/modules/billing/zemana-asaas.ts` (`zemanaAsaasConfigured(): boolean`, `zemanaApiKey(): string`), `src/modules/billing/cpf-hash.ts` (`hashCpfCnpj(digits: string): string`), `src/modules/billing/fields.ts` (zod `signupSchema`), `src/modules/billing/signup.ts`, `src/modules/billing/subscriptions.ts`, `tests/integration/signup.test.ts`
 
 **Interfaces:**
+
 - Consumes: Task 1 rules, Task 2 tables, Task 3 calls, Task 4 `insertClinicTx`/`insertAdminTx`, `isValidCpfCnpj` (`src/modules/asaas/rules.ts`), `hashPassword` (`admin-accounts.ts`), `consumeRateLimit` (`src/modules/platform/rate-limit.ts`), `createCustomer`, `createPixPayment`, `getPayment`, `getPixQrCode`, `refundPayment`.
 - Produces:
   - `SIGNUP_START_LIMIT: RateLimit = { window: 600, max: 5 }` (per IP).
@@ -141,10 +151,12 @@
 ### Task 6: Webhook and daily cron
 
 **Files:**
+
 - Create: `src/app/api/webhooks/zemana-assinatura/route.ts`, `src/app/api/cron/assinaturas/route.ts`, `tests/integration/zemana-webhook.test.ts`
 - Modify: `src/modules/billing/subscriptions.ts`, `vercel.json` (add `{ "path": "/api/cron/assinaturas", "schedule": "0 9 * * *" }`)
 
 **Interfaces:**
+
 - Produces:
   - `handleZemanaPayment(paymentId: string, fetchImpl?): Promise<"ignored" | "signup" | "updated">` — `getPayment` is the truth. `externalReference` `signup:<id>` → `confirmSignup`. Subscription payment (match `zemana_subscriptions` by `asaas_subscription_id`): RECEIVED/CONFIRMED → `active`, `overdue_since null`, `paid_through = max(paid_through, addOneMonth(dueDate))`, `next_due_date = addOneMonth(dueDate)`; OVERDUE (payment not paid) → `overdue`, `overdue_since = coalesce(overdue_since, dueDate)`. Then `ensureSubscription`.
   - `handleZemanaSubscriptionGone(subscriptionId: string): Promise<void>` → `cancelled`.
@@ -159,9 +171,11 @@
 ### Task 7: `/comecar` pages
 
 **Files:**
+
 - Create: `src/app/(zemana)/comecar/page.tsx`, `actions.ts`, `signup-form.tsx`, `src/app/(zemana)/comecar/pix/[id]/page.tsx` (+ small client poller), `e2e/signup.spec.ts`
 
 **Interfaces:**
+
 - Consumes: `startSignup`, `getSignupPix`, `confirmSignup`, `zemanaAsaasConfigured`, plans and `formatBRL` from `pricing.ts`, `BUSINESS_TYPE_LABELS`, the project's password policy.
 - Behavior: form steps from the spec (business + slug with "já existe" feedback; owner + CPF/CNPJ; e-mail + password; plan cards with `regularCents`). Pix screen: QR + copia-e-cola + "vamos usar <e-mail>". Poller calls a Server Action every 5 s that runs `confirmSignup`. On `done`: "Conta criada!" + button to `/admin/entrar` — she types the password again (the draft only has the hash; deviation from the spec's "sessão aberta", recorded as a ruling). On `refunded`: refund message + "Falar com a gente". Without env: "cadastro indisponível".
 - [ ] **Step 1: Write the failing e2e** (`e2e/signup.spec.ts`): first check `e2e/global-setup` for how external APIs are faked; if nothing exists, add a tiny local Asaas stub served by the e2e setup and point `ASAAS_BASE_URL` at it. Fill form → Pix screen shows "vamos usar"; mark payment paid in the stub → "Conta criada!"; sign in → panel.
@@ -173,10 +187,12 @@
 ### Task 8: Panel — read-only guard, banner, Assinatura tab
 
 **Files:**
+
 - Modify: `src/modules/auth/session.ts`, every panel `actions.ts` that writes, `src/app/admin/(painel)/layout.tsx`, `src/app/admin/(painel)/panel-nav.tsx`
 - Create: `src/modules/billing/panel.ts`, `src/app/admin/(painel)/assinatura/page.tsx` + `actions.ts`, `src/modules/billing/panel-actions-guard.test.ts`, `tests/integration/read-only.test.ts`
 
 **Interfaces:**
+
 - Produces:
   - `getBillingStage(ctx: PanelContext): Promise<BillingStage>` — `"ok"` for root or no row; reads through `inClinic`; when the subscription id is null, triggers `ensureSubscription` (errors logged, never thrown).
   - `requireWritable(): Promise<PanelContext>` and `isWritable(ctx: PanelContext): Promise<boolean>` (for actions entering via `getPanelContext()` or `requireModule()`).
@@ -193,6 +209,7 @@
 ### Task 9: Owner "esqueci a senha"
 
 **Files:**
+
 - Create: `src/app/admin/(acesso)/esqueci-senha/page.tsx`, `src/app/admin/(acesso)/nova-senha/page.tsx`
 - Modify: `src/modules/clients/auth-emails.ts` (`deliverResetPasswordEmail` handles `role === "admin"` with callback `/admin/nova-senha`; still returns for `root`; update the comment saying panel accounts never reset by e-mail), `src/lib/auth.ts` comment, `src/app/admin/(acesso)/entrar/*` (link "Esqueci a senha"); tests next to the existing auth-email tests.
 - [ ] **Step 1: Write the failing tests:** admin reset request sends one e-mail with `/admin/nova-senha?token=`; root request sends none; unknown e-mail gets the same answer as a known one.
@@ -204,6 +221,7 @@
 ### Task 10: Landing and root list
 
 **Files:**
+
 - Modify: `src/app/landing/pricing.ts` (+ `pricing.test.ts`), `ui.tsx` (`QuoteButton` → link to `/comecar` "Começar por R$ 5"; WhatsApp button "Falar com a gente"), `hero.tsx`, `pricing-section.tsx`, `faq.tsx`, `src/modules/clinics/clinics.ts` (`listClinics` + plan/status), `src/app/admin/(root)/clinicas/page.tsx`
 - [ ] **Step 1: Write the failing tests:** `pricing.test.ts` — shown price is `regularCents` (`"R$ 44,90"`) and `regularPrice` is null; no file in `src/app/landing` contains "grátis".
 - [ ] **Step 2: Run** `npx pnpm@10.28.0 vitest run src/app/landing` — Expected: FAIL.

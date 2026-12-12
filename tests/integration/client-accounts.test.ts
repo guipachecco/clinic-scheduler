@@ -255,7 +255,10 @@ describe("sessions and e-mails", () => {
     // A client cannot use the owner page either.
     expect((await signup("cliente-admin")).ok).toBe(true);
     await auth.api.requestPasswordReset({
-      body: { email: `cliente-admin${DOMAIN}`, redirectTo: "/admin/nova-senha" },
+      body: {
+        email: `cliente-admin${DOMAIN}`,
+        redirectTo: "/admin/nova-senha",
+      },
     });
     expect(await readOutbox()).toEqual([]);
   });
