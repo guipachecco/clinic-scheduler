@@ -19,6 +19,7 @@ describe("parseServerEnv", () => {
     expect(parseServerEnv(valid)).toEqual({
       ...valid,
       LOG_LEVEL: "info",
+      GEOCODING: "on",
       EMAIL_OUTBOX_DIR: ".emails",
       ASAAS_BASE_URL: "https://api-sandbox.asaas.com/v3",
       WHATSAPP_TEMPLATE: "lembrete_horario_v2",

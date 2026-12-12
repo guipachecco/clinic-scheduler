@@ -122,13 +122,23 @@ export async function listMyClinics(userId: string): Promise<MyClinic[]> {
 }
 
 // The clinics a visitor can sign up at (active, online booking on).
-export async function listPublicClinics(): Promise<PublicClinicCard[]> {
+// A clinic of the public list (/clinicas): the card, plus the address for the
+// search and the location for "perto de mim" (null when not found).
+export type PublicClinicListing = PublicClinicCard & {
+  address: string | null;
+  location: { latitude: number; longitude: number } | null;
+};
+
+export async function listPublicClinics(): Promise<PublicClinicListing[]> {
   const result = await clientDb.execute<{
     slug: string;
     name: string;
     area_label: string | null;
     has_photo: boolean;
     cover_photo_id: string | null;
+    address: string | null;
+    latitude: number | null;
+    longitude: number | null;
   }>(sql`select * from client_public_clinics()`);
   return result.rows.map((row) => ({
     slug: row.slug,
@@ -136,5 +146,10 @@ export async function listPublicClinics(): Promise<PublicClinicCard[]> {
     areaLabel: row.area_label,
     hasPhoto: row.has_photo,
     coverPhotoId: row.cover_photo_id,
+    address: row.address?.trim() || null,
+    location:
+      row.latitude === null || row.longitude === null
+        ? null
+        : { latitude: row.latitude, longitude: row.longitude },
   }));
 }

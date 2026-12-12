@@ -365,6 +365,13 @@
       "when": 1796591805718,
       "tag": "0051_clinical_notes",
       "breakpoints": true
+    },
+    {
+      "idx": 52,
+      "version": "7",
+      "when": 1797004627073,
+      "tag": "0052_clinic_location",
+      "breakpoints": true
     }
   ]
 }
