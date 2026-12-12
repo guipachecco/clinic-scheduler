@@ -168,7 +168,8 @@ describe("parseServerEnv Asaas", () => {
     });
 
     it("requires ASAAS_BASE_URL in production when set", () => {
-      const { ASAAS_BASE_URL: _omit, ...noUrl } = billing;
+      const noUrl: Partial<typeof billing> = { ...billing };
+      delete noUrl.ASAAS_BASE_URL;
       expect(() => parseServerEnv({ ...valid, ...noUrl })).toThrowError(
         /ASAAS_BASE_URL/,
       );
