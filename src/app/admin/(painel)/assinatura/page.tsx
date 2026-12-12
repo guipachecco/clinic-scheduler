@@ -72,7 +72,11 @@ export default async function SubscriptionPage() {
           id="reativar"
           title="Voltar a usar"
           icon="calendar"
-          description="Reativar cria uma assinatura nova, com a primeira mensalidade vencendo hoje."
+          description={
+            row.paidThrough && row.paidThrough > todaySaoPaulo()
+              ? `Reativar cria uma assinatura nova, com a primeira mensalidade vencendo em ${dayLabel(row.paidThrough)}, quando acabam os dias já pagos.`
+              : "Reativar cria uma assinatura nova, com a primeira mensalidade vencendo hoje."
+          }
         >
           <ReactivateButton />
         </SectionCard>

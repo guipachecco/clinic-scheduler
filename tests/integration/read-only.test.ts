@@ -22,9 +22,11 @@ import {
 } from "@/db/schema";
 import {
   cancelZemanaSubscription,
+  getBilling,
   reactivateZemanaSubscription,
 } from "@/modules/billing/panel";
 import { ensureSubscription } from "@/modules/billing/subscriptions";
+import type { PanelContext } from "@/modules/auth/session";
 import { READ_ONLY_ERROR } from "@/modules/billing/rules";
 
 import { otherClinic } from "../helpers/clinic";
@@ -318,6 +320,21 @@ describe("cancel and reactivate", () => {
     });
   });
 
+  it("reactivates without charging days already paid", async () => {
+    const paidThrough = today().plus({ days: 10 }).toISODate()!;
+    await db
+      .update(zemanaSubscriptions)
+      .set({ status: "cancelled", paidThrough })
+      .where(eq(zemanaSubscriptions.cpfCnpjHash, HASH));
+    expect(await reactivateZemanaSubscription(panel.clinicId, fakeAsaas)).toBe(
+      true,
+    );
+    expect(await row()).toMatchObject({
+      status: "active",
+      nextDueDate: paidThrough,
+    });
+  });
+
   it("cancels when Asaas says the subscription is already gone (404)", async () => {
     delete404 = true;
     expect(await cancelZemanaSubscription(panel.clinicId, fakeAsaas)).toBe(
@@ -345,5 +362,56 @@ describe("cancel and reactivate", () => {
       status: "cancelled",
       asaasSubscriptionId: null,
     });
+  });
+});
+
+// The panel never waits for Asaas: a missing subscription is created after
+// the response, and the stage comes from the row as it is.
+describe("billing stage while the Asaas subscription is missing", () => {
+  it("answers without waiting for Asaas, which runs after", async () => {
+    const since = today().minus({ days: 8 }).toISODate()!;
+    await db
+      .update(zemanaSubscriptions)
+      .set({
+        status: "overdue",
+        asaasSubscriptionId: null,
+        nextDueDate: since,
+        overdueSince: since,
+        paidThrough: null,
+      })
+      .where(eq(zemanaSubscriptions.cpfCnpjHash, HASH));
+    let release = () => {};
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    vi.stubGlobal("fetch", (async (
+      _: RequestInfo | URL,
+      init?: RequestInit,
+    ) => {
+      await gate;
+      const body =
+        (init?.method ?? "GET") === "GET" ? { data: [] } : { id: "sub_depois" };
+      return new Response(JSON.stringify(body), {
+        headers: { "content-type": "application/json" },
+      });
+    }) as typeof fetch);
+    try {
+      const result = await Promise.race([
+        getBilling({ clinicId: panel.clinicId, isRoot: false } as PanelContext),
+        new Promise((resolve) => setTimeout(() => resolve("esperou"), 2000)),
+      ]);
+      expect(result).toMatchObject({ stage: "read_only" });
+    } finally {
+      release();
+    }
+    await vi.waitFor(
+      async () => {
+        const [row] = await db
+          .select()
+          .from(zemanaSubscriptions)
+          .where(eq(zemanaSubscriptions.cpfCnpjHash, HASH));
+        expect(row!.asaasSubscriptionId).toBe("sub_depois");
+      },
+      { timeout: 5000 },
+    );
+    vi.unstubAllGlobals();
   });
 });

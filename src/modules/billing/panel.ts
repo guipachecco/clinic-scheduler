@@ -1,7 +1,9 @@
 import "server-only";
 
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { DateTime } from "luxon";
+import { after } from "next/server";
+import { cache } from "react";
 
 import { inClinic, platformDb } from "@/db/client";
 import { zemanaSubscriptions } from "@/db/schema";
@@ -25,29 +27,48 @@ export const todaySaoPaulo = () =>
 
 // The clinic's Zemana subscription (null: none, never blocks) and its stage.
 // Root always gets "ok". Never throws: a billing failure must not take the
-// panel down, so errors are logged (ids only) and count as "ok".
-export async function getBilling(
-  ctx: PanelContext,
-): Promise<{ stage: BillingStage; row: PanelSubscription | null }> {
-  try {
-    let row = await readRow(ctx.clinicId);
-    if (
-      row &&
-      row.asaasSubscriptionId === null &&
-      row.status !== "cancelled" &&
-      zemanaAsaasConfigured()
-    ) {
-      await ensureSubscription(ctx.clinicId);
-      row = await readRow(ctx.clinicId);
+// panel down, so errors are logged (ids only) and count as "ok". A missing
+// Asaas subscription is created after the response, never awaited here.
+// Once per request (React cache: layout and page share it).
+export const getBilling = cache(
+  async (
+    ctx: PanelContext,
+  ): Promise<{ stage: BillingStage; row: PanelSubscription | null }> => {
+    try {
+      const row = await readRow(ctx.clinicId);
+      if (
+        row &&
+        row.asaasSubscriptionId === null &&
+        row.status !== "cancelled" &&
+        zemanaAsaasConfigured()
+      ) {
+        ensureLater(ctx.clinicId);
+      }
+      const stage = ctx.isRoot ? "ok" : billingStage(row, todaySaoPaulo());
+      return { stage, row };
+    } catch (error) {
+      logger.warn("cobranca: estágio da assinatura não lido", {
+        clinicId: ctx.clinicId,
+        error: error instanceof Error ? error.name : "unknown",
+      });
+      return { stage: "ok", row: null };
     }
-    const stage = ctx.isRoot ? "ok" : billingStage(row, todaySaoPaulo());
-    return { stage, row };
-  } catch (error) {
-    logger.warn("cobranca: estágio da assinatura não lido", {
-      clinicId: ctx.clinicId,
-      error: error instanceof Error ? error.name : "unknown",
+  },
+);
+
+function ensureLater(clinicId: string) {
+  const job = () =>
+    ensureSubscription(clinicId).catch((error: unknown) => {
+      logger.warn("cobranca: assinatura não garantida pelo painel", {
+        clinicId,
+        error: error instanceof Error ? error.name : "unknown",
+      });
     });
-    return { stage: "ok", row: null };
+  try {
+    after(job);
+  } catch {
+    // Outside a request (tests, scripts): run it without waiting.
+    void job();
   }
 }
 
@@ -121,7 +142,8 @@ export async function cancelZemanaSubscription(
   });
 }
 
-// Only a cancelled subscription: a new one at Asaas, charged from today. If
+// Only a cancelled subscription: a new one at Asaas, charged from today or,
+// if the old one is still paid, from paid_through. If
 // Asaas does not create it, the row goes back to cancelled and this answers
 // false.
 export async function reactivateZemanaSubscription(
@@ -133,7 +155,8 @@ export async function reactivateZemanaSubscription(
     .set({
       status: "active",
       asaasSubscriptionId: null,
-      nextDueDate: todaySaoPaulo(),
+      // Days already paid are not charged again.
+      nextDueDate: sql`greatest(${zemanaSubscriptions.paidThrough}, ${todaySaoPaulo()}::date)`,
       overdueSince: null,
     })
     .where(
