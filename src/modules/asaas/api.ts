@@ -403,6 +403,28 @@ export async function deleteSubscription(
   }
 }
 
+// The customer's subscriptions: lets a retry adopt one whose creation
+// succeeded at Asaas but was never recorded.
+export async function listCustomerSubscriptions(
+  apiKey: string,
+  customerId: string,
+  fetchImpl: Fetch = fetch,
+): Promise<{ id: string; status: string; deleted: boolean }[]> {
+  const raw = await call<{
+    data?: { id: string; status: string; deleted?: boolean }[];
+  }>(
+    fetchImpl,
+    apiKey,
+    `/subscriptions?customer=${encodeURIComponent(customerId)}&limit=100`,
+    { method: "GET" },
+  );
+  return (raw.data ?? []).map((sub) => ({
+    id: sub.id,
+    status: sub.status,
+    deleted: sub.deleted ?? false,
+  }));
+}
+
 export async function listSubscriptionPayments(
   apiKey: string,
   id: string,

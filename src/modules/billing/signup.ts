@@ -306,14 +306,31 @@ async function createAccount(tx: Tx, draft: Draft): Promise<string | null> {
 }
 
 // Idempotent: the polling screen, the webhook and the cron may all call it.
-// Asaas errors (reading the payment, refunding) are thrown: the draft stays
-// as it was and the next call tries again.
+// Asaas errors reading the payment or refunding are thrown: the draft stays
+// as it was and the next call tries again. Once the account exists, "done".
 export async function confirmSignup(
   draftId: string,
   fetchImpl: Fetch = fetch,
 ): Promise<"pending" | "done" | "refunded" | "not_found"> {
   if (!UUID_PATTERN.test(draftId)) return "not_found";
   const apiKey = zemanaApiKey();
+  // Read without a lock first, so polling an unpaid Pix never holds a lock
+  // or a pooled connection while Asaas answers.
+  const [seen] = await platformDb
+    .select({
+      status: signupDrafts.status,
+      asaasPaymentId: signupDrafts.asaasPaymentId,
+    })
+    .from(signupDrafts)
+    .where(eq(signupDrafts.id, draftId));
+  if (!seen) return "not_found";
+  if (seen.status === "done" || seen.status === "refunded") return seen.status;
+  const payment = await getPayment(apiKey, seen.asaasPaymentId, fetchImpl);
+  // REFUNDED: a refund that went through before the draft was marked.
+  const refunded = REFUNDED.has(payment.status);
+  // Expired drafts still count: the money was taken.
+  if (!refunded && !PAID.has(payment.status)) return "pending";
+
   const result = await platformDb.transaction(async (tx) => {
     const [draft] = await tx
       .select()
@@ -321,6 +338,7 @@ export async function confirmSignup(
       .where(eq(signupDrafts.id, draftId))
       .for("update");
     if (!draft) return { outcome: "not_found" as const };
+    // Another confirm may have finished while we read Asaas.
     if (draft.status === "done" || draft.status === "refunded") {
       return { outcome: draft.status };
     }
@@ -330,18 +348,22 @@ export async function confirmSignup(
         .set({ status: "refunded" })
         .where(eq(signupDrafts.id, draftId));
 
-    const payment = await getPayment(apiKey, draft.asaasPaymentId, fetchImpl);
-    // A refund that went through before the draft was marked.
-    if (REFUNDED.has(payment.status)) {
+    if (refunded) {
       await markRefunded();
       return { outcome: "refunded" as const };
     }
-    // Expired drafts still count: the money was taken.
-    if (!PAID.has(payment.status)) return { outcome: "pending" as const };
 
     const clinicId = await createAccount(tx, draft);
     if (clinicId === null) {
-      await refundPayment(apiKey, draft.asaasPaymentId, fetchImpl);
+      try {
+        await refundPayment(apiKey, draft.asaasPaymentId, fetchImpl);
+      } catch (error) {
+        logger.error("cobranca: estorno do cadastro falhou", {
+          draftId,
+          codes: error instanceof AsaasError ? error.codes : [],
+        });
+        throw error;
+      }
       await markRefunded();
       logger.warn("cobranca: cadastro estornado (e-mail ou CPF já com conta)", {
         draftId,
@@ -351,7 +373,17 @@ export async function confirmSignup(
     return { outcome: "done" as const, clinicId };
   });
   if (result.outcome === "done" && result.clinicId) {
-    await ensureSubscription(result.clinicId, fetchImpl);
+    // The account is committed: a failure here is retried later (panel,
+    // webhook, daily cron), never reported as a failed signup.
+    try {
+      await ensureSubscription(result.clinicId, fetchImpl);
+    } catch (error) {
+      logger.error("cobranca: assinatura não garantida após o cadastro", {
+        draftId,
+        clinicId: result.clinicId,
+        error: error instanceof Error ? error.name : "unknown",
+      });
+    }
   }
   return result.outcome;
 }

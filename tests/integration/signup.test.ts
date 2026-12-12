@@ -32,7 +32,12 @@ type FakePayment = {
 function fakeAsaas() {
   const payments = new Map<string, FakePayment>();
   const calls: { method: string; path: string; body: unknown }[] = [];
-  const state = { subscriptionError: null as null | number };
+  const subscriptions: { id: string; customer: string }[] = [];
+  const state = {
+    subscriptionError: null as null | number,
+    // Asaas creates it, but the answer never arrives (timeout).
+    subscriptionLost: false,
+  };
   let n = 0;
   const json = (body: unknown, status = 200) =>
     new Response(JSON.stringify(body), {
@@ -62,7 +67,20 @@ function fakeAsaas() {
       if (state.subscriptionError) {
         return json({ errors: [{ code: "falha" }] }, state.subscriptionError);
       }
-      return json({ id: `sub_${++n}` });
+      const id = `sub_${++n}`;
+      subscriptions.push({ id, customer: body.customer });
+      if (state.subscriptionLost) {
+        throw new DOMException("timeout fictício", "TimeoutError");
+      }
+      return json({ id });
+    }
+    if (method === "GET" && path === "/subscriptions") {
+      const customer = url.searchParams.get("customer");
+      return json({
+        data: subscriptions
+          .filter((s) => s.customer === customer)
+          .map((s) => ({ id: s.id, status: "ACTIVE", deleted: false })),
+      });
     }
     const qr = /^\/payments\/([^/]+)\/pixQrCode$/.exec(path);
     if (qr && method === "GET") {
@@ -320,7 +338,9 @@ describe("confirmSignup", () => {
       paidThrough: due,
     });
     expect(sub!.asaasSubscriptionId).toMatch(/^sub_/);
-    const created = asaas.calls.find((c) => c.path === "/subscriptions")!;
+    const created = asaas.calls.find(
+      (c) => c.method === "POST" && c.path === "/subscriptions",
+    )!;
     expect(created.body).toMatchObject({
       customer: draft.asaasCustomerId,
       billingType: "PIX",
@@ -458,5 +478,34 @@ describe("ensureSubscription", () => {
     expect((await read()).asaasSubscriptionId).toMatch(/^sub_/);
     // One failed try, then exactly one created.
     expect(asaas.count("POST", /^\/subscriptions$/)).toBe(2);
+  });
+
+  it("adopts a subscription created at Asaas whose answer was lost", async () => {
+    const asaas = fakeAsaas();
+    const { draftId } = await started(asaas);
+    asaas.pay((await draftOf(draftId)).asaasPaymentId);
+    asaas.state.subscriptionLost = true;
+
+    // The account was committed: a lost answer is not the owner's problem.
+    expect(await confirmSignup(draftId, asaas.fetchImpl)).toBe("done");
+    const { clinicId } = await draftOf(draftId);
+    const [before] = await db
+      .select()
+      .from(zemanaSubscriptions)
+      .where(eq(zemanaSubscriptions.clinicId, clinicId!));
+    expect(before!.asaasSubscriptionId).toBeNull();
+
+    asaas.state.subscriptionLost = false;
+    await ensureSubscription(clinicId!, asaas.fetchImpl);
+    const [after] = await db
+      .select()
+      .from(zemanaSubscriptions)
+      .where(eq(zemanaSubscriptions.clinicId, clinicId!));
+    const created = asaas.calls.filter(
+      (c) => c.method === "POST" && c.path === "/subscriptions",
+    );
+    expect(created).toHaveLength(1);
+    expect(after!.asaasSubscriptionId).toMatch(/^sub_/);
+    expect(asaas.count("GET", /^\/subscriptions$/)).toBeGreaterThan(0);
   });
 });

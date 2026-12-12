@@ -6,6 +6,7 @@ import {
   createSubscription,
   deletePayment,
   deleteSubscription,
+  listCustomerSubscriptions,
   getCommercialInfo,
   getPayment,
   getWalletId,
@@ -232,6 +233,21 @@ describe("asaas api", () => {
     await expect(
       deleteSubscription("k", "sub_1", failing.impl),
     ).rejects.toThrow(AsaasError);
+  });
+
+  it("listCustomerSubscriptions reads the customer's subscriptions", async () => {
+    const { calls, impl } = fakeFetch(200, {
+      data: [
+        { id: "sub_old", status: "INACTIVE" },
+        { id: "sub_1", status: "ACTIVE", deleted: true },
+      ],
+    });
+    expect(await listCustomerSubscriptions("k", "cus_1", impl)).toEqual([
+      { id: "sub_old", status: "INACTIVE", deleted: false },
+      { id: "sub_1", status: "ACTIVE", deleted: true },
+    ]);
+    expect(calls[0].method).toBe("GET");
+    expect(calls[0].url).toMatch(/\/subscriptions\?customer=cus_1&limit=100$/);
   });
 
   it("listSubscriptionPayments maps the new payment fields", async () => {
