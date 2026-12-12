@@ -87,12 +87,23 @@ export async function handleZemanaPayment(
   paymentId: string,
   fetchImpl: Fetch = fetch,
 ): Promise<"ignored" | "signup" | "updated"> {
-  const payment = await getPayment(zemanaApiKey(), paymentId, fetchImpl);
+  let payment;
+  try {
+    payment = await getPayment(zemanaApiKey(), paymentId, fetchImpl);
+  } catch (error) {
+    // PAYMENT_DELETED (the cron deletes unpaid sign-up Pix): gone is nothing
+    // to do, and answering 500 would make Asaas retry (and pause) forever.
+    if (error instanceof AsaasError && error.status === 404) return "ignored";
+    throw error;
+  }
+  if (payment.deleted) return "ignored";
   const draftId = /^signup:(.+)$/.exec(payment.externalReference ?? "")?.[1];
   if (draftId) {
     await confirmSignup(draftId, fetchImpl);
     return "signup";
   }
+  // REFUNDED (and any other status) is deliberately ignored: dates only move
+  // on a payment received or an overdue one.
   const paid = PAID.has(payment.status);
   if (!payment.subscription || !payment.dueDate) return "ignored";
   if (!paid && payment.status !== "OVERDUE") return "ignored";
@@ -122,7 +133,12 @@ export async function handleZemanaPayment(
               },
         )
         .where(eq(zemanaSubscriptions.clinicId, row.clinicId));
-    } else if (row.status !== "cancelled") {
+    } else if (
+      row.status !== "cancelled" &&
+      // The read above happened before the lock: a payment that landed since
+      // (a newer delivery) already covers this month, so never undo it.
+      !(row.paidThrough !== null && row.paidThrough >= through)
+    ) {
       await tx
         .update(zemanaSubscriptions)
         .set({ status: "overdue", overdueSince: row.overdueSince ?? dueDate })

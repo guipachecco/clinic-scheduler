@@ -229,6 +229,7 @@ export type AsaasPayment = {
   subscription: string | null;
   dueDate: string | null;
   invoiceUrl: string | null;
+  deleted: boolean;
 };
 
 type RawPayment = {
@@ -239,6 +240,7 @@ type RawPayment = {
   subscription?: string | null;
   dueDate?: string | null;
   invoiceUrl?: string | null;
+  deleted?: boolean;
 };
 
 function readPayment(raw: RawPayment): AsaasPayment {
@@ -250,6 +252,7 @@ function readPayment(raw: RawPayment): AsaasPayment {
     subscription: raw.subscription ?? null,
     dueDate: raw.dueDate ?? null,
     invoiceUrl: raw.invoiceUrl ?? null,
+    deleted: raw.deleted ?? false,
   };
 }
 

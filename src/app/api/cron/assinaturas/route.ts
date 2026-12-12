@@ -6,7 +6,7 @@ import { platformDb } from "@/db/client";
 import { signupDrafts, zemanaSubscriptions } from "@/db/schema";
 import { env } from "@/lib/env";
 import { logger } from "@/lib/logger";
-import { deletePayment } from "@/modules/asaas/api";
+import { AsaasError, deletePayment } from "@/modules/asaas/api";
 import { confirmSignup } from "@/modules/billing/signup";
 import { ensureSubscription } from "@/modules/billing/subscriptions";
 import { zemanaApiKey, zemanaAsaasConfigured } from "@/modules/billing/zemana-asaas";
@@ -73,13 +73,20 @@ export async function GET(request: Request) {
       );
     for (const draft of old) {
       try {
-        if ((await confirmSignup(draft.id)) !== "pending") {
-          run.confirmed += 1;
-          continue;
+        let gone = false;
+        try {
+          if ((await confirmSignup(draft.id)) !== "pending") {
+            run.confirmed += 1;
+            continue;
+          }
+        } catch (error) {
+          // Payment already deleted at Asaas: nothing to wait for or delete.
+          if (!(error instanceof AsaasError && error.status === 404)) throw error;
+          gone = true;
         }
         // Still unpaid: Asaas refuses to delete a paid one, so a payment that
         // lands now keeps the draft pending and tomorrow turns it into an account.
-        await deletePayment(zemanaApiKey(), draft.asaasPaymentId);
+        if (!gone) await deletePayment(zemanaApiKey(), draft.asaasPaymentId);
         await platformDb
           .update(signupDrafts)
           .set({ status: "expired" })

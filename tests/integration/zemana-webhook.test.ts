@@ -1,5 +1,13 @@
 import { eq, like, sql } from "drizzle-orm";
-import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterAll,
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 
 import { GET as cron } from "@/app/api/cron/assinaturas/route";
 import { POST } from "@/app/api/webhooks/zemana-assinatura/route";
@@ -24,6 +32,7 @@ type FakePayment = {
   externalReference: string;
   dueDate: string;
   subscription?: string;
+  deleted?: boolean;
 };
 
 function fakeAsaas() {
@@ -55,7 +64,8 @@ function fakeAsaas() {
       });
       return json({ id, ...payments.get(id) });
     }
-    if (method === "GET" && path === "/subscriptions") return json({ data: [] });
+    if (method === "GET" && path === "/subscriptions")
+      return json({ data: [] });
     if (method === "POST" && path === "/subscriptions") {
       if (state.subscriptionError) {
         return json({ errors: [{ code: "falha" }] }, 400);
@@ -64,7 +74,8 @@ function fakeAsaas() {
     }
     const one = /^\/payments\/([^/]+)$/.exec(path);
     if (one && method === "GET") {
-      if (state.readError) return json({ errors: [{ code: "x" }] }, state.readError);
+      if (state.readError)
+        return json({ errors: [{ code: "x" }] }, state.readError);
       const payment = payments.get(one[1]!);
       if (!payment) return json({ errors: [{ code: "not_found" }] }, 404);
       return json({ id: one[1], ...payment });
@@ -87,7 +98,9 @@ function webhook(
   body: unknown,
   token: string | null = env.ZEMANA_ASAAS_WEBHOOK_TOKEN!,
 ) {
-  const headers: Record<string, string> = { "content-type": "application/json" };
+  const headers: Record<string, string> = {
+    "content-type": "application/json",
+  };
   if (token !== null) headers["asaas-access-token"] = token;
   return new Request("http://localhost:3000/api/webhooks/zemana-assinatura", {
     method: "POST",
@@ -151,7 +164,10 @@ const RUN = Date.now().toString(36);
 let seq = 0;
 function signupInput(): SignupInput {
   seq += 1;
-  const base = String(300_000_000 + seq * 7919).slice(-9).split("").map(Number);
+  const base = String(300_000_000 + seq * 7919)
+    .slice(-9)
+    .split("")
+    .map(Number);
   const digit = (d: number[]) => {
     const sum = d.reduce((acc, v, i) => acc + v * (d.length + 1 - i), 0);
     const r = sum % 11;
@@ -200,8 +216,9 @@ describe("webhook da assinatura", () => {
     expect(asaas.calls).toEqual([]);
 
     const saved = env.ZEMANA_ASAAS_WEBHOOK_TOKEN;
-    (env as { ZEMANA_ASAAS_WEBHOOK_TOKEN?: string }).ZEMANA_ASAAS_WEBHOOK_TOKEN =
-      undefined;
+    (
+      env as { ZEMANA_ASAAS_WEBHOOK_TOKEN?: string }
+    ).ZEMANA_ASAAS_WEBHOOK_TOKEN = undefined;
     try {
       expect((await POST(webhook(body))).status).toBe(503);
     } finally {
@@ -212,12 +229,19 @@ describe("webhook da assinatura", () => {
   });
 
   it("corpo estranho: 200 sem fazer nada", async () => {
-    expect((await POST(webhook({ event: "PAYMENT_RECEIVED" }))).status).toBe(200);
+    expect((await POST(webhook({ event: "PAYMENT_RECEIVED" }))).status).toBe(
+      200,
+    );
     expect(
-      (await POST(webhook({ event: "PAYMENT_RECEIVED", payment: { id: "a b" } })))
-        .status,
+      (
+        await POST(
+          webhook({ event: "PAYMENT_RECEIVED", payment: { id: "a b" } }),
+        )
+      ).status,
     ).toBe(200);
-    expect((await POST(webhook({ event: "CUSTOMER_UPDATED" }))).status).toBe(200);
+    expect((await POST(webhook({ event: "CUSTOMER_UPDATED" }))).status).toBe(
+      200,
+    );
     expect(asaas.calls).toEqual([]);
   });
 
@@ -296,19 +320,95 @@ describe("webhook da assinatura", () => {
   });
 
   it("Pix do cadastro pago: cria a conta", async () => {
-    const started = await startSignup(signupInput(), "198.51.100.1", asaas.fetchImpl);
+    const started = await startSignup(
+      signupInput(),
+      "198.51.100.1",
+      asaas.fetchImpl,
+    );
     if (!started.ok) throw new Error(JSON.stringify(started));
     const [draft] = await db.select().from(signupDrafts);
     asaas.payments.get(draft!.asaasPaymentId)!.status = "RECEIVED";
     const body = paymentEvent("PAYMENT_RECEIVED", draft!.asaasPaymentId);
     expect((await POST(webhook(body))).status).toBe(200);
     expect(
-      (await db.select().from(signupDrafts).where(eq(signupDrafts.id, draft!.id)))[0],
+      (
+        await db
+          .select()
+          .from(signupDrafts)
+          .where(eq(signupDrafts.id, draft!.id))
+      )[0],
     ).toMatchObject({ status: "done" });
     expect(await db.select().from(zemanaSubscriptions)).toHaveLength(1);
     // Repeated: still one account.
     expect((await POST(webhook(body))).status).toBe(200);
     expect(await db.select().from(zemanaSubscriptions)).toHaveLength(1);
+  });
+
+  it("RECEIVED de um mês antigo depois de um novo: as datas não voltam", async () => {
+    await seedSubscription();
+    subPayment("pay_new", "RECEIVED", "2033-04-01");
+    subPayment("pay_old", "RECEIVED", "2033-03-01");
+    await POST(webhook(paymentEvent("PAYMENT_RECEIVED", "pay_new")));
+    await POST(webhook(paymentEvent("PAYMENT_RECEIVED", "pay_old")));
+    expect(await subscription()).toMatchObject({
+      status: "active",
+      paidThrough: "2033-05-01",
+      nextDueDate: "2033-05-01",
+    });
+  });
+
+  it("pagamento estornado é ignorado (decisão: só recebido ou vencido mexe nas datas)", async () => {
+    await seedSubscription();
+    subPayment("pay_1", "REFUNDED");
+    expect(
+      (await POST(webhook(paymentEvent("PAYMENT_REFUNDED", "pay_1")))).status,
+    ).toBe(200);
+    expect(await subscription()).toMatchObject({
+      status: "active",
+      paidThrough: "2033-03-01",
+      nextDueDate: "2033-03-01",
+    });
+  });
+
+  it("OVERDUE de um mês com mês seguinte já pago (leitura velha): continua ativa", async () => {
+    await seedSubscription();
+    subPayment("pay_new", "RECEIVED", "2033-04-01");
+    await POST(webhook(paymentEvent("PAYMENT_RECEIVED", "pay_new")));
+    // Same month already covered: an overdue read made before the payment
+    // landed must not undo it.
+    subPayment("pay_old", "OVERDUE", "2033-03-01");
+    await POST(webhook(paymentEvent("PAYMENT_OVERDUE", "pay_old")));
+    subPayment("pay_same", "OVERDUE", "2033-04-01");
+    await POST(webhook(paymentEvent("PAYMENT_OVERDUE", "pay_same")));
+    expect(await subscription()).toMatchObject({
+      status: "active",
+      overdueSince: null,
+      paidThrough: "2033-05-01",
+    });
+  });
+
+  it("cancelada que recebe pagamento: continua cancelada, paid_through avança", async () => {
+    await seedSubscription({ status: "cancelled" });
+    subPayment("pay_1", "RECEIVED");
+    await POST(webhook(paymentEvent("PAYMENT_RECEIVED", "pay_1")));
+    expect(await subscription()).toMatchObject({
+      status: "cancelled",
+      paidThrough: "2033-04-01",
+    });
+  });
+
+  it("PAYMENT_DELETED: pagamento sumido (404) ou marcado apagado dá 200", async () => {
+    await seedSubscription();
+    expect(
+      (await POST(webhook(paymentEvent("PAYMENT_DELETED", "pay_nenhum"))))
+        .status,
+    ).toBe(200);
+    subPayment("pay_1", "RECEIVED");
+    asaas.payments.get("pay_1")!.deleted = true;
+    expect(
+      (await POST(webhook(paymentEvent("PAYMENT_DELETED", "pay_1")))).status,
+    ).toBe(200);
+    expect(await subscription()).toMatchObject({ paidThrough: "2033-03-01" });
   });
 });
 
@@ -326,8 +426,16 @@ describe("rotina diária", () => {
   });
 
   it("expira o rascunho velho sem pagamento e apaga o Pix; mantém o recente", async () => {
-    const old = await startSignup(signupInput(), "198.51.100.2", asaas.fetchImpl);
-    const fresh = await startSignup(signupInput(), "198.51.100.3", asaas.fetchImpl);
+    const old = await startSignup(
+      signupInput(),
+      "198.51.100.2",
+      asaas.fetchImpl,
+    );
+    const fresh = await startSignup(
+      signupInput(),
+      "198.51.100.3",
+      asaas.fetchImpl,
+    );
     if (!old.ok || !fresh.ok) throw new Error("signup");
     await db
       .update(signupDrafts)
@@ -349,8 +457,16 @@ describe("rotina diária", () => {
   });
 
   it("rascunho velho já pago vira conta, não expira; uma falha não para as outras", async () => {
-    const paid = await startSignup(signupInput(), "198.51.100.4", asaas.fetchImpl);
-    const unpaid = await startSignup(signupInput(), "198.51.100.5", asaas.fetchImpl);
+    const paid = await startSignup(
+      signupInput(),
+      "198.51.100.4",
+      asaas.fetchImpl,
+    );
+    const unpaid = await startSignup(
+      signupInput(),
+      "198.51.100.5",
+      asaas.fetchImpl,
+    );
     if (!paid.ok || !unpaid.ok) throw new Error("signup");
     const drafts = await db.select().from(signupDrafts);
     const of = (id: string) => drafts.find((d) => d.id === id)!;
@@ -361,8 +477,14 @@ describe("rotina diária", () => {
     // The first draft in line fails to read; the other ones still run.
     const real = asaas.fetchImpl;
     const failing = of(unpaid.draftId).asaasPaymentId;
-    vi.stubGlobal("fetch", (async (input: RequestInfo | URL, init?: RequestInit) => {
-      if (String(input).endsWith(`/payments/${failing}`) && (init?.method ?? "GET") === "GET") {
+    vi.stubGlobal("fetch", (async (
+      input: RequestInfo | URL,
+      init?: RequestInit,
+    ) => {
+      if (
+        String(input).endsWith(`/payments/${failing}`) &&
+        (init?.method ?? "GET") === "GET"
+      ) {
         return new Response("{}", { status: 503 });
       }
       return real(input, init);
@@ -391,5 +513,27 @@ describe("rotina diária", () => {
       (env as { CRON_SECRET?: string }).CRON_SECRET = saved;
     }
     expect((await subscription()).asaasSubscriptionId).toMatch(/^sub_/);
+  });
+
+  it("rascunho velho cujo Pix já foi apagado na Asaas: expira sem travar", async () => {
+    const old = await startSignup(signupInput(), "198.51.100.6", asaas.fetchImpl);
+    if (!old.ok) throw new Error("signup");
+    const [draft] = await db.select().from(signupDrafts);
+    asaas.payments.delete(draft!.asaasPaymentId);
+    await db
+      .update(signupDrafts)
+      .set({ expiresAt: new Date(Date.now() - 3_600_000) });
+    const saved = env.CRON_SECRET;
+    (env as { CRON_SECRET?: string }).CRON_SECRET = CRON_SECRET;
+    try {
+      const response = await cron(cronRequest());
+      expect(await response.json()).toMatchObject({ expired: 1, failed: 0 });
+    } finally {
+      (env as { CRON_SECRET?: string }).CRON_SECRET = saved;
+    }
+    expect(
+      (await db.select().from(signupDrafts))[0]!.status,
+    ).toBe("expired");
+    expect(asaas.count("DELETE", /^\/payments\//)).toBe(0);
   });
 });
