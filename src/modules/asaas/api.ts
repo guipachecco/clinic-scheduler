@@ -411,7 +411,7 @@ export async function listSubscriptionPayments(
   const raw = await call<{ data?: RawPayment[] }>(
     fetchImpl,
     apiKey,
-    `/subscriptions/${encodeURIComponent(id)}/payments`,
+    `/subscriptions/${encodeURIComponent(id)}/payments?limit=100`, // shortcut: one page of 100, upgrade past 8 years of billing
     { method: "GET" },
   );
   return (raw.data ?? []).map(readPayment);

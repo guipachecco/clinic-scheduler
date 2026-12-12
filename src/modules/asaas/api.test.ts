@@ -250,7 +250,9 @@ describe("asaas api", () => {
       ],
     });
     const payments = await listSubscriptionPayments("k", "sub_1", impl);
-    expect(calls[0].url).toMatch(/\/subscriptions\/sub_1\/payments$/);
+    expect(calls[0].url).toMatch(
+      /\/subscriptions\/sub_1\/payments\?limit=100$/,
+    );
     expect(payments[0]).toEqual({
       id: "pay_1",
       status: "PENDING",
