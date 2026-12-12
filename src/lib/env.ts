@@ -20,6 +20,12 @@ function optionalText() {
     .transform((value) => value || undefined);
 }
 
+const ZEMANA_BILLING_VARS = [
+  "ZEMANA_ASAAS_API_KEY",
+  "ZEMANA_ASAAS_WEBHOOK_TOKEN",
+  "ZEMANA_BILLING_SECRET",
+] as const;
+
 export const serverEnvSchema = z
   .object({
     NODE_ENV: z
@@ -77,6 +83,13 @@ export const serverEnvSchema = z
     ASAAS_BASE_URL: optionalText(),
     // Sent back by Asaas in the asaas-access-token header of every webhook.
     ASAAS_WEBHOOK_TOKEN: optionalText(),
+    // Zemana's own Asaas account (self-signup and the monthly subscription,
+    // migration 0054). All three or none; without them /comecar says the
+    // signup is unavailable and the webhook answers 503.
+    ZEMANA_ASAAS_API_KEY: optionalText(),
+    ZEMANA_ASAAS_WEBHOOK_TOKEN: optionalText(),
+    // Key of the HMAC that hides the CPF/CNPJ.
+    ZEMANA_BILLING_SECRET: optionalText(),
     // WhatsApp reminder the day before (docs/lembrete-whatsapp.md), through
     // the WhatsApp Cloud API of Meta, from the Zemana's own number. With
     // WHATSAPP_TOKEN and WHATSAPP_PHONE_NUMBER_ID the reminder goes out as the
@@ -195,6 +208,46 @@ export const serverEnvSchema = z
       env.ASAAS_BASE_URL !== undefined,
     {
       error: "obrigatória em produção quando ASAAS_WEBHOOK_TOKEN está definida",
+      path: ["ASAAS_BASE_URL"],
+    },
+  )
+  .refine(
+    (env) => {
+      const set = ZEMANA_BILLING_VARS.filter((k) => env[k] !== undefined);
+      return set.length === 0 || set.length === ZEMANA_BILLING_VARS.length;
+    },
+    {
+      error:
+        "defina as três: ZEMANA_ASAAS_API_KEY, ZEMANA_ASAAS_WEBHOOK_TOKEN e ZEMANA_BILLING_SECRET",
+      path: ["ZEMANA_ASAAS_API_KEY"],
+    },
+  )
+  .refine(
+    (env) =>
+      env.ZEMANA_ASAAS_WEBHOOK_TOKEN === undefined ||
+      env.ZEMANA_ASAAS_WEBHOOK_TOKEN.length >= 32,
+    {
+      error: "deve ter ao menos 32 caracteres",
+      path: ["ZEMANA_ASAAS_WEBHOOK_TOKEN"],
+    },
+  )
+  .refine(
+    (env) =>
+      env.ZEMANA_BILLING_SECRET === undefined ||
+      env.ZEMANA_BILLING_SECRET.length >= 32,
+    {
+      error: "deve ter ao menos 32 caracteres",
+      path: ["ZEMANA_BILLING_SECRET"],
+    },
+  )
+  .refine(
+    (env) =>
+      env.NODE_ENV !== "production" ||
+      env.ZEMANA_ASAAS_API_KEY === undefined ||
+      env.ASAAS_BASE_URL !== undefined,
+    {
+      error:
+        "obrigatória em produção quando as variáveis ZEMANA_* estão definidas",
       path: ["ASAAS_BASE_URL"],
     },
   )
