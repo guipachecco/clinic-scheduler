@@ -111,35 +111,74 @@ export async function createAdmin(input: {
       }
       clinicId = clinic.id;
     }
-    const [existing] = await tx
-      .select({ id: users.id })
-      .from(users)
-      .where(eq(users.email, email));
-    if (existing) {
-      throw new AdminAccountError("Já existe uma conta com esse e-mail.");
-    }
-
-    const [user] = await tx
-      .insert(users)
-      .values({ email, name, emailVerified: true, role, clinicId })
-      .returning({ id: users.id });
-    if (!user) throw new Error("Falha ao criar a conta.");
-
-    await tx.insert(accounts).values({
-      userId: user.id,
-      accountId: user.id,
-      providerId: "credential",
-      password: passwordHash,
-    });
-    await tx.insert(auditLogs).values({
+    return insertUserTx(tx, {
+      role,
       clinicId,
-      actorType: "system",
-      action: role === "root" ? "root.created" : "admin.created",
-      entityType: "user",
-      entityId: user.id,
+      email,
+      name,
+      passwordHash,
     });
-    return { id: user.id };
   });
+}
+
+// The owner of a clinic, created inside the caller's transaction (signup
+// creates the clinic and its owner together, from an already-hashed password).
+export function insertAdminTx(
+  tx: Tx,
+  input: {
+    clinicId: string;
+    email: string;
+    name: string;
+    passwordHash: string;
+  },
+) {
+  return insertUserTx(tx, { role: "admin", ...input });
+}
+
+async function insertUserTx(
+  tx: Tx,
+  {
+    role,
+    clinicId,
+    email,
+    name,
+    passwordHash,
+  }: {
+    role: "admin" | "root";
+    clinicId: string | null;
+    email: string;
+    name: string;
+    passwordHash: string;
+  },
+) {
+  const [existing] = await tx
+    .select({ id: users.id })
+    .from(users)
+    .where(eq(users.email, email));
+  if (existing) {
+    throw new AdminAccountError("Já existe uma conta com esse e-mail.");
+  }
+
+  const [user] = await tx
+    .insert(users)
+    .values({ email, name, emailVerified: true, role, clinicId })
+    .returning({ id: users.id });
+  if (!user) throw new Error("Falha ao criar a conta.");
+
+  await tx.insert(accounts).values({
+    userId: user.id,
+    accountId: user.id,
+    providerId: "credential",
+    password: passwordHash,
+  });
+  await tx.insert(auditLogs).values({
+    clinicId,
+    actorType: "system",
+    action: role === "root" ? "root.created" : "admin.created",
+    entityType: "user",
+    entityId: user.id,
+  });
+  return { id: user.id };
 }
 
 // Sets a new password and signs the account out everywhere.

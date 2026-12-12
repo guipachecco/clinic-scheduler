@@ -1,10 +1,12 @@
 import { and, eq, sql } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 
+import { platformDb } from "@/db/client";
 import { db, endPools } from "@/db/owner";
 import {
   accounts,
   auditLogs,
+  clinics,
   patients,
   sessions,
   twoFactors,
@@ -15,11 +17,14 @@ import {
   AdminAccountError,
   createAdmin,
   hashPassword,
+  insertAdminTx,
   listClinicAccounts,
   resetAdminPassword,
   resetAdminTwoFactor,
   setClinicAccountPassword,
 } from "@/modules/auth/admin-accounts";
+
+import { insertClinicTx } from "@/modules/clinics/clinics";
 
 import { CLINIC, otherClinic } from "../helpers/clinic";
 
@@ -310,5 +315,45 @@ describe("setClinicAccountPassword", () => {
       }),
     ).rejects.toThrow(/pelo menos 12/);
     expect(await signIn(EMAIL, PASSWORD)).not.toBeNull();
+  });
+});
+
+describe("insertClinicTx + insertAdminTx", () => {
+  const SLUG = "clinica-atomica";
+
+  it("leaves neither clinic nor owner behind when the transaction fails", async () => {
+    const passwordHash = await hashPassword(PASSWORD);
+    await expect(
+      platformDb.transaction(async (tx) => {
+        const clinic = await insertClinicTx(
+          tx,
+          { name: "Clínica Atômica", slug: SLUG },
+          { type: "system" },
+        );
+        if (!clinic.ok) throw new Error("clinic not created");
+        await insertAdminTx(tx, {
+          clinicId: clinic.id,
+          email: EMAIL,
+          name: "Dona",
+          passwordHash,
+        });
+        const [log] = await tx
+          .select({
+            actorType: auditLogs.actorType,
+            actorUserId: auditLogs.actorUserId,
+          })
+          .from(auditLogs)
+          .where(eq(auditLogs.clinicId, clinic.id));
+        expect(log).toMatchObject({ actorType: "system", actorUserId: null });
+        throw new Error("rollback");
+      }),
+    ).rejects.toThrow("rollback");
+
+    expect(
+      await db.select().from(clinics).where(eq(clinics.slug, SLUG)),
+    ).toHaveLength(0);
+    expect(
+      await db.select().from(users).where(eq(users.email, EMAIL)),
+    ).toHaveLength(0);
   });
 });

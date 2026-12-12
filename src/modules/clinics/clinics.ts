@@ -2,7 +2,7 @@ import "server-only";
 
 import { asc, eq } from "drizzle-orm";
 
-import { inClinic, platformDb } from "@/db/client";
+import { inClinic, platformDb, type Tx } from "@/db/client";
 import { isUniqueViolation } from "@/db/errors";
 import {
   auditLogs,
@@ -175,93 +175,102 @@ export type ClinicSetup = Awaited<ReturnType<typeof listClinicSetup>>[number];
 // did for the first clinic), the "Outros" product category (as migration
 // 0028 did), plus the default payment methods and expense
 // categories (as migration 0009 did).
-export async function createClinic(
+// Runs inside the caller's transaction, so a signup can create the clinic and
+// its owner together or not at all. A unique violation on the slug is left to
+// the caller (createClinic turns it into a field error).
+export async function insertClinicTx(
+  tx: Tx,
   values: ClinicFormInput,
-  actorUserId: string,
+  actor: { type: "admin"; userId: string } | { type: "system" },
 ): Promise<ClinicResult> {
   // Also checked by the form schema; repeated here for every other caller.
   if (RESERVED_SLUGS.has(values.slug)) {
     return { ok: false, fieldErrors: { slug: RESERVED_SLUG_ERROR } };
   }
+  const [taken] = await tx
+    .select({ id: clinics.id })
+    .from(clinics)
+    .where(eq(clinics.slug, values.slug))
+    .limit(1);
+  if (taken) return { ok: false, fieldErrors: { slug: SLUG_TAKEN } };
+
+  const [clinic] = await tx
+    .insert(clinics)
+    .values({
+      name: values.name,
+      slug: values.slug,
+      businessType: values.businessType ?? "clinic",
+      modules: modulesSchema.parse(values.modules ?? DEFAULT_CLINIC_MODULES),
+      theme: { paletteId: resolvePalette(values.slug, undefined).id },
+      displayName: CLINIC_BRANDING[values.slug]?.displayName ?? null,
+      areaLabel: CLINIC_BRANDING[values.slug]?.areaLabel ?? null,
+    })
+    .returning({ id: clinics.id });
+  const clinicId = clinic!.id;
+
+  const [category] = await tx
+    .insert(serviceCategories)
+    .values({
+      clinicId,
+      name: "Outros",
+      slug: OTHER_CATEGORY_SLUG,
+      sortOrder: 999,
+      isActive: true,
+    })
+    .returning({ id: serviceCategories.id });
+  await tx.insert(services).values({
+    clinicId,
+    categoryId: category!.id,
+    name: "Avaliação / encaixe",
+    slug: FLEXIBLE_SERVICE_SLUG,
+    durationMinutes: 30,
+    priceCents: null,
+    priceDisplay: "hidden",
+    requiresApproval: false,
+    onlineBookingEnabled: false,
+    isActive: true,
+    isFlexible: true,
+    sortOrder: 0,
+  });
+  await tx.insert(productCategories).values({
+    clinicId,
+    name: PRODUCT_OTHER_CATEGORY_NAME,
+    sortOrder: 999,
+  });
+  await tx.insert(paymentMethods).values(
+    DEFAULT_PAYMENT_METHODS.map((name, sortOrder) => ({
+      clinicId,
+      name,
+      sortOrder,
+    })),
+  );
+  await tx.insert(expenseCategories).values(
+    DEFAULT_EXPENSE_CATEGORIES.map((name, sortOrder) => ({
+      clinicId,
+      name,
+      sortOrder,
+    })),
+  );
+
+  await tx.insert(auditLogs).values({
+    clinicId,
+    actorType: actor.type,
+    actorUserId: actor.type === "admin" ? actor.userId : null,
+    action: "clinic.created",
+    entityType: "clinic",
+    entityId: clinicId,
+  });
+  return { ok: true, id: clinicId };
+}
+
+export async function createClinic(
+  values: ClinicFormInput,
+  actorUserId: string,
+): Promise<ClinicResult> {
   try {
-    return await platformDb.transaction(async (tx): Promise<ClinicResult> => {
-      const [taken] = await tx
-        .select({ id: clinics.id })
-        .from(clinics)
-        .where(eq(clinics.slug, values.slug))
-        .limit(1);
-      if (taken) return { ok: false, fieldErrors: { slug: SLUG_TAKEN } };
-
-      const [clinic] = await tx
-        .insert(clinics)
-        .values({
-          name: values.name,
-          slug: values.slug,
-          businessType: values.businessType ?? "clinic",
-          modules: modulesSchema.parse(
-            values.modules ?? DEFAULT_CLINIC_MODULES,
-          ),
-          theme: { paletteId: resolvePalette(values.slug, undefined).id },
-          displayName: CLINIC_BRANDING[values.slug]?.displayName ?? null,
-          areaLabel: CLINIC_BRANDING[values.slug]?.areaLabel ?? null,
-        })
-        .returning({ id: clinics.id });
-      const clinicId = clinic!.id;
-
-      const [category] = await tx
-        .insert(serviceCategories)
-        .values({
-          clinicId,
-          name: "Outros",
-          slug: OTHER_CATEGORY_SLUG,
-          sortOrder: 999,
-          isActive: true,
-        })
-        .returning({ id: serviceCategories.id });
-      await tx.insert(services).values({
-        clinicId,
-        categoryId: category!.id,
-        name: "Avaliação / encaixe",
-        slug: FLEXIBLE_SERVICE_SLUG,
-        durationMinutes: 30,
-        priceCents: null,
-        priceDisplay: "hidden",
-        requiresApproval: false,
-        onlineBookingEnabled: false,
-        isActive: true,
-        isFlexible: true,
-        sortOrder: 0,
-      });
-      await tx.insert(productCategories).values({
-        clinicId,
-        name: PRODUCT_OTHER_CATEGORY_NAME,
-        sortOrder: 999,
-      });
-      await tx.insert(paymentMethods).values(
-        DEFAULT_PAYMENT_METHODS.map((name, sortOrder) => ({
-          clinicId,
-          name,
-          sortOrder,
-        })),
-      );
-      await tx.insert(expenseCategories).values(
-        DEFAULT_EXPENSE_CATEGORIES.map((name, sortOrder) => ({
-          clinicId,
-          name,
-          sortOrder,
-        })),
-      );
-
-      await tx.insert(auditLogs).values({
-        clinicId,
-        actorType: "admin",
-        actorUserId,
-        action: "clinic.created",
-        entityType: "clinic",
-        entityId: clinicId,
-      });
-      return { ok: true, id: clinicId };
-    });
+    return await platformDb.transaction((tx) =>
+      insertClinicTx(tx, values, { type: "admin", userId: actorUserId }),
+    );
   } catch (error) {
     if (isUniqueViolation(error, "clinics_slug_unique")) {
       return { ok: false, fieldErrors: { slug: SLUG_TAKEN } };
