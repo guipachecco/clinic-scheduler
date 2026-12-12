@@ -9,11 +9,15 @@ import { logger } from "@/lib/logger";
 import {
   AsaasError,
   createSubscription,
+  getPayment,
   listCustomerSubscriptions,
   type Fetch,
 } from "@/modules/asaas/api";
 
-import { planPriceCents } from "./rules";
+import { addOneMonth, planPriceCents } from "./rules";
+// Circular with signup.ts (it calls ensureSubscription); both are only used
+// inside functions, never at load time.
+import { confirmSignup } from "./signup";
 import { zemanaApiKey } from "./zemana-asaas";
 
 export function planName(plan: PlanId): string {
@@ -70,4 +74,72 @@ export async function ensureSubscription(
       });
     }
   });
+}
+
+const PAID = new Set(["RECEIVED", "CONFIRMED", "RECEIVED_IN_CASH"]);
+const later = (a: string | null, b: string) => (a !== null && a > b ? a : b);
+
+// Asaas's notice is only a nudge: the payment is read again and its current
+// status decides, so duplicated or out-of-order notices change nothing (a
+// late OVERDUE never undoes a payment). The sign-up Pix goes to
+// confirmSignup, which throws on Asaas errors: the webhook then answers 500.
+export async function handleZemanaPayment(
+  paymentId: string,
+  fetchImpl: Fetch = fetch,
+): Promise<"ignored" | "signup" | "updated"> {
+  const payment = await getPayment(zemanaApiKey(), paymentId, fetchImpl);
+  const draftId = /^signup:(.+)$/.exec(payment.externalReference ?? "")?.[1];
+  if (draftId) {
+    await confirmSignup(draftId, fetchImpl);
+    return "signup";
+  }
+  const paid = PAID.has(payment.status);
+  if (!payment.subscription || !payment.dueDate) return "ignored";
+  if (!paid && payment.status !== "OVERDUE") return "ignored";
+  const { subscription, dueDate } = payment;
+
+  const clinicId = await platformDb.transaction(async (tx) => {
+    const [row] = await tx
+      .select()
+      .from(zemanaSubscriptions)
+      .where(eq(zemanaSubscriptions.asaasSubscriptionId, subscription))
+      .for("update");
+    if (!row) return null;
+    const through = addOneMonth(dueDate);
+    if (paid) {
+      // Money in is kept even for a cancelled subscription (it still covers
+      // the period), but only an open one comes back to "active".
+      await tx
+        .update(zemanaSubscriptions)
+        .set(
+          row.status === "cancelled"
+            ? { paidThrough: later(row.paidThrough, through) }
+            : {
+                status: "active",
+                overdueSince: null,
+                paidThrough: later(row.paidThrough, through),
+                nextDueDate: later(row.nextDueDate, through),
+              },
+        )
+        .where(eq(zemanaSubscriptions.clinicId, row.clinicId));
+    } else if (row.status !== "cancelled") {
+      await tx
+        .update(zemanaSubscriptions)
+        .set({ status: "overdue", overdueSince: row.overdueSince ?? dueDate })
+        .where(eq(zemanaSubscriptions.clinicId, row.clinicId));
+    }
+    return row.clinicId;
+  });
+  if (clinicId === null) return "ignored";
+  await ensureSubscription(clinicId, fetchImpl);
+  return "updated";
+}
+
+export async function handleZemanaSubscriptionGone(
+  subscriptionId: string,
+): Promise<void> {
+  await platformDb
+    .update(zemanaSubscriptions)
+    .set({ status: "cancelled" })
+    .where(eq(zemanaSubscriptions.asaasSubscriptionId, subscriptionId));
 }
