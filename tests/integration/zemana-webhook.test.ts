@@ -492,7 +492,13 @@ describe("rotina diária", () => {
     const saved = env.CRON_SECRET;
     (env as { CRON_SECRET?: string }).CRON_SECRET = CRON_SECRET;
     try {
-      expect((await cron(cronRequest())).status).toBe(200);
+      const response = await cron(cronRequest());
+      expect(response.status).toBe(200);
+      expect(await response.json()).toMatchObject({
+        confirmed: 1,
+        failed: 1,
+        expired: 0,
+      });
     } finally {
       (env as { CRON_SECRET?: string }).CRON_SECRET = saved;
     }

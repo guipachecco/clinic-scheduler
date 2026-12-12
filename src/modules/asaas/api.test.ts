@@ -277,6 +277,7 @@ describe("asaas api", () => {
       subscription: "sub_1",
       dueDate: "2027-01-12",
       invoiceUrl: "https://x.test/i/1",
+      deleted: false,
     });
     expect(payments[1]).toMatchObject({
       subscription: null,
