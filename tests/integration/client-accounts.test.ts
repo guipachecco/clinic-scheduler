@@ -209,6 +209,60 @@ describe("sessions and e-mails", () => {
     );
   });
 
+  it("an owner resets by e-mail only through the owner page; root never", async () => {
+    await createAdmin({
+      role: "admin",
+      clinicSlug: "grais",
+      email: `dona-esqueci${DOMAIN}`,
+      name: "Dona de Teste",
+      password: PASSWORD,
+    });
+    await createAdmin({
+      role: "root",
+      email: `root-esqueci${DOMAIN}`,
+      name: "Root de Teste",
+      password: PASSWORD,
+    });
+
+    // The answer for an unknown address is the same as for a known one.
+    const known = await auth.api.requestPasswordReset({
+      body: { email: `dona-esqueci${DOMAIN}`, redirectTo: "/admin/nova-senha" },
+    });
+    const unknown = await auth.api.requestPasswordReset({
+      body: { email: `ninguem${DOMAIN}`, redirectTo: "/admin/nova-senha" },
+    });
+    expect(unknown).toEqual(known);
+    const messages = await readOutbox();
+    expect(messages).toHaveLength(1);
+    expect(messages[0]!.to).toBe(`dona-esqueci${DOMAIN}`);
+    expect(messages[0]!.text).toContain(
+      `${env.BETTER_AUTH_URL}/admin/nova-senha?token=`,
+    );
+
+    // Root: no e-mail through any callback.
+    await clearOutbox();
+    for (const redirectTo of [
+      "/admin/nova-senha",
+      "/nova-senha",
+      "/grais/nova-senha",
+    ]) {
+      await auth.api.requestPasswordReset({
+        body: { email: `root-esqueci${DOMAIN}`, redirectTo },
+      });
+    }
+    expect(await readOutbox()).toEqual([]);
+
+    // A client cannot use the owner page either.
+    expect((await signup("cliente-admin")).ok).toBe(true);
+    await auth.api.requestPasswordReset({
+      body: {
+        email: `cliente-admin${DOMAIN}`,
+        redirectTo: "/admin/nova-senha",
+      },
+    });
+    expect(await readOutbox()).toEqual([]);
+  });
+
   it("the reset link resets the password", async () => {
     expect((await signup("troca")).ok).toBe(true);
     await auth.api.requestPasswordReset({

@@ -21,11 +21,10 @@ import { SITE_URL } from "./site-url";
 
 const TITLE = "Zemana — agenda online pra quem atende com horário marcado";
 
-// Built per request, never at module level: the starting price changes on the
-// launch cut-off date and a module-level value would go stale.
+// Built per request so the description always follows the current prices.
 function describe(now: Date): string {
   const { price } = pricingFor(now).plans[0];
-  return `Agendamento pelo link, agenda, fichas das clientes, financeiro e uma página com avaliações e fidelidade. Planos a partir de ${price} por mês, com o 1º mês grátis.`;
+  return `Agendamento pelo link, agenda, fichas das clientes, financeiro e uma página com avaliações e fidelidade. Planos a partir de ${price} por mês, com o 1º mês por R$ 5.`;
 }
 
 export async function generateMetadata(): Promise<Metadata> {

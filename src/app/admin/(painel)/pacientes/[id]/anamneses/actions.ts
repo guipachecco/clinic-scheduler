@@ -22,6 +22,8 @@ import {
 } from "@/modules/anamnesis/links";
 import {
   getPanelContext,
+  isWritable,
+  READ_ONLY_ERROR,
   requireAdmin,
   type PanelContext,
 } from "@/modules/auth/session";
@@ -78,6 +80,8 @@ export async function createAnamnesisAction(
   templateId: string,
 ): Promise<CreateResult> {
   const session = await requireAdmin();
+  if (!(await isWritable(session)))
+    return { ok: false, message: READ_ONLY_ERROR };
   const failure = {
     ok: false,
     message: "Não foi possível criar a anamnese. Tente novamente.",
@@ -109,6 +113,7 @@ export async function saveAnamnesisAction(
 ): Promise<SaveResult> {
   const session = await getPanelContext();
   if (!session) return { ok: false, reason: "session" };
+  if (!(await isWritable(session))) return { ok: false, reason: "error" };
   const parsed = saveSchema.safeParse(input);
   if (!validIds(patientId, id) || !parsed.success) {
     return { ok: false, reason: "invalid" };
@@ -142,6 +147,7 @@ export async function setStatusAction(
 ): Promise<StatusResult> {
   const session = await getPanelContext();
   if (!session) return { ok: false, reason: "session" };
+  if (!(await isWritable(session))) return { ok: false, reason: "error" };
   const parsed = statusSchema.safeParse(status);
   const version = z.string().max(40).safeParse(expectedUpdatedAt);
   if (!validIds(patientId, id) || !parsed.success || !version.success) {
@@ -170,6 +176,7 @@ export async function deleteAnamnesisAction(
 ): Promise<DeleteResult> {
   const session = await getPanelContext();
   if (!session) return { ok: false, reason: "session" };
+  if (!(await isWritable(session))) return { ok: false, reason: "error" };
   if (!validIds(patientId, id)) return { ok: false, reason: "error" };
   let deleted = false;
   try {
@@ -227,6 +234,8 @@ export async function sendLinkAction(
   templateId: string,
 ): Promise<LinkActionResult> {
   const session = await requireAdmin();
+  if (!(await isWritable(session)))
+    return { ok: false, message: READ_ONLY_ERROR };
   if (!validIds(patientId) || !templateSchema.safeParse(templateId).success) {
     return { ok: false, message: LINK_ERRORS.not_found };
   }
@@ -246,6 +255,8 @@ export async function renewLinkAction(
   anamnesisId: string,
 ): Promise<LinkActionResult> {
   const session = await requireAdmin();
+  if (!(await isWritable(session)))
+    return { ok: false, message: READ_ONLY_ERROR };
   if (!validIds(patientId, anamnesisId)) {
     return { ok: false, message: LINK_ERRORS.not_found };
   }
@@ -264,6 +275,7 @@ export async function cancelLinkAction(
   anamnesisId: string,
 ): Promise<{ ok: boolean }> {
   const session = await requireAdmin();
+  if (!(await isWritable(session))) return { ok: false };
   if (!validIds(patientId, anamnesisId)) return { ok: false };
   try {
     return await cancelAnamnesisLink(

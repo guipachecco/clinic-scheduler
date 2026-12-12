@@ -30,6 +30,9 @@ type ClinicPage = { slug: string; name: string };
 // The callbackURL the Zemana "Esqueci minha senha" page asks for.
 const ZEMANA_RESET_CALLBACK = "/nova-senha";
 
+// The callbackURL of the owner's "Esqueci a senha" page in the panel.
+const ADMIN_RESET_CALLBACK = "/admin/nova-senha";
+
 const baseUrl = () => env.BETTER_AUTH_URL.replace(/\/+$/, "");
 
 function callbackOf(url: string): string | null {
@@ -107,9 +110,23 @@ export async function sendResetPasswordEmail(input: AuthEmailInput) {
 }
 
 async function deliverResetPasswordEmail({ user, url, token }: AuthEmailInput) {
-  // Panel accounts change their password with `pnpm admin`, never by e-mail.
-  if (user.role !== "client") return;
   const callback = callbackOf(url);
+  // Owners (admin) reset by e-mail, only from their own page. Root never: its
+  // password changes with `pnpm admin` (2FA account).
+  if (user.role === "admin") {
+    if (callback !== ADMIN_RESET_CALLBACK) return;
+    await sendEmail({
+      to: user.email,
+      ...resetPasswordEmail({
+        baseUrl: baseUrl(),
+        url: `${baseUrl()}${ADMIN_RESET_CALLBACK}?token=${encodeURIComponent(token)}`,
+        userName: user.name,
+        clinicName: null,
+      }),
+    });
+    return;
+  }
+  if (user.role !== "client") return;
   // The Zemana pages (no clinic): the same e-mail without a clinic name.
   if (callback === ZEMANA_RESET_CALLBACK) {
     await sendEmail({

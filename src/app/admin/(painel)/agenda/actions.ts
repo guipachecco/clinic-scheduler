@@ -27,7 +27,12 @@ import {
   paidMeanwhile,
   previewCancellation,
 } from "@/modules/asaas/deposits";
-import { moduleActive, requireAdmin } from "@/modules/auth/session";
+import {
+  isWritable,
+  moduleActive,
+  READ_ONLY_ERROR,
+  requireAdmin,
+} from "@/modules/auth/session";
 import { MODULE_OFF_ERROR } from "@/modules/clinics/modules";
 import { TIME_BLOCK_TYPES } from "@/modules/schedule/fields";
 import { findBlocksAndHours } from "@/modules/schedule/schedule";
@@ -157,6 +162,9 @@ export async function createAppointmentAction(
   input: AppointmentFormInput,
 ): Promise<AppointmentResult> {
   const session = await requireAdmin();
+  if (!(await isWritable(session))) {
+    return { ok: false, formError: READ_ONLY_ERROR };
+  }
   const parsed = appointmentFormSchema.safeParse(input);
   if (!parsed.success) return fieldErrorsOf(parsed.error.issues);
   try {
@@ -187,6 +195,9 @@ export async function updateAppointmentAction(
   input: AppointmentFormInput,
 ): Promise<AppointmentResult> {
   const session = await requireAdmin();
+  if (!(await isWritable(session))) {
+    return { ok: false, formError: READ_ONLY_ERROR };
+  }
   if (!z.uuid().safeParse(id).success) {
     return { ok: false, formError: "Atendimento não encontrado." };
   }
@@ -284,6 +295,7 @@ export async function recordUsageAction(
   input: UsageInput,
 ): Promise<UsageActionResult> {
   const session = await requireAdmin();
+  if (!(await isWritable(session))) return usageFailure(READ_ONLY_ERROR);
   if (!moduleActive(session, "products")) return usageFailure(MODULE_OFF_ERROR);
   if (!z.uuid().safeParse(appointmentId).success) {
     return usageFailure("Atendimento não encontrado.");
@@ -327,6 +339,7 @@ export async function reverseUsageAction(
   movementId: string,
 ): Promise<UsageActionResult> {
   const session = await requireAdmin();
+  if (!(await isWritable(session))) return usageFailure(READ_ONLY_ERROR);
   if (!moduleActive(session, "products")) return usageFailure(MODULE_OFF_ERROR);
   if (
     !z.uuid().safeParse(appointmentId).success ||

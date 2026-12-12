@@ -1,8 +1,6 @@
-import { whatsappUrl } from "./quote-link";
-
 export type PlanId = "virgula" | "ponto" | "ponto-final";
 
-// Launch prices end at 01/01/2027 00:00 in São Paulo (UTC-3).
+// The launch price window (billing rules) ends at 01/01/2027 00:00 in São Paulo (UTC-3).
 export const LAUNCH_ENDS_AT = new Date("2027-01-01T03:00:00Z");
 
 // WhatsApp messages beyond the plan's monthly allowance, in cents.
@@ -29,6 +27,13 @@ const brl = new Intl.NumberFormat("pt-BR", {
 // Plain space instead of the no-break space Intl emits, so text compares simply.
 export function formatBRL(cents: number): string {
   return brl.format(cents / 100).replace(/ /g, " ");
+}
+
+// The ?plano= value of a link to /comecar, or undefined when it is not a plan.
+export function planFromParam(
+  value: string | string[] | undefined,
+): PlanId | undefined {
+  return PLANS.find((p) => p.id === value)?.id;
 }
 
 // Prices in cents.
@@ -96,6 +101,14 @@ const PLANS: {
 
 // The "Conhecer as diferenças" table: one row per feature, one cell per plan
 // in PLANS order. true = included, false = not, string = the amount.
+export function planCents(plan: PlanId): {
+  launchCents: number;
+  regularCents: number;
+} {
+  const { launchCents, regularCents } = PLANS.find((p) => p.id === plan)!;
+  return { launchCents, regularCents };
+}
+
 export const COMPARISON: { feature: string; cells: (boolean | string)[] }[] = [
   { feature: "Agenda e fichas das clientes", cells: [true, true, true] },
   { feature: "Link de agendamento", cells: [true, true, true] },
@@ -128,10 +141,10 @@ export function pricingFor(now: Date): { launch: boolean; plans: ShownPlan[] } {
       description: p.description,
       includes: p.includes,
       messages: p.messages,
-      price: formatBRL(launch ? p.launchCents : p.regularCents),
-      regularPrice: launch ? formatBRL(p.regularCents) : null,
+      price: formatBRL(p.regularCents),
+      regularPrice: null,
       ctaLabel: `Quero o ${p.name}`,
-      ctaHref: whatsappUrl(`Oi! Quero o plano ${p.name} da Zemana.`),
+      ctaHref: `/comecar?plano=${p.id}`,
     })),
   };
 }

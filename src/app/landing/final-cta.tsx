@@ -1,4 +1,4 @@
-import { displayClass, Float3D, QuoteButton, Sticker } from "./ui";
+import { displayClass, Float3D, QuoteButton, Sticker, TalkButton } from "./ui";
 
 // Step 6: the last call to ask for a quote, in a purple block with 3D icons.
 export function FinalCta() {
@@ -35,10 +35,13 @@ export function FinalCta() {
           sua agenda<span className="text-[#f5c700]">?</span>
         </h2>
         <p className="relative mt-6 max-w-lg text-lg leading-relaxed text-white/85">
-          Chama a gente no WhatsApp, conta como você atende e a gente deixa sua
-          agenda pronta com você, sem custo.
+          Comece em poucos minutos, com o primeiro mês por R$ 5. Ou chame a
+          gente no WhatsApp e conte como você atende.
         </p>
-        <QuoteButton tone="yellow" className="relative mt-8" />
+        <div className="relative mt-8 flex flex-wrap items-center gap-4">
+          <QuoteButton tone="yellow" />
+          <TalkButton tone="purple" className="bg-white text-[#2a0081]" />
+        </div>
       </div>
     </section>
   );

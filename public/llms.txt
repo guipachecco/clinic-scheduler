@@ -13,12 +13,13 @@ Zemana (zemana.com.br) é um sistema brasileiro de agendamento e gestão para cl
 
 ## Como contratar
 
-Há dois planos, os dois com o 1º mês grátis e sem fidelidade:
+Há três planos, sem fidelidade. O 1º mês custa R$ 5,00 no Pix; depois, a mensalidade do plano:
 
-- Agenda: agenda e fichas das clientes, link de agendamento e página com avaliações e fidelidade. R$ 49,90 por mês a partir de 2027.
-- Completo: tudo do Agenda, mais orçamento, pacotes e parcelas, caixa e valores a receber, anamnese e produtos. R$ 149,90 por mês a partir de 2027.
+- Vírgula: agenda e fichas das clientes, link de agendamento, página com avaliações e fidelidade e 50 mensagens de WhatsApp por mês. R$ 44,90 por mês.
+- Ponto: tudo do Vírgula, mais sinal por Pix, caixa, vários profissionais na mesma agenda e 150 mensagens de WhatsApp por mês. R$ 69,90 por mês.
+- Ponto Final: tudo do Ponto, mais orçamento, pacotes e parcelas, valores a receber, anamnese e produtos e 300 mensagens de WhatsApp por mês. R$ 149,90 por mês.
 
-Há preço de lançamento até 31/12/2026; os preços atuais estão na página principal. A contratação é pelo WhatsApp, a partir dos botões dos planos na página principal.
+O cadastro é feito no site, em zemana.com.br/comecar: a conta fica pronta assim que o Pix de R$ 5,00 é pago.
 
 ## Páginas
 

@@ -226,6 +226,10 @@ export type AsaasPayment = {
   status: string;
   valueCents: number;
   externalReference: string | null;
+  subscription: string | null;
+  dueDate: string | null;
+  invoiceUrl: string | null;
+  deleted: boolean;
 };
 
 type RawPayment = {
@@ -233,6 +237,10 @@ type RawPayment = {
   status: string;
   value: number;
   externalReference?: string | null;
+  subscription?: string | null;
+  dueDate?: string | null;
+  invoiceUrl?: string | null;
+  deleted?: boolean;
 };
 
 function readPayment(raw: RawPayment): AsaasPayment {
@@ -241,6 +249,10 @@ function readPayment(raw: RawPayment): AsaasPayment {
     status: raw.status,
     valueCents: Math.round(raw.value * 100),
     externalReference: raw.externalReference ?? null,
+    subscription: raw.subscription ?? null,
+    dueDate: raw.dueDate ?? null,
+    invoiceUrl: raw.invoiceUrl ?? null,
+    deleted: raw.deleted ?? false,
   };
 }
 
@@ -320,6 +332,114 @@ export async function deletePayment(
     if (error instanceof AsaasError && error.status === 404) return;
     throw error;
   }
+}
+
+// ---------------------------------------------------------- subscriptions
+
+type BillingType = "PIX" | "CREDIT_CARD";
+
+export async function createSubscription(
+  apiKey: string,
+  input: {
+    customer: string;
+    billingType: BillingType;
+    valueCents: number;
+    nextDueDate: string;
+    externalReference: string;
+    description: string;
+  },
+  fetchImpl: Fetch = fetch,
+): Promise<{ id: string }> {
+  const raw = await call<{ id: string }>(fetchImpl, apiKey, "/subscriptions", {
+    method: "POST",
+    body: {
+      customer: input.customer,
+      billingType: input.billingType,
+      value: input.valueCents / 100,
+      nextDueDate: input.nextDueDate,
+      cycle: "MONTHLY",
+      externalReference: input.externalReference,
+      description: input.description,
+    },
+  });
+  return { id: raw.id };
+}
+
+export async function updateSubscription(
+  apiKey: string,
+  id: string,
+  input: { billingType?: BillingType; valueCents?: number },
+  fetchImpl: Fetch = fetch,
+): Promise<void> {
+  await call<unknown>(
+    fetchImpl,
+    apiKey,
+    `/subscriptions/${encodeURIComponent(id)}`,
+    {
+      method: "PUT",
+      body: {
+        billingType: input.billingType,
+        value:
+          input.valueCents === undefined ? undefined : input.valueCents / 100,
+        updatePendingPayments: true,
+      },
+    },
+  );
+}
+
+// A subscription that is already gone (404) counts as deleted.
+export async function deleteSubscription(
+  apiKey: string,
+  id: string,
+  fetchImpl: Fetch = fetch,
+): Promise<void> {
+  try {
+    await call<unknown>(
+      fetchImpl,
+      apiKey,
+      `/subscriptions/${encodeURIComponent(id)}`,
+      { method: "DELETE" },
+    );
+  } catch (error) {
+    if (error instanceof AsaasError && error.status === 404) return;
+    throw error;
+  }
+}
+
+// The customer's subscriptions: lets a retry adopt one whose creation
+// succeeded at Asaas but was never recorded.
+export async function listCustomerSubscriptions(
+  apiKey: string,
+  customerId: string,
+  fetchImpl: Fetch = fetch,
+): Promise<{ id: string; status: string; deleted: boolean }[]> {
+  const raw = await call<{
+    data?: { id: string; status: string; deleted?: boolean }[];
+  }>(
+    fetchImpl,
+    apiKey,
+    `/subscriptions?customer=${encodeURIComponent(customerId)}&limit=100`,
+    { method: "GET" },
+  );
+  return (raw.data ?? []).map((sub) => ({
+    id: sub.id,
+    status: sub.status,
+    deleted: sub.deleted ?? false,
+  }));
+}
+
+export async function listSubscriptionPayments(
+  apiKey: string,
+  id: string,
+  fetchImpl: Fetch = fetch,
+): Promise<AsaasPayment[]> {
+  const raw = await call<{ data?: RawPayment[] }>(
+    fetchImpl,
+    apiKey,
+    `/subscriptions/${encodeURIComponent(id)}/payments?limit=100`, // shortcut: one page of 100, upgrade past 8 years of billing
+    { method: "GET" },
+  );
+  return (raw.data ?? []).map(readPayment);
 }
 
 // Full refund.

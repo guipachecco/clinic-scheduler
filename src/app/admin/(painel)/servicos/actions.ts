@@ -3,7 +3,11 @@
 import { revalidatePath } from "next/cache";
 import * as z from "zod";
 
-import { requireAdmin } from "@/modules/auth/session";
+import {
+  isWritable,
+  READ_ONLY_ERROR,
+  requireAdmin,
+} from "@/modules/auth/session";
 import {
   categoryFormSchema,
   serviceFormSchema,
@@ -58,6 +62,7 @@ export async function createServiceAction(
   input: ServiceFormInput,
 ): Promise<SaveResult> {
   const session = await requireAdmin();
+  if (!(await isWritable(session))) return failure(READ_ONLY_ERROR);
   const parsed = serviceFormSchema.safeParse(input);
   if (!parsed.success) {
     return { ok: false, fieldErrors: collectErrors(parsed.error) };
@@ -82,6 +87,7 @@ export async function updateServiceAction(
   input: ServiceFormInput,
 ): Promise<SaveResult> {
   const session = await requireAdmin();
+  if (!(await isWritable(session))) return failure(READ_ONLY_ERROR);
   if (!idSchema.safeParse(id).success) return failure(GENERIC_ERROR);
   const parsed = serviceFormSchema.safeParse(input);
   if (!parsed.success) {
@@ -110,6 +116,7 @@ export async function createCategoryAction(
   input: CategoryFormInput,
 ): Promise<CategoryResult> {
   const session = await requireAdmin();
+  if (!(await isWritable(session))) return failure(READ_ONLY_ERROR);
   const parsed = categoryFormSchema.safeParse(input);
   if (!parsed.success) {
     return { ok: false, fieldErrors: collectErrors(parsed.error) };
@@ -135,6 +142,7 @@ export async function updateCategoryAction(
   input: CategoryFormInput,
 ): Promise<CategoryResult> {
   const session = await requireAdmin();
+  if (!(await isWritable(session))) return failure(READ_ONLY_ERROR);
   if (!idSchema.safeParse(id).success) return failure(GENERIC_ERROR);
   const parsed = categoryFormSchema.safeParse(input);
   if (!parsed.success) {

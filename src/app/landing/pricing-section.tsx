@@ -1,3 +1,6 @@
+import type { Route } from "next";
+import Link from "next/link";
+
 import { cn } from "@/lib/utils";
 
 import { RiseIn } from "./motion";
@@ -46,11 +49,9 @@ function Cell({ value }: { value: boolean | string }) {
   );
 }
 
-// The plans and their prices. The launch price shows until the switch-over
-// date. The switch relies on "/" being rendered per request (connection() in
-// the root layout); caching "/" would break it.
+// The plans and their prices (the same ones /comecar charges).
 export function PricingSection() {
-  const { launch, plans } = pricingFor(new Date());
+  const { plans } = pricingFor(new Date());
 
   return (
     <section
@@ -112,11 +113,6 @@ export function PricingSection() {
                       </span>
                       <span className="ml-1 text-xl opacity-70">/mês</span>
                     </p>
-                    {launch ? (
-                      <p className="mt-2 text-sm opacity-60">
-                        (preço de lançamento)
-                      </p>
-                    ) : null}
                     <ul className="mt-5 mb-7 flex-1 space-y-2 text-base leading-snug">
                       {plan.includes.map((item) => (
                         <li key={item} className="flex gap-2.5">
@@ -133,17 +129,15 @@ export function PricingSection() {
                         </li>
                       ))}
                     </ul>
-                    <a
-                      href={plan.ctaHref}
-                      target="_blank"
-                      rel="noopener noreferrer"
+                    <Link
+                      href={plan.ctaHref as Route}
                       className={cn(
                         "inline-flex min-h-14 items-center justify-center rounded-full px-7 font-heading text-lg font-bold transition-transform duration-200 outline-none hover:-translate-y-0.5 focus-visible:ring-4",
                         look.button,
                       )}
                     >
                       {plan.ctaLabel}
-                    </a>
+                    </Link>
                   </article>
                 </RiseIn>
               </li>
@@ -204,15 +198,12 @@ export function PricingSection() {
         </details>
 
         <div className="mt-8 flex flex-wrap items-center gap-3">
-          <Sticker className="bg-[#f5f5f7] px-3 py-1.5">1º mês grátis</Sticker>
+          <Sticker className="bg-[#f5f5f7] px-3 py-1.5">
+            1º mês por R$ 5
+          </Sticker>
           <Sticker className="bg-[#f5f5f7] px-3 py-1.5">
             Mensagem a mais no WhatsApp: R$ 0,17
           </Sticker>
-          {launch ? (
-            <Sticker className="bg-[#f5c700] px-3 py-1.5 tracking-normal normal-case">
-              Preço de lançamento: quem entra agora mantém por 12 meses
-            </Sticker>
-          ) : null}
         </div>
       </div>
     </section>

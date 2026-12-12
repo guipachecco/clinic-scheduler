@@ -3,7 +3,9 @@
 import * as z from "zod";
 
 import {
+  isWritable,
   moduleActive,
+  READ_ONLY_ERROR,
   requireAdmin,
   type PanelContext,
 } from "@/modules/auth/session";
@@ -55,6 +57,7 @@ export async function savePageAction(
   input: z.input<typeof clinicPageSchema>,
 ): Promise<{ ok: true } | ActionFailure> {
   const session = await requireAdmin();
+  if (!(await isWritable(session))) return failure(READ_ONLY_ERROR);
   const parsed = clinicPageSchema.safeParse(input);
   if (!parsed.success) {
     return { ok: false, fieldErrors: collectErrors(parsed.error) };
@@ -72,6 +75,7 @@ export async function saveLoyaltyAction(
 ): Promise<{ ok: true } | ActionFailure> {
   const session = await moduleSession("loyalty");
   if (!session) return failure(MODULE_OFF_ERROR);
+  if (!(await isWritable(session))) return failure(READ_ONLY_ERROR);
   const parsed = loyaltySchema.safeParse(input);
   if (!parsed.success) {
     return { ok: false, fieldErrors: collectErrors(parsed.error) };
@@ -90,6 +94,7 @@ export async function setReviewHiddenAction(
 ): Promise<{ ok: true } | ActionFailure> {
   const session = await moduleSession("reviews");
   if (!session) return failure(MODULE_OFF_ERROR);
+  if (!(await isWritable(session))) return failure(READ_ONLY_ERROR);
   try {
     const found = await setReviewHidden(
       session.clinicId,

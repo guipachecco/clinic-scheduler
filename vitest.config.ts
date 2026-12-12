@@ -52,6 +52,10 @@ export default defineConfig({
       MP_WEBHOOK_SECRET: "segredo-ficticio-do-webhook",
       // Fictitious Asaas webhook token. The tests pass a fake fetch, never the network.
       ASAAS_WEBHOOK_TOKEN: "token-ficticio-do-webhook-asaas-0123456789",
+      // Fictitious Zemana Asaas account (self-signup); fake fetch only.
+      ZEMANA_ASAAS_API_KEY: "chave-ficticia-da-zemana",
+      ZEMANA_ASAAS_WEBHOOK_TOKEN: "token-ficticio-do-webhook-zemana-0123456789",
+      ZEMANA_BILLING_SECRET: "segredo-ficticio-do-cpf-da-zemana-0123456789",
       // Without WHATSAPP_TOKEN the reminders the tests send are written here.
       WHATSAPP_OUTBOX_DIR: path.join(
         tmpdir(),

@@ -6,6 +6,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { getTheme } from "@/lib/theme-server";
 import { countRequestedFrom } from "@/modules/appointments/appointments";
 import { moduleActive, requireAdmin } from "@/modules/auth/session";
+import { getBilling } from "@/modules/billing/panel";
 import { initialsFor } from "@/modules/branding/palettes";
 import { listActiveAnnouncements } from "@/modules/platform/announcements";
 import { vocabulary } from "@/modules/business-type/vocabulary";
@@ -21,11 +22,13 @@ export default async function PanelLayout({
 }) {
   const session = await requireAdmin();
   const today = DateTime.now().setZone("America/Sao_Paulo").toISODate()!;
-  const [theme, pendingRequests, notices] = await Promise.all([
+  const [theme, pendingRequests, notices, billing] = await Promise.all([
     getTheme(),
     countRequestedFrom(session.clinicId, new Date()),
     // A notice must never take the panel down.
     listActiveAnnouncements(today).catch(() => []),
+    // Never throws (a failure counts as "ok"); root always gets "ok".
+    getBilling(session),
   ]);
   const initial = session.user.name.trim().charAt(0).toUpperCase();
   const navItems: NavItem[] = [
@@ -65,8 +68,19 @@ export default async function PanelLayout({
         ]
       : []),
     { href: "/admin/pagina", label: "Minha página", icon: "page" },
+    // Only clinics that signed up alone pay Zemana through the panel.
+    ...(billing.row
+      ? [
+          {
+            href: "/admin/assinatura",
+            label: "Assinatura",
+            icon: "card",
+          } as const,
+        ]
+      : []),
     { href: "/admin/chamados", label: "Chamados", icon: "help" },
   ];
+  const billingBanner = billingBannerFor(billing, today);
   const switchClinic = session.isRoot ? (
     <Link
       href="/admin/clinicas"
@@ -163,6 +177,7 @@ export default async function PanelLayout({
       </aside>
       {/* A page marked data-layout="wide" (the agenda) gets more room. */}
       <main className="mx-auto w-full max-w-5xl min-w-0 flex-1 bg-background px-4 pt-6 pb-32 has-[[data-layout=wide]]:max-w-[96rem] md:px-8 md:py-8">
+        {billingBanner}
         {notices.length > 0 ? (
           <ul aria-label="Avisos da Zemana" className="mb-5 grid gap-2">
             {notices.map((notice) => (
@@ -198,5 +213,57 @@ export default async function PanelLayout({
         theme={theme}
       />
     </div>
+  );
+}
+
+// The monthly payment of a clinic that signed up alone: a note on the due
+// day (and the two after), then a bar fixed on top; from 7 days late the
+// panel is read-only. Nothing for root nor for clinics without a row.
+function billingBannerFor(
+  { stage, row }: Awaited<ReturnType<typeof getBilling>>,
+  today: string,
+) {
+  if (stage === "ok" || !row) return null;
+  const cancelled = row.status === "cancelled";
+  const pay = (
+    <Link
+      href="/admin/assinatura"
+      className="font-bold underline underline-offset-2"
+    >
+      {cancelled ? "Reativar" : "Pagar"}
+    </Link>
+  );
+  if (stage === "due") {
+    const since = row.overdueSince ?? row.nextDueDate;
+    return (
+      <p
+        role="status"
+        className="mb-5 flex flex-wrap gap-x-3 rounded-2xl border border-[#e5a100]/40 bg-highlight/20 px-4 py-3 text-sm"
+      >
+        {since === today
+          ? "Sua mensalidade vence hoje."
+          : "Sua mensalidade venceu."}{" "}
+        {pay}
+      </p>
+    );
+  }
+  const readOnly = stage === "read_only";
+  return (
+    <p
+      role={readOnly ? "alert" : "status"}
+      className={
+        "sticky top-[3.25rem] z-20 mb-5 flex flex-wrap gap-x-3 rounded-2xl px-4 py-3 text-sm font-medium shadow-md md:top-2 " +
+        (readOnly
+          ? "bg-destructive text-white"
+          : "bg-highlight text-highlight-foreground")
+      }
+    >
+      {readOnly
+        ? cancelled
+          ? "Sua assinatura foi cancelada. O painel está só para leitura."
+          : "Seu painel está só para leitura até a mensalidade ser paga."
+        : "Sua mensalidade está atrasada. Com 7 dias de atraso o painel fica só para leitura."}{" "}
+      {pay}
+    </p>
   );
 }

@@ -1,4 +1,5 @@
 import Image from "next/image";
+import Link from "next/link";
 
 import { cn } from "@/lib/utils";
 
@@ -77,9 +78,30 @@ const buttonTone = {
     "bg-[#f5c700] text-[#2a0081] shadow-[0_1px_3px_rgba(16,16,24,0.08)] focus-visible:ring-white/60",
 } as const;
 
-// "Testar 1 mês grátis": opens the owner's WhatsApp in a new tab.
+const buttonClass =
+  "inline-flex min-h-14 items-center justify-center gap-2.5 rounded-full px-7 font-heading text-lg font-bold transition-transform duration-200 outline-none hover:-translate-y-0.5 focus-visible:ring-4";
+
+// Primary call to action: starts the self-signup (R$ 5 first month by Pix).
 export function QuoteButton({
   tone = "yellow",
+  className,
+}: {
+  tone?: keyof typeof buttonTone;
+  className?: string;
+}) {
+  return (
+    <Link
+      href="/comecar"
+      className={cn(buttonClass, buttonTone[tone], className)}
+    >
+      Começar por R$ 5
+    </Link>
+  );
+}
+
+// Secondary: opens the owner's WhatsApp in a new tab.
+export function TalkButton({
+  tone = "purple",
   className,
 }: {
   tone?: keyof typeof buttonTone;
@@ -90,11 +112,7 @@ export function QuoteButton({
       href={QUOTE_URL}
       target="_blank"
       rel="noopener noreferrer"
-      className={cn(
-        "inline-flex min-h-14 items-center justify-center gap-2.5 rounded-full px-7 font-heading text-lg font-bold transition-transform duration-200 outline-none hover:-translate-y-0.5 focus-visible:ring-4",
-        buttonTone[tone],
-        className,
-      )}
+      className={cn(buttonClass, buttonTone[tone], className)}
     >
       <svg
         width="22"
@@ -110,7 +128,7 @@ export function QuoteButton({
         <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" />
         <path d="M8.5 12h.01M12 12h.01M15.5 12h.01" />
       </svg>
-      Testar 1 mês grátis
+      Falar com a gente
     </a>
   );
 }

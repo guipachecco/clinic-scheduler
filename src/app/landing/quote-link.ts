@@ -5,9 +5,9 @@ export function whatsappUrl(message: string): string {
   return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
 }
 
-// The "Testar 1 mês grátis" buttons.
+// The "Falar com a gente" buttons.
 export const QUOTE_URL = whatsappUrl(
-  "Oi! Vi o site da Zemana e quero testar 1 mês grátis.",
+  "Oi! Vi o site da Zemana e quero falar com vocês.",
 );
 
 // The ad source (utm_source) cut to a short plain word, or null when absent.

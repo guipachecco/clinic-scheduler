@@ -127,4 +127,52 @@ describe("parseServerEnv Asaas", () => {
       }).ASAAS_BASE_URL,
     ).toBe("https://api-sandbox.asaas.com/v3");
   });
+
+  describe("Zemana billing (all or nothing)", () => {
+    const billing = {
+      ZEMANA_ASAAS_API_KEY: "k".repeat(10),
+      ZEMANA_ASAAS_WEBHOOK_TOKEN: "w".repeat(32),
+      ZEMANA_BILLING_SECRET: "s".repeat(32),
+      ASAAS_BASE_URL: "https://api.asaas.com/v3",
+    };
+
+    it("accepts none or all three", () => {
+      expect(() => parseServerEnv(valid)).not.toThrow();
+      expect(() => parseServerEnv({ ...valid, ...billing })).not.toThrow();
+    });
+
+    it("refuses when only some are set", () => {
+      expect(() =>
+        parseServerEnv({
+          ...valid,
+          ZEMANA_BILLING_SECRET: billing.ZEMANA_BILLING_SECRET,
+        }),
+      ).toThrowError(/ZEMANA_ASAAS_API_KEY/);
+    });
+
+    it("refuses short secrets", () => {
+      expect(() =>
+        parseServerEnv({
+          ...valid,
+          ...billing,
+          ZEMANA_BILLING_SECRET: "curto",
+        }),
+      ).toThrowError(/ZEMANA_BILLING_SECRET: deve ter ao menos 32/);
+      expect(() =>
+        parseServerEnv({
+          ...valid,
+          ...billing,
+          ZEMANA_ASAAS_WEBHOOK_TOKEN: "curto",
+        }),
+      ).toThrowError(/ZEMANA_ASAAS_WEBHOOK_TOKEN: deve ter ao menos 32/);
+    });
+
+    it("requires ASAAS_BASE_URL in production when set", () => {
+      const noUrl: Partial<typeof billing> = { ...billing };
+      delete noUrl.ASAAS_BASE_URL;
+      expect(() => parseServerEnv({ ...valid, ...noUrl })).toThrowError(
+        /ASAAS_BASE_URL/,
+      );
+    });
+  });
 });

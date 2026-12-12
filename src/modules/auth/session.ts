@@ -5,6 +5,7 @@ import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
 
 import { auth } from "@/lib/auth";
+import { getBillingStage } from "@/modules/billing/panel";
 import { getClinic, type ClinicSummary } from "@/modules/clinics/clinics";
 import { hasModule, type ClinicModule } from "@/modules/clinics/modules";
 
@@ -104,6 +105,23 @@ export async function requireModule(key: ClinicModule): Promise<PanelContext> {
 // block of an optional module.
 export function moduleActive(ctx: PanelContext, key: ClinicModule): boolean {
   return hasModule(ctx.clinic, key);
+}
+
+export { READ_ONLY_ERROR } from "@/modules/billing/rules";
+
+// False while the clinic's Zemana subscription is 7+ days late (or cancelled
+// past paid_through). Root and clinics without a subscription always write.
+// Writing actions that answer errors refuse with READ_ONLY_ERROR; the actions
+// that skip this check are READ_ONLY_ALLOWED (billing/rules.ts).
+export async function isWritable(ctx: PanelContext): Promise<boolean> {
+  return (await getBillingStage(ctx)) !== "read_only";
+}
+
+// requireAdmin for writing actions that navigate instead of answering.
+export async function requireWritable(): Promise<PanelContext> {
+  const ctx = await requireAdmin();
+  if (!(await isWritable(ctx))) redirect("/admin/assinatura");
+  return ctx;
 }
 
 // Pages and actions that only root may use (managing clinics).

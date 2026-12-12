@@ -9,6 +9,7 @@ import {
 } from "../playwright.config";
 import { resetDatabase } from "../tests/helpers/test-database";
 
+import { startAsaasStub } from "./asaas-stub";
 import { seedClientAreaClinics } from "./client-area-fixtures";
 import {
   FICHA_CLINIC_SLUG,
@@ -42,6 +43,7 @@ import {
 } from "./test-account";
 
 export default async function globalSetup() {
+  const asaasStub = await startAsaasStub();
   await resetDatabase(E2E_DATABASE_URL);
   // E-mails of earlier runs would be read as this run's links.
   await rm(E2E_EMAIL_OUTBOX_DIR, { recursive: true, force: true });
@@ -110,4 +112,5 @@ export default async function globalSetup() {
   } finally {
     await endPools();
   }
+  return () => asaasStub.close();
 }

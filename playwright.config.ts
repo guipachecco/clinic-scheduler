@@ -14,6 +14,10 @@ export const E2E_DATABASE_URL =
   process.env.E2E_DATABASE_URL ??
   "postgres://clinic:clinic@localhost:5432/clinic_scheduler_e2e_test";
 
+// Local fake of Zemana's Asaas account (e2e/asaas-stub.ts), started by the
+// global setup.
+export const E2E_ASAAS_STUB_PORT = 3199;
+
 // E-mails the site sends during the tests (no MAILERSEND_API_KEY): the tests read
 // the links from here.
 export const E2E_EMAIL_OUTBOX_DIR = path.join(
@@ -37,6 +41,13 @@ export const E2E_SERVER_ENV = {
   NEXT_TELEMETRY_DISABLED: "1",
   // Never OpenStreetMap from the tests.
   GEOCODING: "off",
+  // Zemana's own Asaas account, pointed at the local stub (fake values).
+  ASAAS_BASE_URL: `http://127.0.0.1:${E2E_ASAAS_STUB_PORT}`,
+  ZEMANA_ASAAS_API_KEY: "chave-falsa-asaas-apenas-para-testes-e2e",
+  ZEMANA_ASAAS_WEBHOOK_TOKEN:
+    "token-webhook-falso-apenas-para-testes-e2e-0123456789",
+  ZEMANA_BILLING_SECRET:
+    "segredo-cobranca-falso-apenas-para-testes-e2e-0123456789",
 };
 
 export default defineConfig({

@@ -1,32 +1,39 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+
 import { describe, expect, test } from "vitest";
 
-import { COMPARISON, formatBRL, pricingFor } from "./pricing";
+import { COMPARISON, formatBRL, planFromParam, pricingFor } from "./pricing";
 
 describe("pricingFor", () => {
-  test("launch prices until 31/12/2026 23:59 in São Paulo", () => {
-    const r = pricingFor(new Date("2027-01-01T02:59:00Z"));
-    expect(r.launch).toBe(true);
-    expect(r.plans.map((p) => [p.name, p.price, p.regularPrice])).toEqual([
-      ["Vírgula", "R$ 29,90", "R$ 44,90"],
-      ["Ponto", "R$ 59,90", "R$ 69,90"],
-      ["Ponto Final", "R$ 99,00", "R$ 149,90"],
-    ]);
+  test("shows the regular price only, before and after the launch date", () => {
+    for (const d of ["2027-01-01T02:59:00Z", "2027-01-01T03:00:00Z"]) {
+      const r = pricingFor(new Date(d));
+      expect(r.plans.map((p) => [p.name, p.price, p.regularPrice])).toEqual([
+        ["Vírgula", "R$ 44,90", null],
+        ["Ponto", "R$ 69,90", null],
+        ["Ponto Final", "R$ 149,90", null],
+      ]);
+    }
   });
-  test("regular prices from 01/01/2027 00:00 in São Paulo", () => {
-    const r = pricingFor(new Date("2027-01-01T03:00:00Z"));
-    expect(r.launch).toBe(false);
-    expect(r.plans.map((p) => [p.price, p.regularPrice])).toEqual([
-      ["R$ 44,90", null],
-      ["R$ 69,90", null],
-      ["R$ 149,90", null],
-    ]);
+  test("no landing file promises something free", () => {
+    for (const f of readdirSync(__dirname)) {
+      if (!/\.tsx?$/.test(f) || f.endsWith(".test.ts")) continue;
+      expect(readFileSync(join(__dirname, f), "utf8"), f).not.toMatch(
+        /gr[aá]tis/i,
+      );
+    }
   });
-  test("each plan opens WhatsApp naming the plan", () => {
+  test("each plan card starts the signup with that plan", () => {
     const [virgula, , pontoFinal] = pricingFor(new Date("2026-11-12")).plans;
     expect(virgula!.ctaLabel).toBe("Quero o Vírgula");
-    expect(decodeURIComponent(pontoFinal!.ctaHref)).toBe(
-      "https://wa.me/5547991037244?text=Oi! Quero o plano Ponto Final da Zemana.",
-    );
+    expect(pontoFinal!.ctaHref).toBe("/comecar?plano=ponto-final");
+  });
+  test("planFromParam accepts only plan ids", () => {
+    expect(planFromParam("ponto")).toBe("ponto");
+    for (const v of ["x", "", undefined, ["ponto"]]) {
+      expect(planFromParam(v)).toBeUndefined();
+    }
   });
   test("WhatsApp messages included: 50, 150 and 300", () => {
     const plans = pricingFor(new Date("2026-11-12")).plans;

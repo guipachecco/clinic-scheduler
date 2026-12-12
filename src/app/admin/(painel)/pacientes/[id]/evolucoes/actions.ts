@@ -7,6 +7,8 @@ import * as z from "zod";
 import type { Actor } from "@/modules/anamnesis/anamnesis";
 import {
   getPanelContext,
+  isWritable,
+  READ_ONLY_ERROR,
   requireAdmin,
   type PanelContext,
 } from "@/modules/auth/session";
@@ -62,6 +64,8 @@ export async function openForAppointmentAction(
   appointmentId: string,
 ): Promise<OpenResult> {
   const session = await requireAdmin();
+  if (!(await isWritable(session)))
+    return { ok: false, message: READ_ONLY_ERROR };
   const failure = {
     ok: false,
     message: "Não foi possível abrir a evolução. Tente novamente.",
@@ -85,6 +89,8 @@ export async function createLooseAction(
   patientId: string,
 ): Promise<OpenResult> {
   const session = await requireAdmin();
+  if (!(await isWritable(session)))
+    return { ok: false, message: READ_ONLY_ERROR };
   const failure = {
     ok: false,
     message: "Não foi possível criar a evolução. Tente novamente.",
@@ -117,6 +123,7 @@ export async function saveNoteAction(
 ): Promise<SaveResult> {
   const session = await getPanelContext();
   if (!session) return { ok: false, reason: "session" };
+  if (!(await isWritable(session))) return { ok: false, reason: "error" };
   const version = versionSchema.safeParse(expectedUpdatedAt);
   if (!validIds(patientId, id) || !version.success) {
     return { ok: false, reason: "error" };
@@ -150,6 +157,7 @@ export async function completeNoteAction(
 ): Promise<CompleteResult> {
   const session = await getPanelContext();
   if (!session) return { ok: false, reason: "session" };
+  if (!(await isWritable(session))) return { ok: false, reason: "error" };
   const version = versionSchema.safeParse(expectedUpdatedAt);
   if (!validIds(patientId, id) || !version.success) {
     return { ok: false, reason: "error" };
@@ -176,6 +184,7 @@ export async function deleteNoteAction(
 ): Promise<SimpleResult> {
   const session = await getPanelContext();
   if (!session) return { ok: false, reason: "session" };
+  if (!(await isWritable(session))) return { ok: false, reason: "error" };
   if (!validIds(patientId, id)) return { ok: false, reason: "error" };
   let deleted = false;
   try {
@@ -196,6 +205,7 @@ export async function addAddendumAction(
 ): Promise<SimpleResult> {
   const session = await getPanelContext();
   if (!session) return { ok: false, reason: "session" };
+  if (!(await isWritable(session))) return { ok: false, reason: "error" };
   if (!validIds(patientId, id)) return { ok: false, reason: "error" };
   try {
     const result = await addAddendum(

@@ -2,7 +2,6 @@ import { expect, test } from "@playwright/test";
 import { Client } from "pg";
 
 import { E2E_DATABASE_URL } from "../playwright.config";
-import { LAUNCH_ENDS_AT } from "../src/app/landing/pricing";
 
 import { clearRateLimits } from "./helpers";
 import { TEST_ADMIN } from "./test-account";
@@ -10,11 +9,8 @@ import { TEST_ADMIN } from "./test-account";
 // The Zemana landing page at /, on a 360 px phone.
 test.use({ viewport: { width: 360, height: 800 } });
 
-// Launch prices (and their stickers) only exist until this moment.
-const launchOver = () => Date.now() >= LAUNCH_ENDS_AT.getTime();
-
 const QUOTE_URL = `https://wa.me/5547991037244?text=${encodeURIComponent(
-  "Oi! Vi o site da Zemana e quero testar 1 mês grátis.",
+  "Oi! Vi o site da Zemana e quero falar com vocês.",
 )}`;
 
 // A fictitious client account, seeded straight into the e2e database.
@@ -43,9 +39,19 @@ test("landing replaces the placeholder", async ({ page }) => {
   await expect(page.locator("h1")).toBeVisible();
 });
 
-test("quote buttons open the WhatsApp with the message", async ({ page }) => {
+test("start buttons go to /comecar", async ({ page }) => {
   await page.goto("/");
-  const buttons = page.getByRole("link", { name: "Testar 1 mês grátis" });
+  const start = page.getByRole("link", { name: "Começar por R$ 5" });
+  expect(await start.count()).toBeGreaterThanOrEqual(2);
+  for (const button of await start.all()) {
+    await expect(button).toHaveAttribute("href", "/comecar");
+    await expect(button).not.toHaveAttribute("target", "_blank");
+  }
+});
+
+test("talk buttons open the WhatsApp with the message", async ({ page }) => {
+  await page.goto("/");
+  const buttons = page.getByRole("link", { name: "Falar com a gente" });
   expect(await buttons.count()).toBeGreaterThanOrEqual(2);
   for (const button of await buttons.all()) {
     await expect(button).toHaveAttribute("href", QUOTE_URL);
@@ -122,24 +128,18 @@ test("no horizontal scroll at 360 px", async ({ page }) => {
   expect(width).toBeLessThanOrEqual(360);
 });
 
-test("pricing shows the three plans with launch price and plan WhatsApp", async ({
+test("pricing shows the three plans with the new prices and plan WhatsApp", async ({
   page,
 }) => {
-  test.skip(launchOver(), "launch over");
   await page.goto("/");
   const section = page.getByRole("region", { name: "Sem letra miúda." });
   await expect(section.getByTestId("plan-card")).toHaveCount(3);
-  await expect(section.getByText("R$ 29,90", { exact: true })).toBeVisible();
-  await expect(section.getByText("R$ 99,00", { exact: true })).toBeVisible();
-  await expect(section.getByText("R$ 59,90", { exact: true })).toBeVisible();
-  await expect(section.getByText("1º mês grátis")).toBeVisible();
-  await expect(section.getByText(/mantém por 12 meses/i)).toBeVisible();
+  await expect(section.getByText("R$ 44,90", { exact: true })).toBeVisible();
+  await expect(section.getByText("R$ 149,90", { exact: true })).toBeVisible();
+  await expect(section.getByText("R$ 69,90", { exact: true })).toBeVisible();
   const cta = section.getByRole("link", { name: "Quero o Ponto Final" });
-  await expect(cta).toHaveAttribute(
-    "href",
-    `https://wa.me/5547991037244?text=${encodeURIComponent("Oi! Quero o plano Ponto Final da Zemana.")}`,
-  );
-  await expect(cta).toHaveAttribute("target", "_blank");
+  await expect(cta).toHaveAttribute("href", "/comecar?plano=ponto-final");
+  await expect(cta).not.toHaveAttribute("target", "_blank");
 });
 
 test("inside tabs switch the screenshot", async ({ page }) => {
@@ -221,10 +221,9 @@ test("reduced motion shows the page static and readable", async ({
   await context.close();
 });
 
-test("reduced motion shows the plan cards with the launch price", async ({
+test("reduced motion shows the plan cards with the price", async ({
   browser,
 }) => {
-  test.skip(launchOver(), "launch over");
   const context = await browser.newContext({
     reducedMotion: "reduce",
     viewport: { width: 360, height: 800 },
@@ -237,7 +236,7 @@ test("reduced motion shows the plan cards with the launch price", async ({
     await card.scrollIntoViewIfNeeded();
     await expect(card).toHaveCSS("opacity", "1");
   }
-  await expect(page.getByText("R$ 29,90", { exact: true })).toBeVisible();
+  await expect(page.getByText("R$ 44,90", { exact: true })).toBeVisible();
   await context.close();
 });
 
@@ -276,10 +275,9 @@ test("feature cards show without JavaScript", async ({ browser }) => {
   await context.close();
 });
 
-test("plan cards show with the launch price without JavaScript", async ({
+test("plan cards show with the price without JavaScript", async ({
   browser,
 }) => {
-  test.skip(launchOver(), "launch over");
   const context = await browser.newContext({
     javaScriptEnabled: false,
     viewport: { width: 360, height: 800 },
@@ -291,7 +289,7 @@ test("plan cards show with the launch price without JavaScript", async ({
   for (const card of await plans.all()) {
     await expect(card).toHaveCSS("opacity", "1");
   }
-  await expect(page.getByText("R$ 29,90", { exact: true })).toBeVisible();
+  await expect(page.getByText("R$ 44,90", { exact: true })).toBeVisible();
   await context.close();
 });
 
@@ -305,7 +303,7 @@ test("metadata names Zemana and shares the generated image", async ({
   );
   await expect(page.locator("meta[name=description]")).toHaveAttribute(
     "content",
-    /Planos a partir de R\$ \d+,\d{2} por mês, com o 1º mês grátis/,
+    /Planos a partir de R\$ \d+,\d{2} por mês, com o 1º mês por R\$ 5/,
   );
   const ogImage = await page
     .locator('meta[property="og:image"]')

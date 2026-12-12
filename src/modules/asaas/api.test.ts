@@ -3,12 +3,17 @@ import { describe, expect, it } from "vitest";
 import {
   AsaasError,
   createPixPayment,
+  createSubscription,
   deletePayment,
+  deleteSubscription,
+  listCustomerSubscriptions,
   getCommercialInfo,
   getPayment,
   getWalletId,
+  listSubscriptionPayments,
   listWebhooks,
   saveWebhook,
+  updateSubscription,
   type Fetch,
 } from "./api";
 
@@ -170,5 +175,126 @@ describe("asaas api", () => {
     await expect(deletePayment("k", "pay_1", failing.impl)).rejects.toThrow(
       AsaasError,
     );
+  });
+
+  it("createSubscription posts a MONTHLY subscription in reais", async () => {
+    const { calls, impl } = fakeFetch(200, { id: "sub_1", extra: "x" });
+    await expect(
+      createSubscription(
+        "k",
+        {
+          customer: "cus_1",
+          billingType: "PIX",
+          valueCents: 4490,
+          nextDueDate: "2027-01-12",
+          externalReference: "clinic-1",
+          description: "Zemana",
+        },
+        impl,
+      ),
+    ).resolves.toEqual({ id: "sub_1" });
+    expect(calls[0].method).toBe("POST");
+    expect(calls[0].url).toMatch(/\/subscriptions$/);
+    expect(calls[0].body).toEqual({
+      customer: "cus_1",
+      billingType: "PIX",
+      value: 44.9,
+      nextDueDate: "2027-01-12",
+      cycle: "MONTHLY",
+      externalReference: "clinic-1",
+      description: "Zemana",
+    });
+  });
+
+  it("updateSubscription updates pending payments too", async () => {
+    const { calls, impl } = fakeFetch(200, {});
+    await updateSubscription(
+      "k",
+      "sub_1",
+      { billingType: "CREDIT_CARD", valueCents: 9900 },
+      impl,
+    );
+    expect(calls[0].method).toBe("PUT");
+    expect(calls[0].url).toMatch(/\/subscriptions\/sub_1$/);
+    expect(calls[0].body).toEqual({
+      billingType: "CREDIT_CARD",
+      value: 99,
+      updatePendingPayments: true,
+    });
+  });
+
+  it("deleteSubscription treats 404 as already gone", async () => {
+    const gone = fakeFetch(404, { errors: [{ code: "not_found" }] });
+    await expect(
+      deleteSubscription("k", "sub_1", gone.impl),
+    ).resolves.toBeUndefined();
+    expect(gone.calls[0].method).toBe("DELETE");
+    const failing = fakeFetch(500, {});
+    await expect(
+      deleteSubscription("k", "sub_1", failing.impl),
+    ).rejects.toThrow(AsaasError);
+  });
+
+  it("listCustomerSubscriptions reads the customer's subscriptions", async () => {
+    const { calls, impl } = fakeFetch(200, {
+      data: [
+        { id: "sub_old", status: "INACTIVE" },
+        { id: "sub_1", status: "ACTIVE", deleted: true },
+      ],
+    });
+    expect(await listCustomerSubscriptions("k", "cus_1", impl)).toEqual([
+      { id: "sub_old", status: "INACTIVE", deleted: false },
+      { id: "sub_1", status: "ACTIVE", deleted: true },
+    ]);
+    expect(calls[0].method).toBe("GET");
+    expect(calls[0].url).toMatch(/\/subscriptions\?customer=cus_1&limit=100$/);
+  });
+
+  it("listSubscriptionPayments maps the new payment fields", async () => {
+    const { calls, impl } = fakeFetch(200, {
+      data: [
+        {
+          id: "pay_1",
+          status: "PENDING",
+          value: 44.9,
+          dueDate: "2027-01-12",
+          invoiceUrl: "https://x.test/i/1",
+          subscription: "sub_1",
+          externalReference: "clinic-1",
+        },
+        { id: "pay_2", status: "PENDING", value: 1 },
+      ],
+    });
+    const payments = await listSubscriptionPayments("k", "sub_1", impl);
+    expect(calls[0].url).toMatch(
+      /\/subscriptions\/sub_1\/payments\?limit=100$/,
+    );
+    expect(payments[0]).toEqual({
+      id: "pay_1",
+      status: "PENDING",
+      valueCents: 4490,
+      externalReference: "clinic-1",
+      subscription: "sub_1",
+      dueDate: "2027-01-12",
+      invoiceUrl: "https://x.test/i/1",
+      deleted: false,
+    });
+    expect(payments[1]).toMatchObject({
+      subscription: null,
+      dueDate: null,
+      invoiceUrl: null,
+    });
+  });
+
+  it("subscription errors never contain the api key", async () => {
+    const { impl } = fakeFetch(400, { errors: [{ code: "bad" }] });
+    const error = await updateSubscription(
+      "SECRET-KEY",
+      "sub_1",
+      {},
+      impl,
+    ).catch((e) => e);
+    expect(error).toBeInstanceOf(AsaasError);
+    expect(error.message).not.toContain("SECRET-KEY");
   });
 });

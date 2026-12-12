@@ -7,3 +7,4 @@ export * from "./anamnesis";
 export * from "./stock";
 export * from "./platform";
 export * from "./clinical-notes";
+export * from "./billing";

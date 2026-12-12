@@ -4,7 +4,9 @@ import { revalidatePath } from "next/cache";
 import * as z from "zod";
 
 import {
+  isWritable,
   moduleActive,
+  READ_ONLY_ERROR,
   requireAdmin,
   type PanelContext,
 } from "@/modules/auth/session";
@@ -71,6 +73,7 @@ export async function createProductAction(
 ): Promise<SaveResult> {
   const session = await productsSession();
   if (!session) return failure(MODULE_OFF_ERROR);
+  if (!(await isWritable(session))) return failure(READ_ONLY_ERROR);
   const parsed = productFormSchema.safeParse(input);
   if (!parsed.success) {
     return { ok: false, fieldErrors: collectErrors(parsed.error) };
@@ -96,6 +99,7 @@ export async function updateProductAction(
 ): Promise<SaveResult> {
   const session = await productsSession();
   if (!session) return failure(MODULE_OFF_ERROR);
+  if (!(await isWritable(session))) return failure(READ_ONLY_ERROR);
   if (!idSchema.safeParse(id).success) return failure(GENERIC_ERROR);
   const parsed = productFormSchema.safeParse(input);
   if (!parsed.success) {
@@ -123,6 +127,7 @@ export async function updateProductAction(
 export async function deleteProductAction(id: string): Promise<SaveResult> {
   const session = await productsSession();
   if (!session) return failure(MODULE_OFF_ERROR);
+  if (!(await isWritable(session))) return failure(READ_ONLY_ERROR);
   if (!idSchema.safeParse(id).success) {
     return failure("Produto não encontrado.");
   }
@@ -145,6 +150,7 @@ export async function deleteProductAction(id: string): Promise<SaveResult> {
 export async function addExampleProductsAction(): Promise<SaveResult> {
   const session = await productsSession();
   if (!session) return failure(MODULE_OFF_ERROR);
+  if (!(await isWritable(session))) return failure(READ_ONLY_ERROR);
   try {
     await addExampleProducts(session.clinicId);
   } catch {
@@ -174,6 +180,7 @@ export async function recordEntryAction(
 ): Promise<StockActionResult> {
   const session = await productsSession();
   if (!session) return stockFailure(MODULE_OFF_ERROR);
+  if (!(await isWritable(session))) return stockFailure(READ_ONLY_ERROR);
   if (!idSchema.safeParse(productId).success) {
     return stockFailure("Produto não encontrado.");
   }
@@ -210,6 +217,7 @@ export async function reverseMovementAction(
 ): Promise<SaveResult> {
   const session = await productsSession();
   if (!session) return failure(MODULE_OFF_ERROR);
+  if (!(await isWritable(session))) return failure(READ_ONLY_ERROR);
   if (!idSchema.safeParse(movementId).success) {
     return failure("Movimento não encontrado.");
   }
@@ -235,6 +243,7 @@ export async function createProductCategoryAction(
 ): Promise<SaveResult> {
   const session = await productsSession();
   if (!session) return failure(MODULE_OFF_ERROR);
+  if (!(await isWritable(session))) return failure(READ_ONLY_ERROR);
   const parsed = productCategoryFormSchema.safeParse(input);
   if (!parsed.success) {
     return { ok: false, fieldErrors: collectErrors(parsed.error) };
@@ -260,6 +269,7 @@ export async function updateProductCategoryAction(
 ): Promise<SaveResult> {
   const session = await productsSession();
   if (!session) return failure(MODULE_OFF_ERROR);
+  if (!(await isWritable(session))) return failure(READ_ONLY_ERROR);
   if (!idSchema.safeParse(id).success) return failure(GENERIC_ERROR);
   const parsed = productCategoryFormSchema.safeParse(input);
   if (!parsed.success) {

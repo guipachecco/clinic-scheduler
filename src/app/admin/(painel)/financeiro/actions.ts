@@ -4,7 +4,9 @@ import { revalidatePath } from "next/cache";
 import * as z from "zod";
 
 import {
+  isWritable,
   moduleActive,
+  READ_ONLY_ERROR,
   requireAdmin,
   type PanelContext,
 } from "@/modules/auth/session";
@@ -102,6 +104,8 @@ export async function saveQuoteAction(
 ): Promise<ActionResult> {
   const session = await financeSession();
   if (!session) return MODULE_OFF;
+  if (!(await isWritable(session)))
+    return { ok: false, formError: READ_ONLY_ERROR };
   const { clinicId, user } = session;
   const parsed = quoteFormSchema.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
@@ -121,6 +125,8 @@ export async function quoteStatusAction(
 ): Promise<ActionResult> {
   const session = await financeSession();
   if (!session) return MODULE_OFF;
+  if (!(await isWritable(session)))
+    return { ok: false, formError: READ_ONLY_ERROR };
   const { clinicId, user } = session;
   if (
     !idSchema.safeParse(id).success ||
@@ -134,6 +140,8 @@ export async function quoteStatusAction(
 export async function duplicateQuoteAction(id: string): Promise<ActionResult> {
   const session = await financeSession();
   if (!session) return MODULE_OFF;
+  if (!(await isWritable(session)))
+    return { ok: false, formError: READ_ONLY_ERROR };
   const { clinicId, user } = session;
   if (!idSchema.safeParse(id).success)
     return { ok: false, formError: GENERIC_ERROR };
@@ -152,6 +160,8 @@ export async function approveQuoteAction(
 ): Promise<ActionResult> {
   const session = await financeSession();
   if (!session) return MODULE_OFF;
+  if (!(await isWritable(session)))
+    return { ok: false, formError: READ_ONLY_ERROR };
   const { clinicId, user } = session;
   if (!idSchema.safeParse(id).success)
     return { ok: false, formError: GENERIC_ERROR };
@@ -176,6 +186,8 @@ export async function receivePaymentAction(
 ): Promise<ActionResult> {
   const session = await financeSession();
   if (!session) return MODULE_OFF;
+  if (!(await isWritable(session)))
+    return { ok: false, formError: READ_ONLY_ERROR };
   const { clinicId, user } = session;
   const parsed = paymentSchema.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
@@ -188,6 +200,8 @@ export async function reversePaymentAction(
 ): Promise<ActionResult> {
   const session = await financeSession();
   if (!session) return MODULE_OFF;
+  if (!(await isWritable(session)))
+    return { ok: false, formError: READ_ONLY_ERROR };
   const { clinicId, user } = session;
   const parsed = reasonSchema.safeParse(reason);
   if (!parsed.success) return invalid(parsed.error);
@@ -211,6 +225,8 @@ export async function createChargeAction(
 ): Promise<ChargeActionResult> {
   const session = await financeSession();
   if (!session) return MODULE_OFF;
+  if (!(await isWritable(session)))
+    return { ok: false, formError: READ_ONLY_ERROR };
   const { clinicId, clinic, user } = session;
   if (!idSchema.safeParse(installmentId).success) {
     return { ok: false, formError: GENERIC_ERROR };
@@ -245,6 +261,8 @@ export async function createChargeAction(
 export async function disconnectMercadoPagoAction(): Promise<ActionResult> {
   const session = await financeSession();
   if (!session) return MODULE_OFF;
+  if (!(await isWritable(session)))
+    return { ok: false, formError: READ_ONLY_ERROR };
   const { clinicId, user } = session;
   return run(async () => {
     await disconnect(clinicId, user.id);
@@ -259,6 +277,8 @@ export async function createReceiptAction(
 ): Promise<ActionResult> {
   const session = await financeSession();
   if (!session) return MODULE_OFF;
+  if (!(await isWritable(session)))
+    return { ok: false, formError: READ_ONLY_ERROR };
   const { clinicId, user } = session;
   const parsed = receiptSchema.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
@@ -271,6 +291,8 @@ export async function reverseReceiptAction(
 ): Promise<ActionResult> {
   const session = await financeSession();
   if (!session) return MODULE_OFF;
+  if (!(await isWritable(session)))
+    return { ok: false, formError: READ_ONLY_ERROR };
   const { clinicId, user } = session;
   const parsed = reasonSchema.safeParse(reason);
   if (!parsed.success) return invalid(parsed.error);
@@ -286,6 +308,8 @@ export async function cancelSaleAction(
 ): Promise<ActionResult> {
   const session = await financeSession();
   if (!session) return MODULE_OFF;
+  if (!(await isWritable(session)))
+    return { ok: false, formError: READ_ONLY_ERROR };
   const { clinicId, user } = session;
   const reason = reasonSchema.safeParse(input.reason);
   if (!reason.success) return invalid(reason.error);
@@ -311,6 +335,8 @@ export async function reviseSaleAction(
 ): Promise<ActionResult> {
   const session = await financeSession();
   if (!session) return MODULE_OFF;
+  if (!(await isWritable(session)))
+    return { ok: false, formError: READ_ONLY_ERROR };
   const { clinicId, user } = session;
   if (!idSchema.safeParse(saleId).success) {
     return { ok: false, formError: GENERIC_ERROR };
@@ -327,6 +353,8 @@ export async function reviseSaleAction(
 export async function handOverAllAction(saleId: string): Promise<ActionResult> {
   const session = await financeSession();
   if (!session || !moduleActive(session, "products")) return MODULE_OFF;
+  if (!(await isWritable(session)))
+    return { ok: false, formError: READ_ONLY_ERROR };
   const { clinicId, user } = session;
   if (!idSchema.safeParse(saleId).success) {
     return { ok: false, formError: "Venda não encontrada." };
@@ -346,6 +374,8 @@ export async function scheduleSessionsAction(
 ): Promise<ActionResult> {
   const session = await financeSession();
   if (!session) return MODULE_OFF;
+  if (!(await isWritable(session)))
+    return { ok: false, formError: READ_ONLY_ERROR };
   const { clinicId, user } = session;
   const parsed = scheduleSessionsSchema.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
@@ -359,6 +389,8 @@ export async function createExpenseAction(
 ): Promise<ActionResult> {
   const session = await financeSession();
   if (!session) return MODULE_OFF;
+  if (!(await isWritable(session)))
+    return { ok: false, formError: READ_ONLY_ERROR };
   const { clinicId, user } = session;
   const parsed = expenseSchema.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
@@ -371,6 +403,8 @@ export async function cancelExpenseAction(
 ): Promise<ActionResult> {
   const session = await financeSession();
   if (!session) return MODULE_OFF;
+  if (!(await isWritable(session)))
+    return { ok: false, formError: READ_ONLY_ERROR };
   const { clinicId, user } = session;
   const parsed = reasonSchema.safeParse(reason);
   if (!parsed.success) return invalid(parsed.error);
