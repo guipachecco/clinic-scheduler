@@ -25,7 +25,7 @@ export function AuthArt({
   return (
     <div
       aria-hidden="true"
-      className="relative hidden min-h-[calc(100svh-4.5rem)] overflow-hidden bg-[#f7f5f8] text-[#1d1530] lg:block lg:self-stretch"
+      className="relative hidden min-h-[calc(100svh-4.5rem)] overflow-clip bg-[#f7f5f8] text-[#1d1530] lg:block lg:self-stretch"
     >
       <Mesh className="-top-40 -left-52 size-[46rem]" />
       <Float3D
@@ -46,7 +46,8 @@ export function AuthArt({
         className="absolute bottom-40 left-12 w-16"
       />
 
-      <div className="relative mx-auto flex h-full max-w-2xl flex-col justify-center gap-8 px-10 py-16 xl:px-14">
+      {/* Sticky so a long form (sign-up) scrolls past it; overflow-clip above keeps sticky working. */}
+      <div className="sticky top-[4.5rem] mx-auto flex min-h-[calc(100svh-4.5rem)] max-w-2xl flex-col justify-center gap-8 px-10 py-16 xl:px-14">
         <Sticker className="w-fit">{sticker}</Sticker>
         <p className={`${displayClass} text-[clamp(3.5rem,5.4vw,6.25rem)]`}>
           {lines.map((line, index) => (
