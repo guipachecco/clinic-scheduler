@@ -42,6 +42,7 @@ export default async function PixPage({
       <PixWaiter
         draftId={id}
         email={draft.email}
+        expiresAt={draft.expiresAt}
         initialStatus={draft.status}
         pix={draft.pix}
         helpUrl={QUOTE_URL}

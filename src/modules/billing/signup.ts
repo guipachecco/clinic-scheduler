@@ -46,6 +46,8 @@ import { zemanaApiKey } from "./zemana-asaas";
 // account or a refund. Logs carry ids and Asaas codes only.
 
 export const SIGNUP_START_LIMIT: RateLimit = { window: 600, max: 5 };
+// The Pix screen asks every 5 s (12 a minute); each ask reads Asaas.
+export const SIGNUP_POLL_LIMIT: RateLimit = { window: 60, max: 20 };
 
 export type DraftStatus = (typeof signupDrafts.$inferSelect)["status"];
 
@@ -175,11 +177,12 @@ export async function startSignup(
       )
     ).id;
   } catch (error) {
-    if (!(error instanceof AsaasError)) throw error;
+    // Timeouts and network errors too: she gets a message, never a silent form.
     logger.warn("cobranca: Pix do cadastro não criado", {
       draftId,
-      status: error.status,
-      codes: error.codes,
+      status: error instanceof AsaasError ? error.status : undefined,
+      codes: error instanceof AsaasError ? error.codes : undefined,
+      error: error instanceof Error ? error.name : "unknown",
     });
     return {
       ok: false,
@@ -214,6 +217,7 @@ export async function getSignupPix(
 ): Promise<{
   status: DraftStatus;
   email: string;
+  expiresAt: string;
   pix: { payload: string; encodedImage: string } | null;
 } | null> {
   if (!UUID_PATTERN.test(draftId)) return null;
@@ -239,7 +243,12 @@ export async function getSignupPix(
       });
     }
   }
-  return { status: draft.status, email: draft.email, pix };
+  return {
+    status: draft.status,
+    email: draft.email,
+    expiresAt: draft.expiresAt.toISOString(),
+    pix,
+  };
 }
 
 type Draft = typeof signupDrafts.$inferSelect;

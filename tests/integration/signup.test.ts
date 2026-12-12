@@ -1,6 +1,8 @@
 import { eq, like, sql } from "drizzle-orm";
 import { DateTime } from "luxon";
-import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { pollSignupAction } from "@/app/(zemana)/comecar/actions";
 
 import { db, endPools } from "@/db/owner";
 import { clinics, signupDrafts, users, zemanaSubscriptions } from "@/db/schema";
@@ -205,7 +207,21 @@ describe("startSignup", () => {
       status: "pending",
       email: data.email,
       pix: { payload: `copia-e-cola-${draft.asaasPaymentId}` },
+      // The screen stops asking once the draft expires.
+      expiresAt: draft.expiresAt.toISOString(),
     });
+  });
+
+  it("answers a form error when Asaas times out", async () => {
+    const timeout = (async () => {
+      throw new DOMException("timeout fictício", "TimeoutError");
+    }) as typeof fetch;
+    expect(await startSignup(input(), ip(), timeout)).toEqual({
+      ok: false,
+      formError:
+        "Não foi possível gerar o Pix agora. Tente de novo em alguns minutos.",
+    });
+    expect(await db.select().from(signupDrafts)).toEqual([]);
   });
 
   it("refuses an invalid CPF, a reserved or taken slug", async () => {
@@ -388,6 +404,20 @@ describe("confirmSignup", () => {
       await db.select().from(users).where(eq(users.email, data.email)),
     ).toEqual([]);
     expect((await draftOf(draftId)).status).toBe("pending");
+  });
+
+  it("polls Asaas at most 20 times a minute per draft", async () => {
+    const asaas = fakeAsaas();
+    const { draftId } = await started(asaas);
+    vi.stubGlobal("fetch", asaas.fetchImpl);
+    try {
+      for (let i = 0; i < 21; i++) {
+        expect(await pollSignupAction(draftId)).toBe("pending");
+      }
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    expect(asaas.count("GET", /^\/payments\/[^/]+$/)).toBe(20);
   });
 
   it("answers not_found for an unknown draft", async () => {

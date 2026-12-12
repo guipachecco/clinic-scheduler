@@ -57,7 +57,14 @@ export function SignupForm({
 
   async function onSubmit(values: SignupInput) {
     setFormError(null);
-    const result = await startSignupAction(values);
+    let result;
+    try {
+      result = await startSignupAction(values);
+    } catch {
+      // isSubmitting goes back to false once this returns.
+      setFormError("Não deu certo agora. Tente de novo em instantes.");
+      return;
+    }
     if (result.ok) {
       router.push(`/comecar/pix/${result.draftId}` as Route);
       return;

@@ -18,16 +18,19 @@ const linkClass =
 type Outcome = "pending" | "done" | "refunded" | "not_found";
 
 // The Pix screen: QR + copia-e-cola while it waits, asking the server every
-// 5 s whether the payment arrived; stops on any final answer.
+// 5 s whether the payment arrived; stops on any final answer, and once the
+// draft has expired (or there is no Pix to pay).
 export function PixWaiter({
   draftId,
   email,
+  expiresAt,
   initialStatus,
   pix,
   helpUrl,
 }: {
   draftId: string;
   email: string;
+  expiresAt: string;
   initialStatus: string;
   pix: { payload: string; encodedImage: string } | null;
   helpUrl: string;
@@ -40,13 +43,17 @@ export function PixWaiter({
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
-    if (outcome !== "pending") return;
+    if (outcome !== "pending" || !pix) return;
     const timer = setInterval(async () => {
+      if (Date.now() >= Date.parse(expiresAt)) {
+        setOutcome("not_found");
+        return;
+      }
       const next = await pollSignupAction(draftId);
       if (next !== "pending") setOutcome(next);
     }, POLL_MS);
     return () => clearInterval(timer);
-  }, [draftId, outcome]);
+  }, [draftId, outcome, pix, expiresAt]);
 
   if (outcome === "done") {
     return (
