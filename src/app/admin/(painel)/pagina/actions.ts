@@ -114,7 +114,6 @@ export async function redeemLoyaltyAction(
 ): Promise<{ ok: true } | ActionFailure> {
   const session = await moduleSession("loyalty");
   if (!session) return failure(MODULE_OFF_ERROR);
-  if (!(await isWritable(session))) return failure(READ_ONLY_ERROR);
   try {
     const result = await redeemLoyalty(
       session.clinicId,

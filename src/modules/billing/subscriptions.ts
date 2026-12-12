@@ -40,7 +40,14 @@ export async function ensureSubscription(
       .from(zemanaSubscriptions)
       .where(eq(zemanaSubscriptions.clinicId, clinicId))
       .for("update");
-    if (!row || row.asaasSubscriptionId !== null || !row.nextDueDate) return;
+    // Cancelled: never a new charge (cancel takes this same lock).
+    if (
+      !row ||
+      row.status === "cancelled" ||
+      row.asaasSubscriptionId !== null ||
+      !row.nextDueDate
+    )
+      return;
     const plan = row.plan as PlanId;
     try {
       const apiKey = zemanaApiKey();

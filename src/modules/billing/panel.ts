@@ -91,28 +91,34 @@ export async function oldestInvoiceUrl(
 
 // Deletes the subscription at Asaas (pending charges go with it) and marks it
 // cancelled; the panel stays open until paid_through. The Asaas id is kept,
-// so nothing creates the subscription again on its own.
+// so nothing creates the subscription again on its own. The row stays locked
+// (the same lock as ensureSubscription) until the delete is done, so a
+// subscription being created meanwhile is either deleted here or never made.
+// A 404 from Asaas counts as deleted (deleteSubscription).
 export async function cancelZemanaSubscription(
   clinicId: string,
   fetchImpl: Fetch = fetch,
 ): Promise<boolean> {
-  const [row] = await platformDb
-    .select()
-    .from(zemanaSubscriptions)
-    .where(eq(zemanaSubscriptions.clinicId, clinicId));
-  if (!row || row.status === "cancelled") return false;
-  if (row.asaasSubscriptionId) {
-    await deleteSubscription(
-      zemanaApiKey(),
-      row.asaasSubscriptionId,
-      fetchImpl,
-    );
-  }
-  await platformDb
-    .update(zemanaSubscriptions)
-    .set({ status: "cancelled" })
-    .where(eq(zemanaSubscriptions.clinicId, clinicId));
-  return true;
+  return platformDb.transaction(async (tx) => {
+    const [row] = await tx
+      .select()
+      .from(zemanaSubscriptions)
+      .where(eq(zemanaSubscriptions.clinicId, clinicId))
+      .for("update");
+    if (!row || row.status === "cancelled") return false;
+    if (row.asaasSubscriptionId) {
+      await deleteSubscription(
+        zemanaApiKey(),
+        row.asaasSubscriptionId,
+        fetchImpl,
+      );
+    }
+    await tx
+      .update(zemanaSubscriptions)
+      .set({ status: "cancelled" })
+      .where(eq(zemanaSubscriptions.clinicId, clinicId));
+    return true;
+  });
 }
 
 // Only a cancelled subscription: a new one at Asaas, charged from today. If

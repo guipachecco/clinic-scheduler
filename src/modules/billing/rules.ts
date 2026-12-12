@@ -43,6 +43,12 @@ export const READ_ONLY_ALLOWED: ReadonlySet<string> = new Set([
   // cancel, mark attended or no-show.
   "agenda/actions.ts:changeStatusAction",
   "agenda/actions.ts:rescheduleAction",
+  // Marks the WhatsApp reminder sent to the client.
+  "agenda/avisos/actions.ts:markRemindedAction",
+  // The client redeems her loyalty reward.
+  "pagina/actions.ts:redeemLoyaltyAction",
+  // A late owner must still be able to ask Zemana for help.
+  "chamados/actions.ts:openTicketAction",
   "assinatura/actions.ts:cancelSubscriptionAction",
   "assinatura/actions.ts:reactivateSubscriptionAction",
   // Read only.

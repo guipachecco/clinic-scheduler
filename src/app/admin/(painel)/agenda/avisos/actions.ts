@@ -19,7 +19,6 @@ export async function markRemindedAction(
   appointmentId: unknown,
 ): Promise<{ ok: boolean }> {
   const session = await requireAdmin();
-  if (!(await isWritable(session))) return { ok: false };
   const id = z.uuid().safeParse(appointmentId);
   if (!id.success) return { ok: false };
   try {

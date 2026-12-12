@@ -88,14 +88,7 @@ export default async function SubscriptionPage() {
                   className={buttonVariants()}
                 >
                   Pagar agora
-                </a>
-                <a
-                  href={invoiceUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={buttonVariants({ variant: "outline" })}
-                >
-                  Pagar com cartão nesta página
+                  <span className="sr-only"> (abre em outra aba)</span>
                 </a>
               </div>
             ) : (

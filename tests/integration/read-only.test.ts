@@ -2,7 +2,11 @@ import { eq } from "drizzle-orm";
 import { DateTime } from "luxon";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
+// The ticket action refreshes its page; there is no Next.js request here.
+vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
+
 import { changeStatusAction } from "@/app/admin/(painel)/agenda/actions";
+import { openTicketAction } from "@/app/admin/(painel)/chamados/actions";
 import { createServiceAction } from "@/app/admin/(painel)/servicos/actions";
 import { db, endPools } from "@/db/owner";
 import {
@@ -12,6 +16,7 @@ import {
   patients,
   serviceCategories,
   services,
+  supportTickets,
   users,
   zemanaSubscriptions,
 } from "@/db/schema";
@@ -19,6 +24,7 @@ import {
   cancelZemanaSubscription,
   reactivateZemanaSubscription,
 } from "@/modules/billing/panel";
+import { ensureSubscription } from "@/modules/billing/subscriptions";
 import { READ_ONLY_ERROR } from "@/modules/billing/rules";
 
 import { otherClinic } from "../helpers/clinic";
@@ -33,6 +39,11 @@ vi.mock("@/modules/auth/session", async (importOriginal) => ({
   requireAdmin: async () => ({
     clinicId: panel.clinicId,
     user: { id: panel.userId },
+    isRoot: panel.isRoot,
+  }),
+  getPanelContext: async () => ({
+    clinicId: panel.clinicId,
+    user: { id: panel.userId, name: "Admin" },
     isRoot: panel.isRoot,
   }),
 }));
@@ -58,6 +69,7 @@ async function cleanup() {
   if (!existing) return;
   const clinicId = existing.id;
   await db.delete(auditLogs).where(eq(auditLogs.clinicId, clinicId));
+  await db.delete(supportTickets).where(eq(supportTickets.clinicId, clinicId));
   await db.delete(appointments).where(eq(appointments.clinicId, clinicId));
   await db.delete(users).where(eq(users.email, EMAIL));
   await db.delete(patients).where(eq(patients.clinicId, clinicId));
@@ -193,6 +205,17 @@ describe("panel read-only after 7 days late", () => {
     expect(row!.status).toBe("confirmed");
   });
 
+  it("still opens a support ticket", async () => {
+    panel.isRoot = false;
+    const result = await openTicketAction({
+      kind: "question",
+      title: "Como pago a mensalidade?",
+      description: "Meu painel ficou só para leitura, preciso de ajuda.",
+      place: "",
+    });
+    expect(result).toEqual({ ok: true });
+  });
+
   it("never blocks root on the same clinic", async () => {
     panel.isRoot = true;
     const result = await createServiceAction(serviceForm("Pelo root"));
@@ -213,6 +236,7 @@ describe("panel read-only after 7 days late", () => {
 describe("cancel and reactivate", () => {
   const calls: string[] = [];
   let createFails = false;
+  let delete404 = false;
   const json = (body: unknown, status = 200) =>
     new Response(JSON.stringify(body), {
       status,
@@ -222,7 +246,11 @@ describe("cancel and reactivate", () => {
     const url = new URL(String(input));
     const method = init?.method ?? "GET";
     calls.push(`${method} ${url.pathname}`);
-    if (method === "DELETE") return json({ deleted: true });
+    if (method === "DELETE") {
+      return delete404
+        ? json({ errors: [{ code: "not_found" }] }, 404)
+        : json({ deleted: true });
+    }
     if (method === "GET") {
       // The cancelled one is still listed, deleted: never adopted.
       return json({
@@ -287,6 +315,35 @@ describe("cancel and reactivate", () => {
       asaasSubscriptionId: "sub_so_leitura_nova",
       nextDueDate: today().toISODate(),
       overdueSince: null,
+    });
+  });
+
+  it("cancels when Asaas says the subscription is already gone (404)", async () => {
+    delete404 = true;
+    expect(await cancelZemanaSubscription(panel.clinicId, fakeAsaas)).toBe(
+      true,
+    );
+    expect((await row()).status).toBe("cancelled");
+  });
+
+  it("never creates a subscription for a row cancelled before it had one", async () => {
+    await db
+      .update(zemanaSubscriptions)
+      .set({
+        status: "active",
+        asaasSubscriptionId: null,
+        nextDueDate: today().toISODate()!,
+      })
+      .where(eq(zemanaSubscriptions.cpfCnpjHash, HASH));
+    calls.length = 0;
+    expect(await cancelZemanaSubscription(panel.clinicId, fakeAsaas)).toBe(
+      true,
+    );
+    await ensureSubscription(panel.clinicId, fakeAsaas);
+    expect(calls.filter((c) => c.startsWith("POST"))).toEqual([]);
+    expect(await row()).toMatchObject({
+      status: "cancelled",
+      asaasSubscriptionId: null,
     });
   });
 });
