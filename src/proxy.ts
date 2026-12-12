@@ -8,6 +8,9 @@ function isProtectedAdminPath(pathname: string) {
   if (pathname === "/admin/entrar" || pathname.startsWith("/admin/entrar/")) {
     return false;
   }
+  if (pathname === "/admin/esqueci-senha" || pathname === "/admin/nova-senha") {
+    return false;
+  }
   return pathname === "/admin" || pathname.startsWith("/admin/");
 }
 

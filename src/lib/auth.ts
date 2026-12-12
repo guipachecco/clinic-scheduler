@@ -92,7 +92,8 @@ export const auth = betterAuth({
     minPasswordLength: MIN_PASSWORD_LENGTH,
     maxPasswordLength: MAX_PASSWORD_LENGTH,
     revokeSessionsOnPasswordReset: true,
-    // Clients only; links to /<slug>/nova-senha.
+    // Clients (links to /<slug>/nova-senha) and owners (/admin/nova-senha);
+    // root never resets by e-mail (src/modules/clients/auth-emails.ts).
     sendResetPassword: sendResetPasswordEmail,
   },
   // Links to /<slug>/confirmar-email. A client may sign in before confirming;
