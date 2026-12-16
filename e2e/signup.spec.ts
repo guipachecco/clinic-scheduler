@@ -12,11 +12,16 @@ const PASSWORD = "senha-da-dona-cadastro-1";
 test("cadastro pelo /comecar até entrar no painel", async ({ page }) => {
   await clearRateLimits();
   await page.goto("/comecar");
+  // An empty step does not advance.
+  await page.getByRole("button", { name: "Continuar" }).click();
+  await expect(page.getByText("Informe o nome do negócio.")).toBeVisible();
   await page.getByLabel("Nome do negócio").fill("Studio Cadastro Teste");
   await page.getByLabel("WhatsApp").fill("47991234567");
   await page.getByLabel("Endereço da página").fill("studio-cadastro-teste");
+  await page.getByRole("button", { name: "Continuar" }).click();
   await page.getByLabel("Seu nome").fill("Dona Cadastro");
   await page.getByLabel("CPF ou CNPJ").fill("529.982.247-25");
+  await page.getByRole("button", { name: "Continuar" }).click();
   await page.getByLabel("E-mail").fill(EMAIL);
   await page.getByLabel("Senha", { exact: true }).fill(PASSWORD);
   await page.getByRole("radio", { name: /Ponto$/ }).check();

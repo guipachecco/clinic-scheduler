@@ -10,9 +10,9 @@ import {
 } from "@/app/landing/pricing";
 import { zemanaAsaasConfigured } from "@/modules/billing/zemana-asaas";
 
-import { AuthArt } from "../auth-art";
 import { AuthShell, authLinkClass } from "../auth-shell";
 
+import { SignupArt, SignupProvider } from "./signup-art";
 import { SignupForm } from "./signup-form";
 
 export const metadata: Metadata = { title: "Começar" };
@@ -43,19 +43,10 @@ export default async function StartPage({
     price: formatBRL(planCents(p.id).regularCents),
   }));
   return (
-    <AuthShell
-      art={
-        <AuthArt
-          sticker="1º mês por R$ 5"
-          lines={["Sua agenda", "no ar", "hoje."]}
-          note="Página para suas clientes marcarem, lembretes no WhatsApp e o seu painel. Depois do 1º mês, o plano que você escolher; cancele quando quiser."
-        />
-      }
-    >
-      <PageTitle description="Preencha, pague R$ 5,00 no Pix e sua conta fica pronta na hora.">
-        Comece seu primeiro mês por R$ 5,00
-      </PageTitle>
-      <SignupForm plans={plans} defaultPlan={planFromParam(plano)} />
-    </AuthShell>
+    <SignupProvider defaultPlan={planFromParam(plano)}>
+      <AuthShell art={<SignupArt />}>
+        <SignupForm plans={plans} />
+      </AuthShell>
+    </SignupProvider>
   );
 }

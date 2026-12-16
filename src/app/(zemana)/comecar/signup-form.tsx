@@ -2,17 +2,16 @@
 
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
-import { useForm } from "react-hook-form";
+import { useEffect, useRef, useState } from "react";
+import { useFormContext, useWatch } from "react-hook-form";
 
 import { TextField } from "@/app/[slug]/text-field";
 import { FieldError, FormError } from "@/components/form-message";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
-import { NativeSelect } from "@/components/ui/native-select";
 import type { PlanId } from "@/app/landing/pricing";
+import { cn } from "@/lib/utils";
 import { slugFromName } from "@/modules/billing/rules";
-import type { SignupInput } from "@/modules/billing/fields";
+import { signupSchema, type SignupInput } from "@/modules/billing/fields";
 import {
   BUSINESS_TYPE_LABELS,
   BUSINESS_TYPES,
@@ -24,27 +23,63 @@ import { startSignupAction } from "./actions";
 
 type ShownPlan = { id: PlanId; name: string; audience: string; price: string };
 
-// One long form in four short blocks. The server validates everything and
+// One short step at a time. Every step stays mounted, so going back keeps what
+// she typed.
+const STEPS: { title: string; fields: (keyof SignupInput)[] }[] = [
+  {
+    title: "Seu negócio",
+    fields: ["businessName", "businessType", "whatsappPhone", "slug"],
+  },
+  { title: "Você", fields: ["ownerName", "cpfCnpj"] },
+  { title: "Acesso e Pix", fields: ["email", "password", "plan"] },
+];
+const LAST = STEPS.length - 1;
+
+const legendClass =
+  "mb-4 font-heading text-2xl font-extrabold tracking-tight outline-none";
+
+// Checks each step in the browser; the server validates everything again and
 // answers per field (including "that address is taken").
-export function SignupForm({
-  plans,
-  defaultPlan = "ponto",
-}: {
-  plans: ShownPlan[];
-  defaultPlan?: PlanId;
-}) {
+export function SignupForm({ plans }: { plans: ShownPlan[] }) {
   const router = useRouter();
+  const [step, setStep] = useState(0);
   const [formError, setFormError] = useState<string | null>(null);
   const {
     register,
     handleSubmit,
     setError,
+    setFocus,
     setValue,
     getFieldState,
     formState: { errors, isSubmitting },
-  } = useForm<SignupInput>({
-    defaultValues: { businessType: "other", plan: defaultPlan },
-  });
+  } = useFormContext<SignupInput>();
+  const plan = useWatch<SignupInput, "plan">({ name: "plan" });
+  const chosenPlan = plans.find((p) => p.id === plan);
+
+  // After a step change, focus goes to its first wrong field, or else to the
+  // new step's title (never on the first render).
+  const titles = useRef<(HTMLLegendElement | null)[]>([]);
+  const shownStep = useRef(0);
+  useEffect(() => {
+    if (shownStep.current === step) return;
+    shownStep.current = step;
+    const wrong = STEPS[step].fields.find((f) => getFieldState(f).error);
+    if (wrong) setFocus(wrong);
+    else titles.current[step]?.focus();
+  }, [step, getFieldState, setFocus]);
+
+  // Shows the messages and opens the first step that has one.
+  function showErrors(fieldErrors: Partial<Record<string, string>>) {
+    for (const [field, message] of Object.entries(fieldErrors)) {
+      setError(field as keyof SignupInput, { message });
+    }
+    const first = STEPS.findIndex((s) => s.fields.some((f) => fieldErrors[f]));
+    if (first === -1) return;
+    if (first === step) {
+      setFocus(STEPS[first].fields.find((f) => fieldErrors[f])!);
+    }
+    setStep(first);
+  }
 
   const name = register("businessName", {
     // Suggests the address while she has not typed her own.
@@ -57,6 +92,21 @@ export function SignupForm({
 
   async function onSubmit(values: SignupInput) {
     setFormError(null);
+    // Later steps are still empty: only the ones she has seen count.
+    const seen = STEPS.slice(0, step + 1).flatMap((s) => s.fields);
+    const wrong: Partial<Record<string, string>> = {};
+    for (const issue of signupSchema.safeParse(values).error?.issues ?? []) {
+      const field = issue.path[0] as keyof SignupInput;
+      if (seen.includes(field)) wrong[field] ??= issue.message;
+    }
+    if (Object.keys(wrong).length > 0) {
+      showErrors(wrong);
+      return;
+    }
+    if (step < LAST) {
+      setStep(step + 1);
+      return;
+    }
     let result;
     try {
       result = await startSignupAction(values);
@@ -69,34 +119,73 @@ export function SignupForm({
       router.push(`/comecar/pix/${result.draftId}` as Route);
       return;
     }
-    for (const [field, message] of Object.entries(result.fieldErrors ?? {})) {
-      setError(field as keyof SignupInput, { message });
-    }
+    showErrors(result.fieldErrors ?? {});
     setFormError(result.formError ?? null);
   }
 
+  const legend = (index: number, text: string) => (
+    <legend
+      ref={(node) => {
+        titles.current[index] = node;
+      }}
+      tabIndex={-1}
+      className={legendClass}
+    >
+      {text}
+    </legend>
+  );
+
   return (
-    <form onSubmit={handleSubmit(onSubmit)} noValidate className="grid gap-8">
-      <fieldset className="grid gap-4">
-        <legend className="mb-1 font-heading text-lg font-semibold">
-          1. Seu negócio
-        </legend>
+    <form onSubmit={handleSubmit(onSubmit)} noValidate className="grid gap-6">
+      <ol aria-label="Etapas do cadastro" className="flex gap-2">
+        {STEPS.map(({ title }, index) => (
+          <li
+            key={title}
+            aria-current={index === step ? "step" : undefined}
+            className={cn(
+              "flex-1 border-t-4 pt-2 text-xs font-semibold text-muted-foreground",
+              index <= step && "border-primary text-foreground",
+            )}
+          >
+            {index + 1}. {title}
+          </li>
+        ))}
+      </ol>
+
+      <fieldset hidden={step !== 0} className="grid gap-4">
+        {legend(0, "Conte do seu negócio")}
         <TextField
           id="negocio-nome"
           label="Nome do negócio"
+          placeholder="Studio Ana"
           autoComplete="organization"
           error={errors.businessName?.message}
           registration={name}
         />
-        <div className="grid gap-2">
-          <Label htmlFor="negocio-tipo">Tipo de negócio</Label>
-          <NativeSelect id="negocio-tipo" {...register("businessType")}>
+        <div
+          role="radiogroup"
+          aria-labelledby="negocio-tipo"
+          className="grid gap-2"
+        >
+          <span id="negocio-tipo" className="text-sm leading-none font-medium">
+            Tipo de negócio
+          </span>
+          <div className="flex flex-wrap gap-2">
             {BUSINESS_TYPES.map((type) => (
-              <option key={type} value={type}>
+              <label
+                key={type}
+                className="relative inline-flex min-h-11 cursor-pointer items-center rounded-full border px-3 text-sm font-semibold has-[:checked]:border-primary has-[:checked]:bg-primary has-[:checked]:text-primary-foreground has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring/50"
+              >
+                <input
+                  type="radio"
+                  value={type}
+                  className="sr-only"
+                  {...register("businessType")}
+                />
                 {BUSINESS_TYPE_LABELS[type]}
-              </option>
+              </label>
             ))}
-          </NativeSelect>
+          </div>
           <FieldError
             id="negocio-tipo-error"
             message={errors.businessType?.message}
@@ -106,6 +195,7 @@ export function SignupForm({
           id="negocio-whatsapp"
           label="WhatsApp"
           type="tel"
+          placeholder="(48) 99999-0000"
           autoComplete="tel"
           inputMode="tel"
           mask={formatBrPhoneInput}
@@ -115,6 +205,7 @@ export function SignupForm({
         <TextField
           id="negocio-endereco"
           label="Endereço da página"
+          placeholder="studio-ana"
           autoComplete="off"
           autoCapitalize="none"
           error={errors.slug?.message}
@@ -122,10 +213,8 @@ export function SignupForm({
         />
       </fieldset>
 
-      <fieldset className="grid gap-4">
-        <legend className="mb-1 font-heading text-lg font-semibold">
-          2. Quem é você
-        </legend>
+      <fieldset hidden={step !== 1} className="grid gap-4">
+        {legend(1, "Quem é você?")}
         <TextField
           id="dona-nome"
           label="Seu nome"
@@ -143,10 +232,8 @@ export function SignupForm({
         />
       </fieldset>
 
-      <fieldset className="grid gap-4">
-        <legend className="mb-1 font-heading text-lg font-semibold">
-          3. Seu acesso
-        </legend>
+      <fieldset hidden={step !== 2} className="grid gap-4">
+        {legend(2, "Crie seu acesso")}
         <TextField
           id="dona-email"
           label="E-mail"
@@ -168,14 +255,10 @@ export function SignupForm({
         </p>
       </fieldset>
 
-      <fieldset className="grid gap-3" aria-describedby="plano-dica">
-        <legend className="mb-1 font-heading text-lg font-semibold">
-          4. Seu plano
+      <fieldset hidden={step !== 2} className="grid gap-2">
+        <legend className="mb-2 text-sm font-medium">
+          Seu plano a partir do 2º mês
         </legend>
-        <p id="plano-dica" className="text-sm text-muted-foreground">
-          O primeiro mês é R$ 5,00. Do segundo mês em diante vale o preço do
-          plano.
-        </p>
         {plans.map((plan) => (
           <label
             key={plan.id}
@@ -202,10 +285,44 @@ export function SignupForm({
         <FieldError id="plano-error" message={errors.plan?.message} />
       </fieldset>
 
+      <div className="grid gap-1 rounded-xl bg-accent p-4">
+        <p className="flex items-baseline justify-between gap-3">
+          Hoje, no Pix
+          <b className="font-heading text-2xl font-extrabold">R$ 5,00</b>
+        </p>
+        {chosenPlan ? (
+          <p className="text-sm text-muted-foreground">
+            Do 2º mês em diante: plano {chosenPlan.name}, {chosenPlan.price}
+            /mês.{step < LAST ? " Você escolhe o plano na etapa 3." : null}
+          </p>
+        ) : null}
+      </div>
+
       <FormError message={formError} />
-      <Button type="submit" disabled={isSubmitting} size="lg">
-        {isSubmitting ? "Gerando o Pix…" : "Gerar Pix de R$ 5,00"}
-      </Button>
+      <div className="flex gap-3">
+        {step > 0 ? (
+          <Button
+            type="button"
+            variant="outline"
+            disabled={isSubmitting}
+            onClick={() => setStep(step - 1)}
+            className="min-h-14 rounded-full px-6"
+          >
+            Voltar
+          </Button>
+        ) : null}
+        <Button
+          type="submit"
+          disabled={isSubmitting}
+          className="min-h-14 flex-1 rounded-full bg-highlight font-heading text-lg font-bold text-highlight-foreground hover:bg-highlight/90"
+        >
+          {step < LAST
+            ? "Continuar"
+            : isSubmitting
+              ? "Gerando o Pix…"
+              : "Gerar Pix de R$ 5,00"}
+        </Button>
+      </div>
     </form>
   );
 }
