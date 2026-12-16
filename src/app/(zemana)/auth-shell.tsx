@@ -19,10 +19,11 @@ export async function AuthShell({
   const theme = await getTheme();
   return (
     <div className="flex flex-1 flex-col bg-background">
-      <header className="sticky top-0 z-30 border-b border-foreground/5 bg-background/85 backdrop-blur-md">
+      {/* Exactly 4.5rem: the art panels fill the rest of the screen. */}
+      <header className="sticky top-0 z-30 flex h-[4.5rem] items-center border-b border-foreground/5 bg-background/85 backdrop-blur-md">
         <div
           className={cn(
-            "mx-auto flex w-full max-w-md items-center justify-between gap-3 px-4 py-3",
+            "mx-auto flex w-full max-w-md items-center justify-between gap-3 px-4",
             art && "lg:max-w-none lg:px-10",
           )}
         >
