@@ -216,6 +216,9 @@ export async function getSignupPix(
   fetchImpl: Fetch = fetch,
 ): Promise<{
   status: DraftStatus;
+  businessName: string;
+  businessType: Draft["businessType"];
+  slug: string;
   email: string;
   expiresAt: string;
   pix: { payload: string; encodedImage: string } | null;
@@ -245,6 +248,9 @@ export async function getSignupPix(
   }
   return {
     status: draft.status,
+    businessName: draft.businessName,
+    businessType: draft.businessType,
+    slug: draft.slug,
     email: draft.email,
     expiresAt: draft.expiresAt.toISOString(),
     pix,

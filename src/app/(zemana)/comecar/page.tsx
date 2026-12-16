@@ -43,7 +43,7 @@ export default async function StartPage({
     price: formatBRL(planCents(p.id).regularCents),
   }));
   return (
-    <SignupProvider defaultPlan={planFromParam(plano)}>
+    <SignupProvider initial={{ plan: planFromParam(plano) ?? "ponto" }}>
       <AuthShell art={<SignupArt />}>
         <SignupForm plans={plans} />
       </AuthShell>

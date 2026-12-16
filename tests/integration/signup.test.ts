@@ -205,6 +205,9 @@ describe("startSignup", () => {
     const shown = await getSignupPix(draftId, asaas.fetchImpl);
     expect(shown).toMatchObject({
       status: "pending",
+      businessName: data.businessName,
+      businessType: data.businessType,
+      slug: data.slug,
       email: data.email,
       pix: { payload: `copia-e-cola-${draft.asaasPaymentId}` },
       // The screen stops asking once the draft expires.

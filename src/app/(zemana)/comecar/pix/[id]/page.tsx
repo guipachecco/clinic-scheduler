@@ -8,6 +8,8 @@ import { zemanaAsaasConfigured } from "@/modules/billing/zemana-asaas";
 
 import { AuthShell, authLinkClass } from "../../../auth-shell";
 
+import { SignupArt, SignupProvider } from "../../signup-art";
+
 import { PixWaiter } from "./pix-waiter";
 
 export const metadata: Metadata = {
@@ -37,16 +39,19 @@ export default async function PixPage({
       </AuthShell>
     );
   }
+  const { businessName, businessType, slug } = draft;
   return (
-    <AuthShell>
-      <PixWaiter
-        draftId={id}
-        email={draft.email}
-        expiresAt={draft.expiresAt}
-        initialStatus={draft.status}
-        pix={draft.pix}
-        helpUrl={QUOTE_URL}
-      />
-    </AuthShell>
+    <SignupProvider initial={{ businessName, businessType, slug }}>
+      <AuthShell art={<SignupArt compact />}>
+        <PixWaiter
+          draftId={id}
+          email={draft.email}
+          expiresAt={draft.expiresAt}
+          initialStatus={draft.status}
+          pix={draft.pix}
+          helpUrl={QUOTE_URL}
+        />
+      </AuthShell>
+    </SignupProvider>
   );
 }
