@@ -6,6 +6,7 @@ import { PageHeader } from "@/components/page-header";
 import { cn } from "@/lib/utils";
 import { asaasEnabled } from "@/modules/asaas/accounts";
 import { requireAdmin, salesActive } from "@/modules/auth/session";
+import { getBilling } from "@/modules/billing/panel";
 import { MERCADO_PAGO_VISIBLE } from "@/modules/mercado-pago/visible";
 import { formatCents } from "@/modules/services/fields";
 
@@ -48,7 +49,9 @@ export async function FinanceTabs({
 }: {
   current: (typeof TABS)[number]["href"];
 }) {
-  const salesOn = salesActive(await requireAdmin());
+  const ctx = await requireAdmin();
+  const salesOn = salesActive(ctx);
+  const locked = !salesOn && (await getBilling(ctx)).row !== null;
   return (
     <nav aria-label="Financeiro" className="-mx-1 overflow-x-auto">
       <ul className="flex gap-1 p-1">
@@ -74,6 +77,16 @@ export async function FinanceTabs({
             </Link>
           </li>
         ))}
+        {locked ? (
+          <li className="shrink-0">
+            <Link
+              href={"/admin/assinatura?plano=ponto-final#planos" as Route}
+              className="inline-flex h-10 items-center rounded-lg border border-dashed px-3 text-sm font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              Orçamentos e pacotes · Plano Ponto Final
+            </Link>
+          </li>
+        ) : null}
       </ul>
     </nav>
   );

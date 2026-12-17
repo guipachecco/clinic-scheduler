@@ -12,9 +12,11 @@ import {
   oldestInvoiceUrl,
   todaySaoPaulo,
 } from "@/modules/billing/panel";
-import { planPriceCents } from "@/modules/billing/rules";
+import { billingStage, planPriceCents } from "@/modules/billing/rules";
 import { planName } from "@/modules/billing/subscriptions";
+import { listReceivables } from "@/modules/finance/reports";
 
+import { PlanPicker } from "./plan-picker";
 import { CancelButton, ReactivateButton } from "./subscription-buttons";
 
 export const metadata: Metadata = { title: "Assinatura" };
@@ -37,17 +39,27 @@ export default async function SubscriptionPage() {
   if (!row) notFound();
   const plan = row.plan as PlanId;
   const cancelled = row.status === "cancelled";
-  const invoiceUrl = cancelled ? null : await oldestInvoiceUrl(row);
+  const today = todaySaoPaulo();
+  const [invoiceUrl, receivables] = cancelled
+    ? [null, []]
+    : await Promise.all([
+        oldestInvoiceUrl(row),
+        listReceivables(session.clinicId, today),
+      ]);
 
   return (
-    <div className="grid max-w-3xl gap-6">
+    <div className="grid max-w-4xl gap-6">
       <PageHeader title="Assinatura" eyebrow="Seu plano da Zemana" />
       <SectionCard id="plano" title={`Plano ${planName(plan)}`} icon="wallet">
         <dl className="grid gap-2 text-sm sm:grid-cols-[auto_1fr] sm:gap-x-6">
           <dt className="text-muted-foreground">Mensalidade</dt>
           <dd className="font-semibold">
             {formatBRL(
-              planPriceCents(plan, row.nextDueDate ?? todaySaoPaulo()),
+              // The next charge: a smaller plan already asked for counts.
+              planPriceCents(
+                (row.pendingPlan as PlanId | null) ?? plan,
+                row.nextDueDate ?? today,
+              ),
             )}
           </dd>
           {!cancelled && row.nextDueDate ? (
@@ -73,7 +85,7 @@ export default async function SubscriptionPage() {
           title="Voltar a usar"
           icon="calendar"
           description={
-            row.paidThrough && row.paidThrough > todaySaoPaulo()
+            row.paidThrough && row.paidThrough > today
               ? `Reativar cria uma assinatura nova, com a primeira mensalidade vencendo em ${dayLabel(row.paidThrough)}, quando acabam os dias já pagos.`
               : "Reativar cria uma assinatura nova, com a primeira mensalidade vencendo hoje."
           }
@@ -102,6 +114,21 @@ export default async function SubscriptionPage() {
               </p>
             )}
           </SectionCard>
+          {row.nextDueDate ? (
+            <PlanPicker
+              row={row}
+              nextDueDate={row.nextDueDate}
+              // Root's stage is always "ok": the plan change checks the row.
+              upToDate={billingStage(row, today) === "ok"}
+              owed={{
+                count: receivables.length,
+                cents: receivables.reduce(
+                  (sum, item) => sum + item.outstandingCents,
+                  0,
+                ),
+              }}
+            />
+          ) : null}
           <SectionCard
             id="cancelar"
             title="Cancelar assinatura"

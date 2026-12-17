@@ -1,5 +1,13 @@
 import { eq } from "drizzle-orm";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 
 vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
 
@@ -12,6 +20,7 @@ import {
   saveQuoteAction,
   scheduleSessionsAction,
 } from "@/app/admin/(painel)/financeiro/actions";
+import { changePlanAction } from "@/app/admin/(painel)/assinatura/actions";
 import { inClinic } from "@/db/client";
 import { db, endPools } from "@/db/owner";
 import {
@@ -29,8 +38,10 @@ import {
   serviceCategories,
   services,
   users,
+  zemanaSubscriptions,
 } from "@/db/schema";
 import { createDepositSale } from "@/modules/asaas/deposit-sale";
+import { READ_ONLY_ERROR } from "@/modules/billing/rules";
 import { MODULE_OFF_ERROR } from "@/modules/clinics/modules";
 import { listReceivables } from "@/modules/finance/reports";
 import { listPaymentMethods } from "@/modules/finance/sales";
@@ -69,6 +80,7 @@ async function cleanup() {
     .where(eq(clinics.slug, SLUG));
   if (!existing) return;
   for (const table of [
+    zemanaSubscriptions,
     auditLogs,
     payments,
     installments,
@@ -198,5 +210,63 @@ describe("plano sem orçamentos e pacotes", () => {
       formError: MODULE_OFF_ERROR,
     });
     panel.modules = ["finance"];
+  });
+});
+
+describe("changePlanAction", () => {
+  const seed = (values: Partial<typeof zemanaSubscriptions.$inferInsert>) =>
+    db.insert(zemanaSubscriptions).values({
+      clinicId: panel.clinicId,
+      plan: "virgula",
+      asaasCustomerId: "cus_limites",
+      asaasSubscriptionId: "sub_limites",
+      nextDueDate: "2099-03-01",
+      paidThrough: "2099-03-01",
+      cpfCnpjHash: "hash-ficticio-limites-plano",
+      ...values,
+    });
+  const answerWith = (status: number) =>
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => Response.json({ id: "sub_limites" }, { status })),
+    );
+  afterEach(async () => {
+    vi.unstubAllGlobals();
+    await db
+      .delete(zemanaSubscriptions)
+      .where(eq(zemanaSubscriptions.clinicId, panel.clinicId));
+  });
+
+  it("recusa um plano desconhecido", async () => {
+    await seed({});
+    expect((await changePlanAction("gratis")).ok).toBe(false);
+  });
+
+  it("recusa com o painel só para leitura", async () => {
+    await seed({ status: "overdue", overdueSince: "2026-01-01" });
+    expect(await changePlanAction("ponto")).toEqual({
+      ok: false,
+      formError: READ_ONLY_ERROR,
+    });
+  });
+
+  it("explica por que não trocou", async () => {
+    await seed({});
+    expect(await changePlanAction("virgula")).toEqual({
+      ok: false,
+      formError: "Este já é o seu plano.",
+    });
+    answerWith(500);
+    expect(await changePlanAction("ponto")).toEqual({
+      ok: false,
+      formError:
+        "Não foi possível trocar de plano agora. Tente de novo em instantes.",
+    });
+  });
+
+  it("troca", async () => {
+    await seed({});
+    answerWith(200);
+    expect(await changePlanAction("ponto")).toEqual({ ok: true });
   });
 });

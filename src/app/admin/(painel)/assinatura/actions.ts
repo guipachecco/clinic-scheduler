@@ -2,15 +2,25 @@
 
 import { revalidatePath } from "next/cache";
 
+import { planFromParam } from "@/app/landing/pricing";
 import { logger } from "@/lib/logger";
-import { requireAdmin } from "@/modules/auth/session";
+import {
+  isWritable,
+  READ_ONLY_ERROR,
+  requireAdmin,
+} from "@/modules/auth/session";
 import {
   cancelZemanaSubscription,
   reactivateZemanaSubscription,
 } from "@/modules/billing/panel";
+import {
+  changePlan,
+  type PlanChangeResult,
+} from "@/modules/billing/plan-change";
 
-// Server Actions of "Assinatura" (the clinic's own Zemana subscription). They
-// run even while the panel is read-only (READ_ONLY_ALLOWED). The clinic comes
+// Server Actions of "Assinatura" (the clinic's own Zemana subscription).
+// Cancelling and reactivating run even while the panel is read-only
+// (READ_ONLY_ALLOWED); changing the plan needs the payments up to date. The clinic comes
 // from the panel session, never from the browser.
 
 export type SubscriptionActionResult = { ok: boolean; formError?: string };
@@ -54,4 +64,45 @@ export async function reactivateSubscriptionAction(): Promise<SubscriptionAction
         formError:
           "Não foi possível reativar agora. Tente de novo em instantes ou fale com a gente.",
       };
+}
+
+const CHANGE_FAILED =
+  "Não foi possível trocar de plano agora. Tente de novo em instantes.";
+
+const CHANGE_REFUSED: Record<
+  Extract<PlanChangeResult, { ok: false }>["reason"],
+  string
+> = {
+  no_subscription: CHANGE_FAILED,
+  not_up_to_date: "Pague a mensalidade em aberto antes de trocar de plano.",
+  same_plan: "Este já é o seu plano.",
+  team: "Deixe só uma profissional ativa na Equipe antes de mudar para o Vírgula.",
+};
+
+// Asking for the current plan gives up a smaller one already scheduled.
+export async function changePlanAction(
+  plan: string,
+): Promise<SubscriptionActionResult> {
+  const session = await requireAdmin();
+  if (!(await isWritable(session))) {
+    return { ok: false, formError: READ_ONLY_ERROR };
+  }
+  const to = planFromParam(plan);
+  if (!to) return { ok: false, formError: CHANGE_FAILED };
+  const { clinicId, user } = session;
+  let result: PlanChangeResult;
+  try {
+    result = await changePlan(clinicId, to, user.id);
+  } catch (error) {
+    logger.warn("cobranca: troca de plano falhou", {
+      clinicId,
+      error: error instanceof Error ? error.name : "unknown",
+    });
+    return { ok: false, formError: CHANGE_FAILED };
+  }
+  if (!result.ok) {
+    return { ok: false, formError: CHANGE_REFUSED[result.reason] };
+  }
+  revalidatePath("/admin", "layout");
+  return { ok: true };
 }

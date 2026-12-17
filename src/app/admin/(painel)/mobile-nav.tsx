@@ -174,6 +174,11 @@ export function MobileNav({
                         className="size-5 shrink-0"
                       />
                       {item.label}
+                      {item.lockedLabel ? (
+                        <span className="ml-auto rounded-full border px-2 py-0.5 text-[11px] leading-tight font-semibold text-muted-foreground">
+                          {item.lockedLabel}
+                        </span>
+                      ) : null}
                     </Link>
                   </li>
                 );
