@@ -1,10 +1,16 @@
 import type { Metadata } from "next";
 
+import Link from "next/link";
+
 import { Icon } from "@/components/icon";
 import { PageHeader } from "@/components/page-header";
 import { cn } from "@/lib/utils";
-import { requireAdmin } from "@/modules/auth/session";
-import { listProfessionals } from "@/modules/professionals/professionals";
+import { moduleActive, requireAdmin } from "@/modules/auth/session";
+import { getBilling } from "@/modules/billing/panel";
+import {
+  listProfessionals,
+  TEAM_LIMIT,
+} from "@/modules/professionals/professionals";
 
 import { ProfessionalForm } from "./professional-form";
 
@@ -34,8 +40,12 @@ function Badge({
 // The clinic's team: each professional has her own agenda. With one
 // professional only, the agenda looks exactly as before.
 export default async function TeamPage() {
-  const { clinicId } = await requireAdmin();
-  const team = await listProfessionals(clinicId);
+  const ctx = await requireAdmin();
+  const teamOn = moduleActive(ctx, "team");
+  const [team, billing] = await Promise.all([
+    listProfessionals(ctx.clinicId),
+    getBilling(ctx),
+  ]);
   const active = team.filter((professional) => professional.isActive).length;
 
   return (
@@ -50,9 +60,20 @@ export default async function TeamPage() {
       />
 
       <p className="text-sm text-muted-foreground">
-        Cada profissional tem a própria agenda: duas profissionais podem atender
-        no mesmo horário. Com mais de uma ativa, a agenda pergunta com quem é
-        cada atendimento.
+        {teamOn
+          ? "Cada profissional tem a própria agenda: duas profissionais podem atender no mesmo horário. Com mais de uma ativa, a agenda pergunta com quem é cada atendimento."
+          : `${TEAM_LIMIT} Para trocar quem atende, edite o nome da profissional ativa.`}
+        {!teamOn && billing.row ? (
+          <>
+            {" "}
+            <Link
+              href="/admin/assinatura"
+              className="font-semibold text-brand underline underline-offset-4 dark:text-foreground"
+            >
+              Ver planos
+            </Link>
+          </>
+        ) : null}
       </p>
 
       <details className="rounded-2xl border bg-card">

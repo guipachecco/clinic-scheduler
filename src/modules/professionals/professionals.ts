@@ -7,6 +7,7 @@ import {
   ACTIVE_APPOINTMENT_STATUSES,
   appointments,
   auditLogs,
+  clinics,
   professionals,
 } from "@/db/schema";
 import { lockAgenda } from "@/modules/appointments/appointments";
@@ -45,6 +46,8 @@ export const LAST_ACTIVE =
   "A equipe precisa de pelo menos uma profissional ativa.";
 export const HAS_UPCOMING =
   "Ela tem atendimentos marcados daqui para a frente. Remarque ou cancele esses atendimentos antes de desativá-la.";
+export const TEAM_LIMIT =
+  "Seu plano permite uma profissional ativa. Para ter mais, mude para o plano Ponto.";
 const NOT_FOUND = "Profissional não encontrada.";
 
 function unexpected(error: unknown): Error {
@@ -97,13 +100,44 @@ export async function listActiveProfessionals(
   );
 }
 
+// Without the team module only one professional may be active. Needs no lock:
+// the last active one is never deactivated, so any other activation finds her.
+async function teamLimitRefusal(
+  tx: Tx,
+  clinicId: string,
+  id: string | null,
+): Promise<string | null> {
+  const [clinic] = await tx
+    .select({ modules: clinics.modules })
+    .from(clinics)
+    .where(eq(clinics.id, clinicId));
+  if (clinic?.modules.includes("team")) return null;
+  const [others] = await tx
+    .select({ count: count() })
+    .from(professionals)
+    .where(
+      and(
+        eq(professionals.clinicId, clinicId),
+        eq(professionals.isActive, true),
+        id === null ? undefined : ne(professionals.id, id),
+      ),
+    );
+  return (others?.count ?? 0) > 0 ? TEAM_LIMIT : null;
+}
+
 export async function createProfessional(
   clinicId: string,
   values: ProfessionalFormValues,
   actorUserId: string,
 ): Promise<ProfessionalResult> {
   try {
-    return await inClinic(clinicId, async (tx) => {
+    return await inClinic(clinicId, async (tx): Promise<ProfessionalResult> => {
+      if (values.isActive) {
+        const refusal = await teamLimitRefusal(tx, clinicId, null);
+        if (refusal) {
+          return { ok: false, fieldErrors: { isActive: refusal } };
+        }
+      }
       const [row] = await tx
         .insert(professionals)
         .values({ clinicId, ...values })
@@ -181,6 +215,12 @@ export async function updateProfessional(
       }
       if (current.isActive && !values.isActive) {
         const refusal = await deactivationRefusal(tx, clinicId, id);
+        if (refusal) {
+          return { ok: false, fieldErrors: { isActive: refusal } };
+        }
+      }
+      if (!current.isActive && values.isActive) {
+        const refusal = await teamLimitRefusal(tx, clinicId, id);
         if (refusal) {
           return { ok: false, fieldErrors: { isActive: refusal } };
         }

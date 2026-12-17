@@ -62,10 +62,22 @@ export async function createProfessionalAction(
   if (!parsed.success) {
     return { ok: false, fieldErrors: collectErrors(parsed.error) };
   }
+  let result;
   try {
-    await createProfessional(session.clinicId, parsed.data, session.user.id);
+    result = await createProfessional(
+      session.clinicId,
+      parsed.data,
+      session.user.id,
+    );
   } catch {
     return failure(GENERIC_ERROR);
+  }
+  if (!result.ok) {
+    return {
+      ok: false,
+      fieldErrors: result.fieldErrors,
+      formError: result.formError,
+    };
   }
   revalidateTeam();
   return { ok: true };
