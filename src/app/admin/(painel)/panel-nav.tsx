@@ -166,12 +166,16 @@ export function PanelNav({ items }: { items: NavItem[] }) {
                   active={active}
                   className="size-5 shrink-0"
                 />
-                {item.label}
                 {item.lockedLabel ? (
-                  <span className="ml-auto rounded-full border border-white/30 px-2 py-0.5 text-[11px] leading-tight font-semibold whitespace-nowrap">
-                    {item.lockedLabel}
+                  <span className="grid leading-tight">
+                    {item.label}{" "}
+                    <span className="text-[11px] font-semibold text-white/70">
+                      {item.lockedLabel}
+                    </span>
                   </span>
-                ) : null}
+                ) : (
+                  item.label
+                )}
                 {badge > 0 ? (
                   <span
                     className={cn(

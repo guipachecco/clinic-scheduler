@@ -9,6 +9,7 @@ import {
 } from "../playwright.config";
 import { resetDatabase } from "../tests/helpers/test-database";
 
+import { planModules } from "../src/modules/billing/plan-modules";
 import { startAsaasStub } from "./asaas-stub";
 import { seedClientAreaClinics } from "./client-area-fixtures";
 import {
@@ -22,6 +23,7 @@ import {
   TEST_ADMIN_FINANCE,
   PAGE_BUILDER_CLINIC_SLUG,
   PANEL_HOME_CLINIC_SLUG,
+  PLAN_LIMITS_CLINIC_SLUG,
   RETURNS_CLINIC_SLUG,
   TEST_ADMIN_RETURNS,
   TEST_ADMIN_AGENDA_PHONE,
@@ -29,6 +31,7 @@ import {
   TEST_ADMIN_PANEL_HOME,
   TEST_ADMIN_PANEL_MOBILE,
   TEST_ADMIN_PASSWORD_RESET,
+  TEST_ADMIN_PLAN_LIMITS,
   TEST_ADMIN_PATIENT_LINKS,
   TEST_ROOT,
   TEST_ROOT_ANAMNESIS,
@@ -69,6 +72,22 @@ export default async function globalSetup() {
        VALUES ($1, $2, 30, ARRAY['clinical'])`,
       [RETURNS_CLINIC_SLUG, "Clínica Retornos (teste)"],
     );
+    // Own clinic for the plan limits suite: subscribed to Vírgula, paid.
+    await owner.query(
+      `WITH clinic AS (
+         INSERT INTO clinics (slug, name, slot_step_minutes, modules)
+         VALUES ($1, $2, 30, $3) RETURNING id
+       )
+       INSERT INTO zemana_subscriptions (clinic_id, plan, asaas_customer_id,
+         asaas_subscription_id, status, next_due_date, paid_through, cpf_cnpj_hash)
+       SELECT id, 'virgula', 'cus_e2e_planos', 'sub_e2e_planos', 'active',
+         '2099-03-01', '2099-03-01', 'hash-ficticio-e2e-planos' FROM clinic`,
+      [
+        PLAN_LIMITS_CLINIC_SLUG,
+        "Clínica Planos (teste)",
+        planModules("virgula"),
+      ],
+    );
     // Own clinic for the page builder suite: online booking on, so the public
     // page shows its booking button.
     await owner.query(
@@ -107,6 +126,7 @@ export default async function globalSetup() {
     await createAdmin(TEST_ADMIN_ANAMNESIS);
     await createAdmin(TEST_ADMIN_FICHA);
     await createAdmin(TEST_ADMIN_RETURNS);
+    await createAdmin(TEST_ADMIN_PLAN_LIMITS);
     await createAdmin(TEST_ROOT_ANAMNESIS);
     await createAdmin(TEST_ADMIN_PASSWORD_RESET);
   } finally {
