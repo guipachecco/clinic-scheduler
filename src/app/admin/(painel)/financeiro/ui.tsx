@@ -5,10 +5,11 @@ import { Icon, type IconName } from "@/components/icon";
 import { PageHeader } from "@/components/page-header";
 import { cn } from "@/lib/utils";
 import { asaasEnabled } from "@/modules/asaas/accounts";
+import { requireAdmin, salesActive } from "@/modules/auth/session";
 import { MERCADO_PAGO_VISIBLE } from "@/modules/mercado-pago/visible";
 import { formatCents } from "@/modules/services/fields";
 
-// Display helpers shared by the financial pages. Server-safe and client-safe.
+// Display helpers shared by the financial pages. Server only.
 
 export const money = (cents: number) => formatCents(cents);
 
@@ -35,16 +36,25 @@ const TABS = [
   { href: "/admin/financeiro/sinal-pix", label: "Sinal por Pix" },
 ] as const;
 
-export function FinanceTabs({
+// Off with the sales module: creating quotes and the lists built on them.
+const SALES_TABS: readonly string[] = [
+  "/admin/financeiro/orcamentos",
+  "/admin/financeiro/vendas",
+  "/admin/financeiro/receber",
+];
+
+export async function FinanceTabs({
   current,
 }: {
   current: (typeof TABS)[number]["href"];
 }) {
+  const salesOn = salesActive(await requireAdmin());
   return (
     <nav aria-label="Financeiro" className="-mx-1 overflow-x-auto">
       <ul className="flex gap-1 p-1">
         {TABS.filter(
           (tab) =>
+            (salesOn || !SALES_TABS.includes(tab.href)) &&
             (MERCADO_PAGO_VISIBLE ||
               tab.href !== "/admin/financeiro/mercado-pago") &&
             (asaasEnabled() || tab.href !== "/admin/financeiro/sinal-pix"),

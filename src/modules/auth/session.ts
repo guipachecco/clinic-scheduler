@@ -107,6 +107,19 @@ export function moduleActive(ctx: PanelContext, key: ClinicModule): boolean {
   return hasModule(ctx.clinic, key);
 }
 
+// Quotes, packages and installments are created only with both modules on:
+// "sales" lives inside Financeiro. Opening a sale that already exists and
+// receiving it need only "finance" (the Pix deposit makes one).
+export function salesActive(ctx: PanelContext): boolean {
+  return moduleActive(ctx, "finance") && moduleActive(ctx, "sales");
+}
+
+export async function requireSales(): Promise<PanelContext> {
+  const ctx = await requireModule("finance");
+  if (!salesActive(ctx)) notFound();
+  return ctx;
+}
+
 export { READ_ONLY_ERROR } from "@/modules/billing/rules";
 
 // False while the clinic's Zemana subscription is 7+ days late (or cancelled

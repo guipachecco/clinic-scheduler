@@ -2,7 +2,7 @@ import type { Route } from "next";
 import Link from "next/link";
 
 import { Button } from "@/components/ui/button";
-import { requireAdmin } from "@/modules/auth/session";
+import { requireAdmin, salesActive } from "@/modules/auth/session";
 import { QUOTE_STATUS_LABELS } from "@/modules/finance/fields";
 import { listQuotes } from "@/modules/finance/quotes";
 import { listSales } from "@/modules/finance/sales";
@@ -18,9 +18,11 @@ export async function PatientFinance({
   patientId: string;
   canQuote: boolean;
 }) {
-  const { clinicId } = await requireAdmin();
+  const ctx = await requireAdmin();
+  const { clinicId } = ctx;
+  const salesOn = salesActive(ctx);
   const [quotes, sales] = await Promise.all([
-    listQuotes(clinicId, { today: todayLocal(), patientId }),
+    salesOn ? listQuotes(clinicId, { today: todayLocal(), patientId }) : [],
     listSales(clinicId, { patientId }),
   ]);
   const owed = sales.reduce((sum, sale) => sum + sale.outstandingCents, 0);
@@ -34,7 +36,7 @@ export async function PatientFinance({
         <h2 id="financeiro" className="font-heading text-lg font-bold">
           Financeiro
         </h2>
-        {canQuote ? (
+        {canQuote && salesOn ? (
           <Button asChild variant="outline">
             <Link
               href={
@@ -95,7 +97,7 @@ export async function PatientFinance({
       ) : null}
       {sales.length === 0 && openQuotes.length === 0 ? (
         <p className="text-muted-foreground">
-          Nenhum orçamento em aberto nem venda.
+          {salesOn ? "Nenhum orçamento em aberto nem venda." : "Nenhuma venda."}
         </p>
       ) : null}
     </section>

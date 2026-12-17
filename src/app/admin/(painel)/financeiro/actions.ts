@@ -8,6 +8,7 @@ import {
   moduleActive,
   READ_ONLY_ERROR,
   requireAdmin,
+  salesActive,
   type PanelContext,
 } from "@/modules/auth/session";
 import { MODULE_OFF_ERROR } from "@/modules/clinics/modules";
@@ -81,6 +82,12 @@ async function financeSession(): Promise<PanelContext | null> {
   return moduleActive(ctx, "finance") ? ctx : null;
 }
 
+// The same for what creates or changes quotes, packages and installments.
+async function salesSession(): Promise<PanelContext | null> {
+  const ctx = await requireAdmin();
+  return salesActive(ctx) ? ctx : null;
+}
+
 const MODULE_OFF: ActionResult = { ok: false, formError: MODULE_OFF_ERROR };
 
 // Products in a quote need the products module too (finance is already on).
@@ -102,7 +109,7 @@ export async function saveQuoteAction(
   id: string | null,
   input: QuoteFormInput,
 ): Promise<ActionResult> {
-  const session = await financeSession();
+  const session = await salesSession();
   if (!session) return MODULE_OFF;
   if (!(await isWritable(session)))
     return { ok: false, formError: READ_ONLY_ERROR };
@@ -123,7 +130,7 @@ export async function quoteStatusAction(
   id: string,
   to: "sent" | "rejected" | "cancelled",
 ): Promise<ActionResult> {
-  const session = await financeSession();
+  const session = await salesSession();
   if (!session) return MODULE_OFF;
   if (!(await isWritable(session)))
     return { ok: false, formError: READ_ONLY_ERROR };
@@ -138,7 +145,7 @@ export async function quoteStatusAction(
 }
 
 export async function duplicateQuoteAction(id: string): Promise<ActionResult> {
-  const session = await financeSession();
+  const session = await salesSession();
   if (!session) return MODULE_OFF;
   if (!(await isWritable(session)))
     return { ok: false, formError: READ_ONLY_ERROR };
@@ -158,7 +165,7 @@ export async function approveQuoteAction(
   id: string,
   input: ApproveInput,
 ): Promise<ActionResult> {
-  const session = await financeSession();
+  const session = await salesSession();
   if (!session) return MODULE_OFF;
   if (!(await isWritable(session)))
     return { ok: false, formError: READ_ONLY_ERROR };
@@ -333,7 +340,7 @@ export async function reviseSaleAction(
   saleId: string,
   input: ReviseInput,
 ): Promise<ActionResult> {
-  const session = await financeSession();
+  const session = await salesSession();
   if (!session) return MODULE_OFF;
   if (!(await isWritable(session)))
     return { ok: false, formError: READ_ONLY_ERROR };
@@ -372,7 +379,7 @@ export async function handOverAllAction(saleId: string): Promise<ActionResult> {
 export async function scheduleSessionsAction(
   input: ScheduleSessionsInput,
 ): Promise<ActionResult> {
-  const session = await financeSession();
+  const session = await salesSession();
   if (!session) return MODULE_OFF;
   if (!(await isWritable(session)))
     return { ok: false, formError: READ_ONLY_ERROR };
