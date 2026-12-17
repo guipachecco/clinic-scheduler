@@ -4,9 +4,10 @@ import { and, eq } from "drizzle-orm";
 
 import { inClinic, type Tx } from "@/db/client";
 import { isUniqueViolation } from "@/db/errors";
-import { asaasAccounts, auditLogs, paymentMethods } from "@/db/schema";
+import { asaasAccounts, auditLogs, clinics, paymentMethods } from "@/db/schema";
 import { env } from "@/lib/env";
 import { logger } from "@/lib/logger";
+import { hasModule } from "@/modules/clinics/modules";
 import {
   decryptToken,
   encryptToken,
@@ -450,7 +451,7 @@ export async function setDepositEnabled(
 }
 
 // The owner's key, only while deposits can be charged: approved, with a
-// Pix key, and turned on by the clinic.
+// Pix key, turned on by the clinic, and with Financeiro on.
 export async function depositApiKey(clinicId: string): Promise<string | null> {
   const [row] = await inClinic(clinicId, (tx) =>
     tx
@@ -459,11 +460,13 @@ export async function depositApiKey(clinicId: string): Promise<string | null> {
         status: asaasAccounts.status,
         pixKeyReady: asaasAccounts.pixKeyReady,
         depositEnabled: asaasAccounts.depositEnabled,
+        modules: clinics.modules,
       })
       .from(asaasAccounts)
+      .innerJoin(clinics, eq(clinics.id, asaasAccounts.clinicId))
       .where(eq(asaasAccounts.clinicId, clinicId)),
   );
-  if (!row) return null;
+  if (!row || !hasModule(row, "finance")) return null;
   if (row.status !== "approved" || !row.pixKeyReady || !row.depositEnabled) {
     return null;
   }

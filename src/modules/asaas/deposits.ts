@@ -26,6 +26,7 @@ import {
   type CancellationReason,
   canTransition,
 } from "@/modules/appointments/fields";
+import { hasModule } from "@/modules/clinics/modules";
 import { cancelSaleInTx } from "@/modules/finance/sales";
 import { todayLocal } from "@/modules/schedule/time";
 
@@ -117,7 +118,7 @@ export function validCpf(cpf: string): boolean {
 }
 
 // The deposit this booking would take, or null when it takes none: Asaas off,
-// the clinic's deposit not active, or a service without a price.
+// the clinic's deposit not active (or its Financeiro off), or a service without a price.
 export async function depositQuote(
   clinicId: string,
   serviceId: string,
@@ -133,11 +134,14 @@ export async function depositQuote(
         status: asaasAccounts.status,
         pixKeyReady: asaasAccounts.pixKeyReady,
         depositEnabled: asaasAccounts.depositEnabled,
+        modules: clinics.modules,
       })
       .from(asaasAccounts)
+      .innerJoin(clinics, eq(clinics.id, asaasAccounts.clinicId))
       .where(eq(asaasAccounts.clinicId, clinicId));
     if (
       account?.status !== "approved" ||
+      !hasModule(account, "finance") ||
       !account.pixKeyReady ||
       !account.depositEnabled
     ) {
