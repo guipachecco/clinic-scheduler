@@ -7,6 +7,7 @@ import { pollSignupAction } from "@/app/(zemana)/comecar/actions";
 import { db, endPools } from "@/db/owner";
 import { clinics, signupDrafts, users, zemanaSubscriptions } from "@/db/schema";
 import { auth } from "@/lib/auth";
+import { planModules } from "@/modules/billing/plan-modules";
 import { addOneMonth, planPriceCents } from "@/modules/billing/rules";
 import {
   confirmSignup,
@@ -376,6 +377,24 @@ describe("confirmSignup", () => {
     expect(await confirmSignup(draftId, asaas.fetchImpl)).toBe("done");
     expect(asaas.count("POST", /^\/subscriptions$/)).toBe(1);
   });
+
+  it.each(["virgula", "ponto", "ponto-final"] as const)(
+    "the %s plan starts with its own modules",
+    async (plan) => {
+      const asaas = fakeAsaas();
+      const { draftId, data } = await started(asaas, {
+        ...input(),
+        plan,
+      });
+      asaas.pay((await draftOf(draftId)).asaasPaymentId);
+      expect(await confirmSignup(draftId, asaas.fetchImpl)).toBe("done");
+      const [clinic] = await db
+        .select({ modules: clinics.modules })
+        .from(clinics)
+        .where(eq(clinics.slug, data.slug));
+      expect(clinic!.modules).toEqual(planModules(plan));
+    },
+  );
 
   it("creates one clinic when confirmed twice at once", async () => {
     const asaas = fakeAsaas();
