@@ -4,7 +4,11 @@ import { SectionCard } from "@/components/section-card";
 import { formatBRL, pricingFor, type PlanId } from "@/app/landing/pricing";
 import { cn } from "@/lib/utils";
 import type { PanelSubscription } from "@/modules/billing/panel";
-import { planModules, planRank } from "@/modules/billing/plan-modules";
+import {
+  cameDown,
+  planModules,
+  planRank,
+} from "@/modules/billing/plan-modules";
 import { pendingChangePaid, planPriceCents } from "@/modules/billing/rules";
 import { planName } from "@/modules/billing/subscriptions";
 
@@ -25,8 +29,8 @@ function owedNote(to: PlanId, owed: { count: number; cents: number }) {
     : ` ${open} O Financeiro some do painel até você voltar para o Ponto.`;
 }
 
-// The three plans side by side. Up opens the features now; down is scheduled
-// for the next due date. Only with the payments up to date.
+// The three plans side by side. Up opens the features now; down, or up again
+// after coming down, is scheduled for the next due date. Only with the payments up to date.
 export function PlanPicker({
   row,
   nextDueDate,
@@ -42,6 +46,7 @@ export function PlanPicker({
   const pending = row.pendingPlan as PlanId | null;
   const changeOn = row.planChangeOn ?? nextDueDate;
   const paid = pendingChangePaid(row);
+  const upWaits = cameDown(row);
 
   return (
     <SectionCard
@@ -112,15 +117,17 @@ export function PlanPicker({
                     plan={plan.id}
                     label={`Mudar para o ${plan.name}`}
                     done={
-                      up
+                      up && !upWaits
                         ? `Pronto: você está no ${plan.name}.`
                         : `Mudança para o ${plan.name} marcada.`
                     }
                     confirm={{
                       title: `Mudar para o ${plan.name}?`,
-                      description: up
-                        ? `Os recursos são liberados agora. A próxima mensalidade, em ${dayLabel(nextDueDate)}, será de ${price}.`
-                        : `Você usa o plano atual até ${dayLabel(changeOn)}. A próxima mensalidade já vem com o preço novo, ${price}. Nada é apagado.${owedNote(plan.id, owed)}`,
+                      description: !up
+                        ? `Você usa o plano atual até ${dayLabel(changeOn)}. A próxima mensalidade já vem com o preço novo, ${price}. Nada é apagado. Depois da mudança, para voltar a um plano maior é preciso esperar o vencimento seguinte.${owedNote(plan.id, owed)}`
+                        : upWaits
+                          ? `Como sua última troca foi para um plano menor, esta vale a partir de ${dayLabel(changeOn)}, com a mensalidade de ${price}.`
+                          : `Os recursos são liberados agora. A próxima mensalidade, em ${dayLabel(nextDueDate)}, será de ${price}.`,
                       confirmLabel: `Mudar para o ${plan.name}`,
                       cancelLabel: "Voltar",
                     }}

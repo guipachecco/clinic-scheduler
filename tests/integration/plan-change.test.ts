@@ -213,27 +213,34 @@ describe("subir de plano", () => {
     expect(await row()).toMatchObject({ previousPlan: "ponto" });
   });
 
-  it("depois de uma descida no mesmo mês, o maior continua guardado", async () => {
-    await seed("virgula", {
-      previousPlan: "ponto-final",
-      planChangedOn: "2033-02-03",
-    });
-    await change("ponto");
-    expect(await row()).toMatchObject({
-      plan: "ponto",
-      previousPlan: "ponto-final",
-      planChangedOn: TODAY,
-    });
-  });
+  it.each(["2033-02-03", "2032-06-03"])(
+    "quem desceu em %s só volta a subir no vencimento, com o preço maior",
+    async (planChangedOn) => {
+      await seed("virgula", { previousPlan: "ponto-final", planChangedOn });
+      const asaas = fakeAsaas();
+      expect(await change("ponto", asaas)).toEqual({
+        ok: true,
+        kind: "scheduled",
+        on: DUE,
+      });
+      expect(await row()).toMatchObject({
+        plan: "virgula",
+        pendingPlan: "ponto",
+        planChangeOn: DUE,
+        previousPlan: "ponto-final",
+      });
+      expect(await modules()).toEqual(planModules("virgula"));
+      expect(asaas.puts()[0]!.body).toMatchObject({ value: 69.9 });
 
-  it("um plano guardado de outro mês não conta mais", async () => {
-    await seed("virgula", {
-      previousPlan: "ponto-final",
-      planChangedOn: "2033-01-31",
-    });
-    await change("ponto");
-    expect(await row()).toMatchObject({ previousPlan: "virgula" });
-  });
+      expect(await applyDuePlanChanges(DUE)).toEqual({ applied: 1, failed: 0 });
+      expect(await row()).toMatchObject({
+        plan: "ponto",
+        pendingPlan: null,
+        previousPlan: "virgula",
+      });
+      expect(await modules()).toEqual(planModules("ponto"));
+    },
+  );
 });
 
 describe("descer de plano", () => {
@@ -445,5 +452,29 @@ describe("a descida no dia", () => {
     await seed("ponto", { pendingPlan: "virgula", planChangeOn: DUE });
     await handleZemanaSubscriptionGone("sub_troca");
     expect(await row()).toMatchObject(cleared);
+  });
+
+  it("uma descida já paga continua valendo depois de cancelar", async () => {
+    const paid = {
+      pendingPlan: "virgula",
+      planChangeOn: DUE,
+      nextDueDate: "2033-04-01",
+      paidThrough: "2033-04-01",
+    } as const;
+    const kept = { status: "cancelled", pendingPlan: "virgula" };
+    await seed("ponto", paid);
+    await handleZemanaSubscriptionGone("sub_troca");
+    expect(await row()).toMatchObject(kept);
+    await clear();
+    await seed("ponto", paid);
+    await cancelZemanaSubscription(clinicId, fakeAsaas().fetchImpl);
+    expect(await row()).toMatchObject(kept);
+    expect(await applyDuePlanChanges(DUE)).toMatchObject({ applied: 1 });
+    expect(await row()).toMatchObject({
+      status: "cancelled",
+      plan: "virgula",
+      pendingPlan: null,
+    });
+    expect(await modules()).toEqual(planModules("virgula"));
   });
 });

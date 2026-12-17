@@ -1,6 +1,6 @@
 import "server-only";
 
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 
 import { platformDb } from "@/db/client";
 import { zemanaSubscriptions } from "@/db/schema";
@@ -187,6 +187,11 @@ export async function handleZemanaSubscriptionGone(
 ): Promise<void> {
   await platformDb
     .update(zemanaSubscriptions)
-    .set({ status: "cancelled", pendingPlan: null, planChangeOn: null })
+    .set({
+      status: "cancelled",
+      // As pendingChangePaid: a change already paid still happens on its day.
+      pendingPlan: sql`case when ${zemanaSubscriptions.nextDueDate} > ${zemanaSubscriptions.planChangeOn} then ${zemanaSubscriptions.pendingPlan} end`,
+      planChangeOn: sql`case when ${zemanaSubscriptions.nextDueDate} > ${zemanaSubscriptions.planChangeOn} then ${zemanaSubscriptions.planChangeOn} end`,
+    })
     .where(eq(zemanaSubscriptions.asaasSubscriptionId, subscriptionId));
 }

@@ -114,7 +114,11 @@ Em Assinatura, com os três planos lado a lado.
   então a checagem entra na entrega 1. Sinal já pago segue as regras atuais de
   devolução.
 - **Mensalidade atrasada ou assinatura cancelada:** não troca de plano.
-- Cancelar a assinatura também cancela uma descida marcada.
+- **Quem desceu só volta a subir no próximo vencimento**, já com o preço maior
+  (decidido por Guilherme em 16/12, para ninguém pagar o plano menor e usar o
+  maior). Vale enquanto a última troca tiver sido uma descida.
+- **Mudança já paga adiantado:** vale no dia marcado, sem outra troca até lá.
+- Cancelar a assinatura cancela uma mudança marcada, menos se já foi paga.
 - Toda troca fica em `audit_logs`.
 
 Se a Asaas falhar ao mudar o preço, nada muda no painel e a dona vê o erro.

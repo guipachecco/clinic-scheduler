@@ -16,7 +16,7 @@ import {
 } from "@/modules/asaas/api";
 import type { PanelContext } from "@/modules/auth/session";
 
-import { billingStage, type BillingStage } from "./rules";
+import { billingStage, pendingChangePaid, type BillingStage } from "./rules";
 import { ensureSubscription } from "./subscriptions";
 import { zemanaApiKey, zemanaAsaasConfigured } from "./zemana-asaas";
 
@@ -136,7 +136,13 @@ export async function cancelZemanaSubscription(
     }
     await tx
       .update(zemanaSubscriptions)
-      .set({ status: "cancelled", pendingPlan: null, planChangeOn: null })
+      .set({
+        status: "cancelled",
+        // A change already paid still happens on its day.
+        ...(pendingChangePaid(row)
+          ? {}
+          : { pendingPlan: null, planChangeOn: null }),
+      })
       .where(eq(zemanaSubscriptions.clinicId, clinicId));
     return true;
   });

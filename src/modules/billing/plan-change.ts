@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, eq, isNotNull, lte, ne } from "drizzle-orm";
+import { and, eq, isNotNull, lte } from "drizzle-orm";
 
 import type { PlanId } from "@/app/landing/pricing";
 import { platformDb, type Tx } from "@/db/client";
@@ -10,13 +10,19 @@ import { updateSubscription, type Fetch } from "@/modules/asaas/api";
 import { listActiveProfessionals } from "@/modules/professionals/professionals";
 
 import { todaySaoPaulo, type PanelSubscription } from "./panel";
-import { modulesAfterChange, planModules, planRank } from "./plan-modules";
+import {
+  cameDown,
+  modulesAfterChange,
+  planModules,
+  planRank,
+} from "./plan-modules";
 import { billingStage, pendingChangePaid, planPriceCents } from "./rules";
 import { zemanaApiKey } from "./zemana-asaas";
 
-// The owner moves between plans. Up: the features open now. Down: scheduled
-// for the next due date, which already comes with the smaller price, and
-// applied by the daily cron. Nothing is ever deleted.
+// The owner moves between plans. Up: the features open now. Down, or up again
+// after coming down: scheduled for the next due date, which already comes with
+// the new price, and applied by the daily cron (also on a cancelled
+// subscription, where only a change already paid is kept). Nothing is ever deleted.
 
 export type PlanChangeResult =
   | { ok: true; kind: "upgraded" | "scheduled" | "kept"; on: string | null }
@@ -126,10 +132,11 @@ export async function changePlan(
         .set({ pendingPlan: null, planChangeOn: null })
         .where(eq(zemanaSubscriptions.clinicId, clinicId));
       result = { ok: true, kind: "kept", on: null };
-    } else if (planRank(to) > planRank(from)) {
+    } else if (planRank(to) > planRank(from) && !cameDown(row)) {
       await moveTo(tx, row, to, today);
       result = { ok: true, kind: "upgraded", on: due };
     } else {
+      // Down, or up again after coming down.
       if (team.length > 1 && !planModules(to).includes("team")) {
         return { ok: false, reason: "team" };
       }
@@ -166,7 +173,6 @@ export async function applyDuePlanChanges(
   const isDue = and(
     isNotNull(zemanaSubscriptions.pendingPlan),
     lte(zemanaSubscriptions.planChangeOn, today),
-    ne(zemanaSubscriptions.status, "cancelled"),
   );
   const rows = await platformDb
     .select({ clinicId: zemanaSubscriptions.clinicId })

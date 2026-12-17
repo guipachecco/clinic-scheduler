@@ -43,3 +43,12 @@ export function modulesAfterChange(
 export function lowestPlanWith(key: ClinicModule): PlanId | null {
   return PLAN_ORDER.find((plan) => planModules(plan).includes(key)) ?? null;
 }
+
+// Her last change was down: going up again waits for the next due date, so
+// nobody pays the small price and uses the large plan.
+export const cameDown = (row: {
+  plan: string;
+  previousPlan: string | null;
+}): boolean =>
+  row.previousPlan !== null &&
+  planRank(row.previousPlan as PlanId) > planRank(row.plan as PlanId);
