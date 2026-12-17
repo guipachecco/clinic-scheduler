@@ -33,7 +33,7 @@ const QUESTIONS = [
   },
   {
     q: "Qual a diferença entre o Vírgula, o Ponto e o Ponto Final?",
-    a: "O Vírgula é pra quem atende sozinho e quer a agenda organizada: agenda, fichas das clientes, link de agendamento, página com avaliações e cartão fidelidade e 50 mensagens de WhatsApp por mês. O Ponto é pra quem já tem movimento: traz tudo do Vírgula e mais sinal por Pix pra garantir o horário, caixa com o que entrou e o que saiu, vários profissionais na mesma agenda e 150 mensagens por mês. O Ponto Final é pra quem vende tratamento: traz tudo do Ponto e mais orçamento, pacotes de sessões, parcelas, valores a receber, anamnese, controle de produtos e 300 mensagens por mês. Na seção de preços, o botão “Conhecer as diferenças” mostra tudo lado a lado.",
+    a: "O Vírgula é pra quem atende sozinho e quer a agenda organizada: agenda, fichas das clientes, link de agendamento, página com avaliações e cartão fidelidade e 50 mensagens de WhatsApp por mês. O Ponto é pra quem já tem movimento: traz tudo do Vírgula e mais sinal por Pix pra garantir o horário, caixa com o que entrou e o que saiu, vários profissionais na mesma agenda e 150 mensagens por mês. O Ponto Final é pra quem vende tratamento: traz tudo do Ponto e mais orçamento, pacotes de sessões, parcelas, valores a receber, controle de produtos e 300 mensagens por mês. Na seção de preços, o botão “Conhecer as diferenças” mostra tudo lado a lado.",
   },
   {
     q: "Quanto custa e como funciona o primeiro mês?",

@@ -51,6 +51,8 @@ const ALL = [
   "loyalty",
   "anamnesis",
   "reviews",
+  "sales",
+  "team",
 ];
 
 beforeAll(async () => {

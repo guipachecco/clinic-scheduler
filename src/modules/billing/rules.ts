@@ -11,6 +11,16 @@ const SLUG_MAX = 40; // keep in sync with the clinic form in clinics/fields.ts
 
 const day = (date: string) => DateTime.fromISO(date, { zone: ZONE });
 
+// She paid ahead the period of the smaller plan already asked for: until it
+// starts, another change would take from her, or give away, a paid month.
+export const pendingChangePaid = (row: {
+  planChangeOn: string | null;
+  nextDueDate: string | null;
+}): boolean =>
+  row.planChangeOn !== null &&
+  row.nextDueDate !== null &&
+  row.nextDueDate > row.planChangeOn;
+
 export function planPriceCents(plan: PlanId, dueDate: string): number {
   const { launchCents, regularCents } = planCents(plan);
   return day(dueDate).toMillis() < LAUNCH_ENDS_AT.getTime()

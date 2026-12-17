@@ -18,7 +18,7 @@ import {
   REFUND_PENDING_APPROVAL,
 } from "@/modules/asaas/accounts";
 import { sweepBeforePanel } from "@/modules/asaas/deposits";
-import { requireAdmin } from "@/modules/auth/session";
+import { moduleActive, requireAdmin } from "@/modules/auth/session";
 import { listActiveProfessionals } from "@/modules/professionals/professionals";
 import {
   getBusinessHours,
@@ -129,7 +129,8 @@ function AgendaSummary({
 }
 
 export default async function AgendaPage() {
-  const { clinicId } = await requireAdmin();
+  const session = await requireAdmin();
+  const { clinicId } = session;
   const now = new Date();
   const today = todayLocal();
   const { startsAt, endsAt } = localDayRange(today, today);
@@ -155,7 +156,10 @@ export default async function AgendaPage() {
     listActiveProfessionals(clinicId),
   ]);
   const asaasView = asaasEnabled() ? await getAccountView(clinicId) : null;
-  const asaasDisconnected = asaasView?.status === "disconnected";
+  // With Financeiro off no deposit is charged and its page answers 404: only
+  // a refund still waiting for her approval at Asaas matters.
+  const financeOn = moduleActive(session, "finance");
+  const asaasDisconnected = financeOn && asaasView?.status === "disconnected";
   const asaasError = asaasView?.lastError ?? null;
   const hasServices = services.length > 0;
 
@@ -193,14 +197,16 @@ export default async function AgendaPage() {
     >
       Um reembolso automático de sinal está aguardando sua aprovação no app do
       Asaas.{" "}
-      <Link
-        href="/admin/financeiro/sinal-pix"
-        className="font-semibold text-primary underline underline-offset-4"
-      >
-        Ver recebimentos
-      </Link>
+      {financeOn ? (
+        <Link
+          href="/admin/financeiro/sinal-pix"
+          className="font-semibold text-primary underline underline-offset-4"
+        >
+          Ver recebimentos
+        </Link>
+      ) : null}
     </p>
-  ) : asaasError ? (
+  ) : financeOn && asaasError ? (
     <p
       role="status"
       className="rounded-lg border border-destructive/40 bg-card p-4 text-sm text-destructive"

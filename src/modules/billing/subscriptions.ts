@@ -1,6 +1,6 @@
 import "server-only";
 
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 
 import { platformDb } from "@/db/client";
 import { zemanaSubscriptions } from "@/db/schema";
@@ -49,7 +49,8 @@ export async function ensureSubscription(
       !row.nextDueDate
     )
       return;
-    const plan = row.plan as PlanId;
+    // A smaller plan already asked for: the next charge is at its price.
+    const plan = (row.pendingPlan ?? row.plan) as PlanId;
     try {
       const apiKey = zemanaApiKey();
       const existing = (
@@ -186,6 +187,11 @@ export async function handleZemanaSubscriptionGone(
 ): Promise<void> {
   await platformDb
     .update(zemanaSubscriptions)
-    .set({ status: "cancelled" })
+    .set({
+      status: "cancelled",
+      // As pendingChangePaid: a change already paid still happens on its day.
+      pendingPlan: sql`case when ${zemanaSubscriptions.nextDueDate} > ${zemanaSubscriptions.planChangeOn} then ${zemanaSubscriptions.pendingPlan} end`,
+      planChangeOn: sql`case when ${zemanaSubscriptions.nextDueDate} > ${zemanaSubscriptions.planChangeOn} then ${zemanaSubscriptions.planChangeOn} end`,
+    })
     .where(eq(zemanaSubscriptions.asaasSubscriptionId, subscriptionId));
 }

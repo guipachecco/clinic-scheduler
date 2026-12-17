@@ -5,6 +5,7 @@ import { randomUUID } from "node:crypto";
 import { and, eq, inArray } from "drizzle-orm";
 import { DateTime } from "luxon";
 
+import type { PlanId } from "@/app/landing/pricing";
 import { platformDb, type Tx } from "@/db/client";
 import { isUniqueViolation } from "@/db/errors";
 import { clinics, signupDrafts, users, zemanaSubscriptions } from "@/db/schema";
@@ -31,6 +32,7 @@ import {
 
 import { hashCpfCnpj } from "./cpf-hash";
 import { signupSchema, type SignupInput } from "./fields";
+import { planModules } from "./plan-modules";
 import {
   addOneMonth,
   DRAFT_TTL_HOURS,
@@ -272,7 +274,12 @@ async function createAccount(tx: Tx, draft: Draft): Promise<string | null> {
       return await tx.transaction(async (sp) => {
         const clinic = await insertClinicTx(
           sp,
-          { name: draft.businessName, slug, businessType: draft.businessType },
+          {
+            name: draft.businessName,
+            slug,
+            businessType: draft.businessType,
+            modules: planModules(draft.plan as PlanId),
+          },
           { type: "system" },
         );
         if (!clinic.ok) throw new SlugTaken();

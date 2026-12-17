@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 
 import {
   cancelSubscriptionAction,
+  changePlanAction,
   reactivateSubscriptionAction,
   type SubscriptionActionResult,
 } from "./actions";
@@ -59,6 +60,29 @@ function ActionButton({
       </Button>
       <FormError message={error} />
     </span>
+  );
+}
+
+export function PlanButton({
+  plan,
+  label,
+  done,
+  confirm,
+}: {
+  plan: string;
+  label: string;
+  done: string;
+  confirm?: Parameters<typeof askConfirm>[0];
+}) {
+  return (
+    <ActionButton
+      label={label}
+      busyLabel="Mudando..."
+      done={done}
+      confirm={confirm}
+      variant="outline"
+      run={() => changePlanAction(plan)}
+    />
   );
 }
 

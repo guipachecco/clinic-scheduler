@@ -38,6 +38,7 @@ import {
   previewCancellation,
 } from "@/modules/asaas/deposits";
 import { changeAppointmentStatus } from "@/modules/appointments/appointments";
+import { DEFAULT_CLINIC_MODULES } from "@/modules/clinics/modules";
 import { findSessionInstallment } from "@/modules/finance/sales";
 import { encryptToken, tokenKey } from "@/modules/mercado-pago/crypto";
 
@@ -572,6 +573,38 @@ describe("cancelling with a deposit", () => {
       cancelledBy: "clinic",
     });
     await expectRefundedLocally(depositId, "Sinal devolvido");
+  });
+
+  it("with Financeiro off, a deposit already paid is still refunded", async () => {
+    const asaas = fakeAsaas();
+    const { appointmentId, depositId } = await paidHold(asaas);
+    await db
+      .update(clinics)
+      .set({ modules: ["online_booking"] })
+      .where(eq(clinics.id, clinicId));
+    const late = new Date(STARTS_AT.getTime() - HOUR);
+    vi.setSystemTime(late);
+
+    expect(
+      await cancelWithDeposit(
+        clinicId,
+        appointmentId,
+        { by: "clinic", reason: "clinic_unavailable" },
+        actorId,
+        asaas.fetchImpl,
+        late,
+      ),
+    ).toEqual({ ok: true, id: appointmentId });
+    expect(asaas.refunds()).toHaveLength(1);
+    expect(await appointment(appointmentId)).toMatchObject({
+      status: "cancelled",
+      cancelledBy: "clinic",
+    });
+    await expectRefundedLocally(depositId, "Sinal devolvido");
+    await db
+      .update(clinics)
+      .set({ modules: [...DEFAULT_CLINIC_MODULES] })
+      .where(eq(clinics.id, clinicId));
   });
 
   it("refund refused by Asaas: nothing changes, formError explains", async () => {

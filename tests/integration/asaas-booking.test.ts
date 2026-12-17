@@ -30,12 +30,14 @@ import {
   getDepositView,
   sweepExpiredDeposits,
 } from "@/modules/asaas/deposits";
+import { depositApiKey } from "@/modules/asaas/accounts";
 import {
   bookOnline,
   type BookingContext,
   listFreeSlots,
 } from "@/modules/booking/booking";
 import { registerClientPatient } from "@/modules/clients/context";
+import { DEFAULT_CLINIC_MODULES } from "@/modules/clinics/modules";
 import { encryptToken, tokenKey } from "@/modules/mercado-pago/crypto";
 
 import { otherClinic } from "../helpers/clinic";
@@ -324,6 +326,30 @@ describe("online booking with a Pix deposit", () => {
     expect(await appointment(id)).toMatchObject({ status: "confirmed" });
     expect(asaas.calls).toEqual([]);
     expect(await deposits()).toEqual([]);
+  });
+
+  it("with Financeiro off books confirmed, without a charge", async () => {
+    await db
+      .update(clinics)
+      .set({ modules: ["online_booking"] })
+      .where(eq(clinics.id, clinicId));
+    try {
+      const asaas = fakeAsaas();
+      expect(await depositQuote(clinicId, serviceId, patient.ana)).toBeNull();
+      expect(await depositApiKey(clinicId)).toBeNull();
+      const result = await bookOnline(
+        ctx("ana"),
+        { serviceId, startsAt: SLOT },
+        asaas.fetchImpl,
+      );
+      expect(result).toMatchObject({ ok: true, deposit: null });
+      expect(asaas.calls).toEqual([]);
+    } finally {
+      await db
+        .update(clinics)
+        .set({ modules: [...DEFAULT_CLINIC_MODULES] })
+        .where(eq(clinics.id, clinicId));
+    }
   });
 
   it("service without price books confirmed without deposit", async () => {

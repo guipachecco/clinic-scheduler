@@ -1,10 +1,19 @@
 import { and, eq, ne, sql } from "drizzle-orm";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+} from "vitest";
 
 import { db, endPools } from "@/db/owner";
 import {
   appointments,
   auditLogs,
+  clinics,
   patients,
   professionals,
   serviceCategories,
@@ -21,6 +30,7 @@ import {
   appointmentFormSchema,
   type AppointmentFormValues,
 } from "@/modules/appointments/fields";
+import { DEFAULT_CLINIC_MODULES } from "@/modules/clinics/modules";
 import { professionalFormSchema } from "@/modules/professionals/fields";
 import {
   createProfessional,
@@ -28,6 +38,7 @@ import {
   LAST_ACTIVE,
   listActiveProfessionals,
   listProfessionals,
+  TEAM_LIMIT,
   updateProfessional,
 } from "@/modules/professionals/professionals";
 
@@ -229,6 +240,65 @@ describe("team", () => {
     );
     expect(result.ok).toBe(false);
     expect((await defaultProfessional(clinicB)).name).toBe(foreign.name);
+  });
+});
+
+describe("team limit of the plan", () => {
+  const limited = { ok: false, fieldErrors: { isActive: TEAM_LIMIT } };
+  const setTeam = (on: boolean) =>
+    db
+      .update(clinics)
+      .set({
+        modules: DEFAULT_CLINIC_MODULES.filter((key) => on || key !== "team"),
+      })
+      .where(eq(clinics.id, CLINIC));
+  afterEach(() => setTeam(true));
+
+  it("without the module, a second active one is refused; an inactive one is not", async () => {
+    await setTeam(false);
+    expect(await createProfessional(CLINIC, values(), actorId)).toEqual(
+      limited,
+    );
+    const id = await newProfessional({ isActive: false });
+    expect(await updateProfessional(CLINIC, id, values(), actorId)).toEqual(
+      limited,
+    );
+    expect(await listActiveProfessionals(CLINIC)).toHaveLength(1);
+  });
+
+  it("who attends changes by renaming the active one", async () => {
+    await setTeam(false);
+    expect(
+      await updateProfessional(
+        CLINIC,
+        first.id,
+        values({ name: "Nova Fictícia", sortOrder: "0" }),
+        actorId,
+      ),
+    ).toEqual({ ok: true, id: first.id });
+    await db
+      .update(professionals)
+      .set({ name: first.name })
+      .where(eq(professionals.id, first.id));
+  });
+
+  it("two already active stay, and can still be edited", async () => {
+    const bia = await newProfessional();
+    await setTeam(false);
+    expect(
+      await updateProfessional(
+        CLINIC,
+        bia,
+        values({ name: "Bia Outra" }),
+        actorId,
+      ),
+    ).toEqual({ ok: true, id: bia });
+    expect(await listActiveProfessionals(CLINIC)).toHaveLength(2);
+  });
+
+  it("with the module, a second active one is fine", async () => {
+    await newProfessional();
+    expect(await listActiveProfessionals(CLINIC)).toHaveLength(2);
   });
 });
 

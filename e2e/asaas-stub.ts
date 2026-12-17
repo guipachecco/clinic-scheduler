@@ -59,6 +59,9 @@ export function startAsaasStub(): Promise<Server> {
       if (req.method === "POST" && path === "/subscriptions") {
         return send({ id: `sub_stub_${++seq}` });
       }
+      if (req.method === "PUT" && path.startsWith("/subscriptions/")) {
+        return send({ id });
+      }
       if (req.method === "GET" && path === "/subscriptions") {
         return send({ data: [] });
       }

@@ -3,7 +3,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { STATUS_LABELS, type Status } from "@/modules/appointments/fields";
-import { moduleActive, requireModule } from "@/modules/auth/session";
+import {
+  moduleActive,
+  requireModule,
+  salesActive,
+} from "@/modules/auth/session";
 import { PAYMENT_PLAN_LABELS } from "@/modules/finance/fields";
 import { getSale, listPaymentMethods } from "@/modules/finance/sales";
 import {
@@ -71,6 +75,9 @@ export default async function SalePage({
   const duration = (serviceId: string) =>
     catalogServices.find((s) => s.id === serviceId)?.durationMinutes ?? 60;
   const active = sale.cancelledAt === null;
+  // Without the sales module the sale is still received and cancelled here,
+  // but not changed nor scheduled from.
+  const salesOn = salesActive(session);
   // Products are never scheduled nor revised: only services have sessions.
   const serviceItems = sale.items.flatMap((item) =>
     item.kind === "service" && item.serviceId
@@ -104,14 +111,16 @@ export default async function SalePage({
             </Link>
           </p>
           <p>Pagamento: {PAYMENT_PLAN_LABELS[sale.paymentPlan]}</p>
-          <p>
-            <Link
-              href={`/admin/financeiro/orcamentos/${sale.quoteId}` as Route}
-              className="underline underline-offset-2"
-            >
-              Ver o orçamento
-            </Link>
-          </p>
+          {salesOn ? (
+            <p>
+              <Link
+                href={`/admin/financeiro/orcamentos/${sale.quoteId}` as Route}
+                className="underline underline-offset-2"
+              >
+                Ver o orçamento
+              </Link>
+            </p>
+          ) : null}
           {!active ? (
             <p className="font-medium text-destructive">
               Cancelada em {formatLocal(sale.cancelledAt!, "dd/MM/yyyy")}:{" "}
@@ -192,7 +201,7 @@ export default async function SalePage({
             Para agendar sessões, receba a parcela delas primeiro.
           </p>
         ) : null}
-        {active && serviceItems.some((item) => item.bookable > 0) ? (
+        {salesOn && active && serviceItems.some((item) => item.bookable > 0) ? (
           <details className="rounded-2xl border bg-card p-5 shadow-sm md:p-6">
             <summary className="cursor-pointer font-medium">
               Agendar sessões
@@ -375,7 +384,7 @@ export default async function SalePage({
         )}
       </section>
 
-      {active ? (
+      {salesOn && active ? (
         <section aria-labelledby="alterar" className="grid gap-3">
           <h2 id="alterar" className="font-heading text-lg font-bold">
             Alterar a venda

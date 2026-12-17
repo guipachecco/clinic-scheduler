@@ -225,3 +225,14 @@ export const TEST_ADMIN_FICHA = {
   name: "Dona da Ficha",
   password: "senha-de-teste-ficha-bem-longa",
 };
+
+// Owner used by the plan limits suite (e2e/plan-limits.spec.ts), in a clinic
+// of its own on the Vírgula plan.
+export const PLAN_LIMITS_CLINIC_SLUG = "clinica-planos";
+export const TEST_ADMIN_PLAN_LIMITS = {
+  role: "admin" as const,
+  clinicSlug: PLAN_LIMITS_CLINIC_SLUG,
+  email: "planos@example.test",
+  name: "Dona dos Planos",
+  password: "senha-de-teste-planos-bem-longa",
+};

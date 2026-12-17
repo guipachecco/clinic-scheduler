@@ -2,7 +2,8 @@ import type { Metadata, Route } from "next";
 import Link from "next/link";
 
 import { Button } from "@/components/ui/button";
-import { requireModule } from "@/modules/auth/session";
+import { requireModule, salesActive } from "@/modules/auth/session";
+import { openInstallmentsShown } from "@/modules/finance/open-installments";
 import { financeSummary, listReceivables } from "@/modules/finance/reports";
 import { todayLocal } from "@/modules/schedule/time";
 
@@ -20,14 +21,16 @@ import {
 export const metadata: Metadata = { title: "Financeiro" };
 
 export default async function FinancePage() {
-  const { clinicId } = await requireModule("finance");
+  const ctx = await requireModule("finance");
+  const { clinicId } = ctx;
+  const salesOn = salesActive(ctx);
   const today = todayLocal();
   const month = monthRange(undefined, today);
   const [summary, receivables] = await Promise.all([
     financeSummary(clinicId, { today, month }),
     listReceivables(clinicId, today),
   ]);
-  const next = receivables.filter((r) => r.dueDate !== null).slice(0, 8);
+  const next = openInstallmentsShown(receivables, salesOn);
 
   return (
     <div className="grid max-w-5xl gap-6">
@@ -36,9 +39,13 @@ export default async function FinancePage() {
           <Button asChild>
             <Link href="/admin/financeiro/entradas/nova">Nova entrada</Link>
           </Button>
-          <Button asChild variant="outline">
-            <Link href="/admin/financeiro/orcamentos/novo">Novo orçamento</Link>
-          </Button>
+          {salesOn ? (
+            <Button asChild variant="outline">
+              <Link href="/admin/financeiro/orcamentos/novo">
+                Novo orçamento
+              </Link>
+            </Button>
+          ) : null}
         </div>
       </PageTitle>
       <FinanceTabs current="/admin/financeiro" />
@@ -104,12 +111,14 @@ export default async function FinancePage() {
           <h2 id="proximas" className="font-heading text-lg font-bold">
             Próximas parcelas
           </h2>
-          <Link
-            href="/admin/financeiro/receber"
-            className="inline-flex min-h-11 items-center text-sm font-semibold text-brand underline-offset-4 hover:underline dark:text-foreground"
-          >
-            Ver todas
-          </Link>
+          {salesOn ? (
+            <Link
+              href="/admin/financeiro/receber"
+              className="inline-flex min-h-11 items-center text-sm font-semibold text-brand underline-offset-4 hover:underline dark:text-foreground"
+            >
+              Ver todas
+            </Link>
+          ) : null}
         </div>
         {next.length === 0 ? (
           <p className="text-muted-foreground">Nenhuma parcela em aberto.</p>
@@ -124,7 +133,8 @@ export default async function FinancePage() {
                   <span className="min-w-0 break-words">
                     <span className="font-medium">{r.patientName}</span>{" "}
                     <span className="text-muted-foreground">
-                      · parcela {r.number} · vence {formatDay(r.dueDate)}
+                      · parcela {r.number} ·{" "}
+                      {r.dueDate ? `vence ${formatDay(r.dueDate)}` : "sem data"}
                     </span>
                   </span>
                   <span className="flex items-center gap-2">

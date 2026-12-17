@@ -5,10 +5,12 @@ import { Icon, type IconName } from "@/components/icon";
 import { PageHeader } from "@/components/page-header";
 import { cn } from "@/lib/utils";
 import { asaasEnabled } from "@/modules/asaas/accounts";
+import { requireAdmin, salesActive } from "@/modules/auth/session";
+import { getBilling } from "@/modules/billing/panel";
 import { MERCADO_PAGO_VISIBLE } from "@/modules/mercado-pago/visible";
 import { formatCents } from "@/modules/services/fields";
 
-// Display helpers shared by the financial pages. Server-safe and client-safe.
+// Display helpers shared by the financial pages. Server only.
 
 export const money = (cents: number) => formatCents(cents);
 
@@ -35,16 +37,27 @@ const TABS = [
   { href: "/admin/financeiro/sinal-pix", label: "Sinal por Pix" },
 ] as const;
 
-export function FinanceTabs({
+// Off with the sales module: creating quotes and the lists built on them.
+const SALES_TABS: readonly string[] = [
+  "/admin/financeiro/orcamentos",
+  "/admin/financeiro/vendas",
+  "/admin/financeiro/receber",
+];
+
+export async function FinanceTabs({
   current,
 }: {
   current: (typeof TABS)[number]["href"];
 }) {
+  const ctx = await requireAdmin();
+  const salesOn = salesActive(ctx);
+  const locked = !salesOn && (await getBilling(ctx)).row !== null;
   return (
     <nav aria-label="Financeiro" className="-mx-1 overflow-x-auto">
       <ul className="flex gap-1 p-1">
         {TABS.filter(
           (tab) =>
+            (salesOn || !SALES_TABS.includes(tab.href)) &&
             (MERCADO_PAGO_VISIBLE ||
               tab.href !== "/admin/financeiro/mercado-pago") &&
             (asaasEnabled() || tab.href !== "/admin/financeiro/sinal-pix"),
@@ -64,6 +77,16 @@ export function FinanceTabs({
             </Link>
           </li>
         ))}
+        {locked ? (
+          <li className="shrink-0">
+            <Link
+              href={"/admin/assinatura?plano=ponto-final#planos" as Route}
+              className="inline-flex h-10 items-center rounded-lg border border-dashed px-3 text-sm font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              Orçamentos e pacotes · Plano Ponto Final
+            </Link>
+          </li>
+        ) : null}
       </ul>
     </nav>
   );

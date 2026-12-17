@@ -1,4 +1,5 @@
 import { DateTime } from "luxon";
+import type { Route } from "next";
 import Link from "next/link";
 
 import { BrandImage } from "@/components/brand-image";
@@ -7,7 +8,10 @@ import { getTheme } from "@/lib/theme-server";
 import { countRequestedFrom } from "@/modules/appointments/appointments";
 import { moduleActive, requireAdmin } from "@/modules/auth/session";
 import { getBilling } from "@/modules/billing/panel";
+import { lowestPlanWith } from "@/modules/billing/plan-modules";
+import { planName } from "@/modules/billing/subscriptions";
 import { initialsFor } from "@/modules/branding/palettes";
+import type { ClinicModule } from "@/modules/clinics/modules";
 import { listActiveAnnouncements } from "@/modules/platform/announcements";
 import { vocabulary } from "@/modules/business-type/vocabulary";
 
@@ -31,6 +35,23 @@ export default async function PanelLayout({
     getBilling(session),
   ]);
   const initial = session.user.name.trim().charAt(0).toUpperCase();
+  // Off and in a larger plan: shown with that plan's name, linking to
+  // Assinatura. Only for clinics that pay Zemana through the panel.
+  const lockedItem = (
+    key: ClinicModule,
+    item: Pick<NavItem, "label" | "icon">,
+  ): NavItem[] => {
+    const plan = billing.row ? lowestPlanWith(key) : null;
+    return plan
+      ? [
+          {
+            ...item,
+            href: `/admin/assinatura?plano=${plan}#planos` as Route,
+            lockedLabel: `Plano ${planName(plan)}`,
+          },
+        ]
+      : [];
+  };
   const navItems: NavItem[] = [
     { href: "/admin", label: "Início", icon: "home" },
     {
@@ -54,10 +75,10 @@ export default async function PanelLayout({
             icon: "box",
           } as const,
         ]
-      : []),
+      : lockedItem("products", { label: "Produtos", icon: "box" })),
     { href: "/admin/expediente", label: "Expediente", icon: "clock" },
     { href: "/admin/equipe", label: "Equipe", icon: "team" },
-    // Optional module: off, it leaves the menu (the routes answer 404).
+    // Optional module: off, its routes answer 404.
     ...(moduleActive(session, "finance")
       ? [
           {
@@ -66,7 +87,7 @@ export default async function PanelLayout({
             icon: "money",
           } as const,
         ]
-      : []),
+      : lockedItem("finance", { label: "Financeiro", icon: "money" })),
     { href: "/admin/pagina", label: "Minha página", icon: "page" },
     // Only clinics that signed up alone pay Zemana through the panel.
     ...(billing.row

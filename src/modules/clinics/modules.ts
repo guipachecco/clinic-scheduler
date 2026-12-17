@@ -9,6 +9,8 @@ export const CLINIC_MODULES = [
   "loyalty",
   "anamnesis",
   "reviews",
+  "sales",
+  "team",
   "clinical",
 ] as const;
 
@@ -26,6 +28,8 @@ export const CLINIC_MODULE_LABELS: Record<ClinicModule, string> = {
   loyalty: "Fidelidade",
   anamnesis: "Anamnese",
   reviews: "Avaliações",
+  sales: "Orçamentos e pacotes",
+  team: "Mais de um profissional",
   clinical: "Prontuário",
 };
 

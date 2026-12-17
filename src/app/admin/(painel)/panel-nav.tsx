@@ -27,6 +27,8 @@ export type NavItem = {
   // A count shown beside the label when it is above zero.
   badge?: number;
   badgeLabel?: string;
+  // Not in her plan: the plan that has it, and the link goes to Assinatura.
+  lockedLabel?: string;
 };
 
 // Stroke icons from the approved mockup (the clock follows the same style).
@@ -164,7 +166,16 @@ export function PanelNav({ items }: { items: NavItem[] }) {
                   active={active}
                   className="size-5 shrink-0"
                 />
-                {item.label}
+                {item.lockedLabel ? (
+                  <span className="grid leading-tight">
+                    {item.label}{" "}
+                    <span className="text-[11px] font-semibold text-white/70">
+                      {item.lockedLabel}
+                    </span>
+                  </span>
+                ) : (
+                  item.label
+                )}
                 {badge > 0 ? (
                   <span
                     className={cn(

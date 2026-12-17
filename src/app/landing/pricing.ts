@@ -90,7 +90,7 @@ const PLANS: {
       "Tudo do Ponto",
       "Orçamento, pacotes e parcelas",
       "Valores a receber",
-      "Anamnese e produtos",
+      "Controle de produtos",
       "300 mensagens de WhatsApp por mês",
     ],
     messages: 300,
@@ -127,7 +127,7 @@ export const COMPARISON: { feature: string; cells: (boolean | string)[] }[] = [
   { feature: "Vários profissionais", cells: [false, true, true] },
   { feature: "Orçamento, pacotes e parcelas", cells: [false, false, true] },
   { feature: "Valores a receber", cells: [false, false, true] },
-  { feature: "Anamnese e produtos", cells: [false, false, true] },
+  { feature: "Controle de produtos", cells: [false, false, true] },
 ];
 
 export function pricingFor(now: Date): { launch: boolean; plans: ShownPlan[] } {
