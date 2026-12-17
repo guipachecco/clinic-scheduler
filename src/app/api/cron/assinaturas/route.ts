@@ -7,6 +7,7 @@ import { signupDrafts, zemanaSubscriptions } from "@/db/schema";
 import { env } from "@/lib/env";
 import { logger } from "@/lib/logger";
 import { AsaasError, deletePayment } from "@/modules/asaas/api";
+import { applyDuePlanChanges } from "@/modules/billing/plan-change";
 import { confirmSignup } from "@/modules/billing/signup";
 import { todaySaoPaulo } from "@/modules/billing/panel";
 import {
@@ -19,7 +20,7 @@ import {
 } from "@/modules/billing/zemana-asaas";
 
 // Daily, by the Vercel cron (vercel.json), with "Authorization: Bearer
-// <CRON_SECRET>": creates the Asaas subscriptions that are still missing, and
+// <CRON_SECRET>": applies the smaller plans scheduled for today, creates the Asaas subscriptions that are still missing, and
 // catches up on paid charges whose notice never arrived, and
 // closes sign-up drafts past their 24 h (a Pix paid at the last minute still
 // becomes an account; an unpaid one is deleted at Asaas and marked expired).
@@ -47,6 +48,7 @@ export async function GET(request: Request) {
     return Response.json({ ok: true, skipped: true }, { headers: NO_STORE });
   }
   const run = {
+    planChanges: 0,
     subscriptions: 0,
     reconciled: 0,
     confirmed: 0,
@@ -54,6 +56,10 @@ export async function GET(request: Request) {
     failed: 0,
   };
   try {
+    const changes = await applyDuePlanChanges(todaySaoPaulo());
+    run.planChanges = changes.applied;
+    run.failed += changes.failed;
+
     const missing = await platformDb
       .select({ clinicId: zemanaSubscriptions.clinicId })
       .from(zemanaSubscriptions)

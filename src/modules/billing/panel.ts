@@ -136,7 +136,7 @@ export async function cancelZemanaSubscription(
     }
     await tx
       .update(zemanaSubscriptions)
-      .set({ status: "cancelled" })
+      .set({ status: "cancelled", pendingPlan: null, planChangeOn: null })
       .where(eq(zemanaSubscriptions.clinicId, clinicId));
     return true;
   });
