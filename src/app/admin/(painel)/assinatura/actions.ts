@@ -75,6 +75,8 @@ const CHANGE_REFUSED: Record<
 > = {
   no_subscription: CHANGE_FAILED,
   not_up_to_date: "Pague a mensalidade em aberto antes de trocar de plano.",
+  already_paid:
+    "Sua próxima mudança de plano já está paga. Depois que ela valer, você pode trocar de novo.",
   same_plan: "Este já é o seu plano.",
   team: "Deixe só uma profissional ativa na Equipe antes de mudar para o Vírgula.",
 };

@@ -5,7 +5,7 @@ import { formatBRL, pricingFor, type PlanId } from "@/app/landing/pricing";
 import { cn } from "@/lib/utils";
 import type { PanelSubscription } from "@/modules/billing/panel";
 import { planModules, planRank } from "@/modules/billing/plan-modules";
-import { planPriceCents } from "@/modules/billing/rules";
+import { pendingChangePaid, planPriceCents } from "@/modules/billing/rules";
 import { planName } from "@/modules/billing/subscriptions";
 
 import { PlanButton } from "./subscription-buttons";
@@ -41,6 +41,7 @@ export function PlanPicker({
   const current = row.plan as PlanId;
   const pending = row.pendingPlan as PlanId | null;
   const changeOn = row.planChangeOn ?? nextDueDate;
+  const paid = pendingChangePaid(row);
 
   return (
     <SectionCard
@@ -60,12 +61,17 @@ export function PlanPicker({
         >
           <p>
             Seu plano muda para {planName(pending)} em {dayLabel(changeOn)}.
+            {paid
+              ? " Esse período já está pago; depois desse dia você pode trocar de novo."
+              : null}
           </p>
-          <PlanButton
-            plan={current}
-            label={`Continuar no ${planName(current)}`}
-            done={`Você continua no ${planName(current)}.`}
-          />
+          {paid ? null : (
+            <PlanButton
+              plan={current}
+              label={`Continuar no ${planName(current)}`}
+              done={`Você continua no ${planName(current)}.`}
+            />
+          )}
         </div>
       ) : null}
       <ul className="grid gap-3 md:grid-cols-3">
@@ -101,7 +107,7 @@ export function PlanPicker({
                   <p className="text-sm font-semibold">
                     A partir de {dayLabel(changeOn)}
                   </p>
-                ) : upToDate ? (
+                ) : upToDate && !paid ? (
                   <PlanButton
                     plan={plan.id}
                     label={`Mudar para o ${plan.name}`}

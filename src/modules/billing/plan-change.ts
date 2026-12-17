@@ -11,7 +11,7 @@ import { listActiveProfessionals } from "@/modules/professionals/professionals";
 
 import { todaySaoPaulo, type PanelSubscription } from "./panel";
 import { modulesAfterChange, planModules, planRank } from "./plan-modules";
-import { billingStage, planPriceCents } from "./rules";
+import { billingStage, pendingChangePaid, planPriceCents } from "./rules";
 import { zemanaApiKey } from "./zemana-asaas";
 
 // The owner moves between plans. Up: the features open now. Down: scheduled
@@ -22,7 +22,12 @@ export type PlanChangeResult =
   | { ok: true; kind: "upgraded" | "scheduled" | "kept"; on: string | null }
   | {
       ok: false;
-      reason: "no_subscription" | "not_up_to_date" | "same_plan" | "team";
+      reason:
+        | "no_subscription"
+        | "not_up_to_date"
+        | "already_paid"
+        | "same_plan"
+        | "team";
     };
 
 type Actor = { type: "admin"; userId: string } | { type: "system" };
@@ -73,7 +78,8 @@ async function moveTo(tx: Tx, row: PanelSubscription, to: PlanId, on: string) {
     .select({ modules: clinics.modules })
     .from(clinics)
     .where(eq(clinics.id, row.clinicId))
-    .for("update");
+    // Not "update": that would hold new bookings while Asaas answers.
+    .for("no key update");
   await tx
     .update(clinics)
     .set({
@@ -110,6 +116,7 @@ export async function changePlan(
     ) {
       return { ok: false, reason: "not_up_to_date" };
     }
+    if (pendingChangePaid(row)) return { ok: false, reason: "already_paid" };
     const from = row.plan as PlanId;
     let result: PlanChangeResult;
     if (to === from) {
@@ -126,14 +133,11 @@ export async function changePlan(
       if (team.length > 1 && !planModules(to).includes("team")) {
         return { ok: false, reason: "team" };
       }
-      // A date already set stays: paying early moves next_due_date on, but
-      // the smaller price was for the period that starts on that day.
-      const on = row.planChangeOn ?? due;
       await tx
         .update(zemanaSubscriptions)
-        .set({ pendingPlan: to, planChangeOn: on })
+        .set({ pendingPlan: to, planChangeOn: due })
         .where(eq(zemanaSubscriptions.clinicId, clinicId));
-      result = { ok: true, kind: "scheduled", on };
+      result = { ok: true, kind: "scheduled", on: due };
     }
     await audit(
       tx,

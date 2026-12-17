@@ -1,4 +1,4 @@
-import { and, eq, ne } from "drizzle-orm";
+import { and, eq, ne, sql } from "drizzle-orm";
 import {
   afterAll,
   beforeAll,
@@ -285,6 +285,42 @@ describe("descer de plano", () => {
 });
 
 describe("recusas e falhas", () => {
+  it.each(["virgula", "ponto", "ponto-final"] as const)(
+    "com a descida já paga adiantado, não troca para %s antes do dia",
+    async (to) => {
+      await seed("ponto-final", {
+        pendingPlan: "ponto",
+        planChangeOn: DUE,
+        nextDueDate: "2033-04-01",
+        paidThrough: "2033-04-01",
+      });
+      const before = await row();
+      const asaas = fakeAsaas();
+      expect(await change(to, asaas)).toEqual({
+        ok: false,
+        reason: "already_paid",
+      });
+      expect(asaas.calls).toEqual([]);
+      expect(await row()).toEqual(before);
+    },
+  );
+
+  it("esperando a Asaas, a clínica continua recebendo registros novos", async () => {
+    await seed("virgula");
+    const fetchImpl = (async () => {
+      await db.transaction(async (tx) => {
+        await tx.execute(sql`set local lock_timeout = '500ms'`);
+        await tx
+          .insert(professionals)
+          .values({ clinicId, name: "Terceira Fictícia", isActive: false });
+      });
+      return Response.json({ id: "sub_troca" });
+    }) as typeof fetch;
+    expect(
+      await changePlan(clinicId, "ponto", actorId, { today: TODAY, fetchImpl }),
+    ).toMatchObject({ ok: true });
+  });
+
   it.each([
     ["atrasada", { status: "overdue", overdueSince: "2033-02-01" }, TODAY],
     ["vencendo hoje", {}, DUE],
