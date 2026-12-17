@@ -80,6 +80,13 @@ export const zemanaSubscriptions = pgTable(
     nextDueDate: date("next_due_date"),
     paidThrough: date("paid_through"),
     overdueSince: date("overdue_since"),
+    // A smaller plan already asked for, applied on that day (migration 0055).
+    pendingPlan: text("pending_plan"),
+    planChangeOn: date("plan_change_on"),
+    // The largest plan that stopped counting in the month of the last change:
+    // that month's message allowance is the larger of the two.
+    previousPlan: text("previous_plan"),
+    planChangedOn: date("plan_changed_on"),
     cpfCnpjHash: text("cpf_cnpj_hash").notNull().unique(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
@@ -88,6 +95,22 @@ export const zemanaSubscriptions = pgTable(
     check(
       "zemana_subscriptions_plan_check",
       sql`${t.plan} in ('virgula', 'ponto', 'ponto-final')`,
+    ),
+    check(
+      "zemana_subscriptions_pending_plan_check",
+      sql`${t.pendingPlan} in ('virgula', 'ponto', 'ponto-final')`,
+    ),
+    check(
+      "zemana_subscriptions_previous_plan_check",
+      sql`${t.previousPlan} in ('virgula', 'ponto', 'ponto-final')`,
+    ),
+    check(
+      "zemana_subscriptions_pending_pair_check",
+      sql`(${t.pendingPlan} is null) = (${t.planChangeOn} is null)`,
+    ),
+    check(
+      "zemana_subscriptions_previous_pair_check",
+      sql`(${t.previousPlan} is null) = (${t.planChangedOn} is null)`,
     ),
     check(
       "zemana_subscriptions_billing_type_check",

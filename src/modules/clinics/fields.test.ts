@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { clinicEditSchema, clinicFormSchema } from "./fields";
+import { DEFAULT_CLINIC_MODULES } from "./modules";
 
 describe("clinicEditSchema", () => {
   it("accepts an empty module list and has no slug", () => {
@@ -25,6 +26,6 @@ describe("clinicFormSchema", () => {
   it("defaults the type to clinic and keeps the old name+slug form working", () => {
     const parsed = clinicFormSchema.parse({ name: "X", slug: "xx" });
     expect(parsed.businessType).toBe("clinic");
-    expect(parsed.modules).toHaveLength(6);
+    expect(parsed.modules).toEqual([...DEFAULT_CLINIC_MODULES]);
   });
 });

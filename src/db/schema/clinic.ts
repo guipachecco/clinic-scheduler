@@ -216,7 +216,7 @@ export const clinics = pgTable(
       .$type<ClinicModule[]>()
       .notNull()
       .default(
-        sql`'{products,finance,online_booking,loyalty,anamnesis,reviews}'`,
+        sql`'{products,finance,online_booking,loyalty,anamnesis,reviews,sales,team}'`,
       ),
     onlineBookingChoice: boolean("online_booking_choice")
       .notNull()
@@ -329,7 +329,7 @@ export const clinics = pgTable(
     ),
     check(
       "clinics_modules_check",
-      sql`${t.modules} <@ ARRAY['products', 'finance', 'online_booking', 'loyalty', 'anamnesis', 'reviews', 'clinical']::text[]`,
+      sql`${t.modules} <@ ARRAY['products', 'finance', 'online_booking', 'loyalty', 'anamnesis', 'reviews', 'sales', 'team', 'clinical']::text[]`,
     ),
     check(
       "clinics_maps_url_check",

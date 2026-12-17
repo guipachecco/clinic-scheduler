@@ -19,11 +19,13 @@ export const metadata: Metadata = { title: "Recursos" };
 // What each optional module turns on, in a few words.
 const MODULE_HINTS: Record<ClinicModule, string> = {
   products: "Produtos e estoque",
-  finance: "Vendas, caixa, orçamentos e despesas",
+  finance: "Caixa, despesas e sinal por Pix",
   online_booking: "Clientes marcam pela página",
   loyalty: "Cartão fidelidade",
   anamnesis: "Fichas de anamnese (precisa de modelo)",
   reviews: "Avaliações na página",
+  sales: "Orçamentos, pacotes e parcelas (precisa do Financeiro)",
+  team: "Mais de um profissional ativo",
   clinical: "Anamnese por especialidade, com link para a paciente",
 };
 
