@@ -230,6 +230,32 @@ describe("buildReview", () => {
     });
   });
 
+  it("falls back to the one same-name patient without phone", async () => {
+    await createPatient("Joana Silva", "+5511900005501");
+    const noPhone = await createPatient("Joana Silva");
+    const { rows } = await review([
+      event("Joana Silva escova 11 90000-5502", at("13:00")),
+    ]);
+    expect(rows[0]).toMatchObject({
+      phone: "+5511900005502",
+      patientId: noPhone,
+      patientChoices: [],
+      problem: "none",
+    });
+  });
+
+  it("offers a choice between same-name patients without phone", async () => {
+    await createPatient("Joana Silva", "+5511900005501");
+    await createPatient("Joana Silva");
+    await createPatient("Joana Silva");
+    const { rows } = await review([
+      event("Joana Silva escova 11 90000-5502", at("13:00")),
+    ]);
+    expect(rows[0]!.problem).toBe("choose_patient");
+    expect(rows[0]!.patientId).toBeNull();
+    expect(rows[0]!.patientChoices).toHaveLength(2);
+  });
+
   it("treats the same name twice in one import as one new patient", async () => {
     const { rows } = await review([
       event("Bia escova", at("13:00")),

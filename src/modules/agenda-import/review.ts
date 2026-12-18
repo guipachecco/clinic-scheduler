@@ -199,9 +199,14 @@ async function check(
     const sameName = candidates.filter(
       (p) => p.nameNormalized === r.normalized,
     );
-    const matches = row.phone
-      ? sameName.filter((p) => p.phone === row.phone)
-      : sameName;
+    // A phone that finds no one falls back to same-name patients without a
+    // phone (like the online signup), so each import does not duplicate her.
+    const byPhone = sameName.filter((p) => p.phone === row.phone);
+    const matches = !row.phone
+      ? sameName
+      : byPhone.length > 0
+        ? byPhone
+        : sameName.filter((p) => p.phone === null);
     const choices = matches.map((p) => ({ id: p.id, name: p.name }));
     const patientId =
       matches.find((p) => p.id === row.patientId)?.id ??
