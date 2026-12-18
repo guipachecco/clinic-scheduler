@@ -7,8 +7,11 @@ import {
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { Button } from "@/components/ui/button";
 import { ACTIVE_APPOINTMENT_STATUSES } from "@/db/schema";
+import { latestUndoableImport } from "@/modules/agenda-import/undo";
 import {
+  clinicHasAppointments,
   listAppointmentsInRange,
   listRequestedFrom,
 } from "@/modules/appointments/appointments";
@@ -23,40 +26,17 @@ import { listActiveProfessionals } from "@/modules/professionals/professionals";
 import {
   getBusinessHours,
   getSlotStepMinutes,
-  type DayHours,
 } from "@/modules/schedule/schedule";
 import { localDayRange, todayLocal } from "@/modules/schedule/time";
 import { listActiveServices } from "@/modules/services/services";
 
-import { AgendaCalendar, type BusinessHoursInterval } from "./agenda-calendar";
+import { AgendaCalendar } from "./agenda-calendar";
 import { AgendaSidePanel } from "./agenda-side-panel";
+import { gridRange, toBusinessHours } from "./grid-range";
+import { UndoShortcut } from "./importar/done-step";
+import { Icon } from "./importar/icons";
 
 export const metadata: Metadata = { title: "Agenda" };
-
-// With no business hours set, the grid shows 07:00 to 20:00.
-const DEFAULT_MIN_TIME = "07:00";
-const DEFAULT_MAX_TIME = "20:00";
-
-// "HH:MM" strings compare correctly as text.
-function gridRange(days: DayHours[]) {
-  const intervals = days.flatMap((day) => day.intervals);
-  const starts = intervals.map((interval) => interval.start).sort();
-  const ends = intervals.map((interval) => interval.end).sort();
-  return {
-    slotMinTime: starts[0] ?? DEFAULT_MIN_TIME,
-    slotMaxTime: ends.at(-1) ?? DEFAULT_MAX_TIME,
-  };
-}
-
-function toBusinessHours(days: DayHours[]): BusinessHoursInterval[] {
-  return days.flatMap((day) =>
-    day.intervals.map((interval) => ({
-      daysOfWeek: [day.weekday],
-      startTime: interval.start,
-      endTime: interval.end,
-    })),
-  );
-}
 
 const isActive = (status: string) =>
   (ACTIVE_APPOINTMENT_STATUSES as readonly string[]).includes(status);
@@ -128,6 +108,82 @@ function AgendaSummary({
   );
 }
 
+// Only while the clinic has no appointment at all: bring the phone's agenda.
+function ImportHighlight() {
+  return (
+    <section className="relative overflow-hidden rounded-[1.5rem] border border-foreground/5 bg-[radial-gradient(120%_140%_at_100%_0%,rgb(245_199_0/0.22),transparent_55%),var(--card)] p-5 shadow-[0_18px_40px_-28px_rgba(20,3,58,0.45)] md:p-7">
+      <div className="grid items-center gap-6 md:grid-cols-[minmax(0,1fr)_auto]">
+        <div className="grid gap-3">
+          <span className="inline-flex w-fit items-center gap-1 rounded-full bg-primary/8 px-2 py-0.5 text-[11px] font-bold text-primary">
+            <Icon name="spark" size={13} stroke={2.2} />
+            Comece em 2 minutos
+          </span>
+          <h2 className="font-heading text-[26px] leading-tight font-extrabold [font-stretch:78%] md:text-[32px]">
+            Sua agenda do celular,
+            <br />
+            inteira aqui dentro.
+          </h2>
+          <p className="max-w-[46ch] text-muted-foreground">
+            Os horários que você já marcou viram atendimentos de verdade, com
+            cliente e serviço. Você confere tudo antes de entrar.
+          </p>
+          <div className="flex flex-wrap items-center gap-3 pt-1">
+            <Button asChild>
+              <Link href="/admin/agenda/importar">
+                <Icon name="phone" size={18} className="size-[18px]" />
+                Importar agenda do celular
+              </Link>
+            </Button>
+            <span className="flex items-center gap-2 text-sm text-muted-foreground">
+              <Icon
+                name="apple"
+                size={18}
+                stroke={1.6}
+                className="size-[18px]"
+              />
+              <Icon
+                name="android"
+                size={18}
+                stroke={1.6}
+                className="size-[18px]"
+              />
+              iPhone, Samsung, Motorola, Xiaomi
+            </span>
+          </div>
+        </div>
+        <div aria-hidden="true" className="hidden w-[220px] gap-2 md:grid">
+          <div className="rotate-[-3deg] rounded-2xl border bg-card p-3 text-sm shadow-sm">
+            <span className="text-xs text-muted-foreground">
+              No seu celular
+            </span>
+            <div className="mt-1 rounded-lg border-l-[3px] border-[#4285f4] bg-[#eef3ff] px-2 py-1.5">
+              <b>Maria unha</b>
+              <div className="text-xs text-muted-foreground">14:00 – 15:00</div>
+            </div>
+          </div>
+          <div className="flex justify-center text-primary">
+            <Icon name="arrowDown" size={22} stroke={2.2} />
+          </div>
+          <div className="rotate-[2deg] rounded-2xl border bg-card p-3 text-sm shadow-sm">
+            <span className="text-xs text-muted-foreground">Na Zemana</span>
+            <div className="mt-1 flex items-center gap-2">
+              <span className="inline-flex size-[30px] items-center justify-center rounded-full bg-primary font-heading text-xs font-extrabold text-white">
+                M
+              </span>
+              <div>
+                <b>Maria</b>
+                <div className="text-xs text-muted-foreground">
+                  Manicure · confirmado
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export default async function AgendaPage() {
   const session = await requireAdmin();
   const { clinicId } = session;
@@ -143,6 +199,8 @@ export default async function AgendaPage() {
     requested,
     todayEvents,
     professionals,
+    hasAppointments,
+    undoable,
   ] = await Promise.all([
     getBusinessHours(clinicId),
     getSlotStepMinutes(clinicId),
@@ -154,6 +212,8 @@ export default async function AgendaPage() {
       now,
     ),
     listActiveProfessionals(clinicId),
+    clinicHasAppointments(clinicId),
+    latestUndoableImport(clinicId, now),
   ]);
   const asaasView = asaasEnabled() ? await getAccountView(clinicId) : null;
   // With Financeiro off no deposit is charged and its page answers 404: only
@@ -232,12 +292,30 @@ export default async function AgendaPage() {
         businessHours={toBusinessHours(days)}
         canCreate={hasServices}
         showProfessional={professionals.length > 1}
+        headerAction={
+          <Button asChild variant="outline">
+            <Link href="/admin/agenda/importar">
+              <Icon name="phone" size={18} className="size-[18px]" />
+              Importar do celular
+            </Link>
+          </Button>
+        }
         summary={
-          <AgendaSummary today={todayEvents} waiting={requested.length} />
+          <>
+            {hasAppointments ? null : <ImportHighlight />}
+            <AgendaSummary today={todayEvents} waiting={requested.length} />
+          </>
         }
         notice={
-          asaasNotice || servicesNotice ? (
+          asaasNotice || servicesNotice || undoable ? (
             <div className="grid gap-3">
+              {undoable ? (
+                <UndoShortcut
+                  importId={undoable.id}
+                  imported={undoable.imported}
+                  undoUntil={undoable.undoUntil.toISOString()}
+                />
+              ) : null}
               {asaasNotice}
               {servicesNotice}
             </div>

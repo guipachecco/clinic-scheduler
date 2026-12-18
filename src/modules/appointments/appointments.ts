@@ -1668,6 +1668,21 @@ export async function countRequestedFrom(
   return row?.count ?? 0;
 }
 
+// Whether the clinic ever had an appointment, any status: the agenda shows
+// the "import from the phone" highlight only before the first one.
+export async function clinicHasAppointments(
+  clinicId: string,
+): Promise<boolean> {
+  const [row] = await inClinic(clinicId, (tx) =>
+    tx
+      .select({ id: appointments.id })
+      .from(appointments)
+      .where(eq(appointments.clinicId, clinicId))
+      .limit(1),
+  );
+  return Boolean(row);
+}
+
 // The next and the latest appointments of a patient, every status included.
 export async function listPatientAppointments(
   clinicId: string,

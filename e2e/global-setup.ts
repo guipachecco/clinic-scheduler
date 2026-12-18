@@ -13,9 +13,11 @@ import { planModules } from "../src/modules/billing/plan-modules";
 import { startAsaasStub } from "./asaas-stub";
 import { seedClientAreaClinics } from "./client-area-fixtures";
 import {
+  AGENDA_IMPORT_CLINIC_SLUG,
   FICHA_CLINIC_SLUG,
   TEST_ADMIN,
   TEST_ADMIN_AGENDA,
+  TEST_ADMIN_AGENDA_IMPORT,
   TEST_ADMIN_ANAMNESIS,
   TEST_ADMIN_CLIENT_AREA,
   TEST_ADMIN_CLINIC_PAGE,
@@ -95,6 +97,32 @@ export default async function globalSetup() {
        VALUES ($1, $2, 30, true)`,
       [PAGE_BUILDER_CLINIC_SLUG, "Barbearia Montar Página (teste)"],
     );
+    // Own clinic for the calendar import suite: no appointments, open every
+    // day, and the services the fictitious calendar file names.
+    const {
+      rows: [importClinic],
+    } = await owner.query<{ id: string }>(
+      `INSERT INTO clinics (slug, name, slot_step_minutes)
+       VALUES ($1, $2, 30) RETURNING id`,
+      [AGENDA_IMPORT_CLINIC_SLUG, "Studio Importar (teste)"],
+    );
+    await owner.query(
+      `INSERT INTO business_hours (clinic_id, weekday, start_time, end_time)
+       SELECT $1, d, '08:00', '20:00' FROM generate_series(0, 6) d`,
+      [importClinic!.id],
+    );
+    await owner.query(
+      `WITH category AS (
+         INSERT INTO service_categories (clinic_id, name, slug)
+         VALUES ($1, 'Unhas e sobrancelha', 'unhas-sobrancelha') RETURNING id
+       )
+       INSERT INTO services (clinic_id, category_id, name, slug,
+         duration_minutes, price_cents, price_display, is_active)
+       SELECT $1, category.id, s.name, s.slug, 60, 5000, 'fixed', true
+       FROM category, (VALUES ('Design de sobrancelha', 'design-sobrancelha'),
+         ('Manicure', 'manicure'), ('Pé e mão', 'pe-e-mao')) AS s(name, slug)`,
+      [importClinic!.id],
+    );
   } finally {
     await owner.end();
   }
@@ -129,6 +157,7 @@ export default async function globalSetup() {
     await createAdmin(TEST_ADMIN_PLAN_LIMITS);
     await createAdmin(TEST_ROOT_ANAMNESIS);
     await createAdmin(TEST_ADMIN_PASSWORD_RESET);
+    await createAdmin(TEST_ADMIN_AGENDA_IMPORT);
   } finally {
     await endPools();
   }
