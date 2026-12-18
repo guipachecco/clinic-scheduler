@@ -85,4 +85,9 @@ describe("readTitle", () => {
     expect(readTitle("Ana CPF: 11987654321", "", S).phone).toBeNull();
     expect(readTitle("Ana 11987654321", "", S).phone).toBe("+5511987654321");
   });
+
+  it("does not truncate a run that fails as a whole", () => {
+    expect(readTitle("Ana 12345678909", "", S).phone).toBeNull();
+    expect(readTitle("Lu 11 88765-4321", "", S).phone).toBeNull();
+  });
 });

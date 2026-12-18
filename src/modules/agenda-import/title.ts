@@ -18,7 +18,8 @@ function takePhone(text: string): { phone: string | null; rest: string } {
   const scan = text.replace(CPF_TEXT, (m) => "x".repeat(m.length));
   for (const match of scan.matchAll(PHONE_CANDIDATE)) {
     const total = match[0].replace(/\D/g, "").length;
-    for (let n = Math.min(total, 13); n >= 10; n--) {
+    // Prefixes only for over-long runs; shorter ones must be valid whole.
+    for (let n = Math.min(total, 13); n >= (total > 13 ? 10 : total); n--) {
       // End index (in the match) right after the n-th digit.
       let end = 0;
       for (let seen = 0; seen < n; end++) if (/\d/.test(match[0][end])) seen++;
