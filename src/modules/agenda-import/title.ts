@@ -3,6 +3,8 @@ import { normalizeBrPhone, normalizeName } from "@/modules/patients/fields";
 const STOP_WORDS = new Set(["de", "da", "do", "e"]);
 // Digits with optional space, hyphen, parentheses and a leading +.
 const PHONE_CANDIDATE = /\+?\d[\d\s().-]{7,}\d/g;
+// CPFs (formatted, or right after the word "cpf") must not be read as phones.
+const CPF_TEXT = /\bcpf[\s:.-]*[\d.-]+|\d{3}\.\d{3}\.\d{3}-\d{2}/gi;
 
 function words(text: string): string[] {
   return normalizeName(text)
@@ -10,14 +12,25 @@ function words(text: string): string[] {
     .filter((w) => w !== "" && !STOP_WORDS.has(w));
 }
 
-// Returns the first valid phone found and the text without it.
+// Returns the first valid phone found and the text without it. A digit run
+// that is too long is tried as its leading 10-13 digit prefixes.
 function takePhone(text: string): { phone: string | null; rest: string } {
-  for (const match of text.matchAll(PHONE_CANDIDATE)) {
-    const digits = match[0].replace(/\D/g, "").length;
-    const phone =
-      digits >= 10 && digits <= 13 ? normalizeBrPhone(match[0]) : null;
-    if (phone) {
-      return { phone, rest: text.replace(match[0], " ") };
+  const scan = text.replace(CPF_TEXT, (m) => "x".repeat(m.length));
+  for (const match of scan.matchAll(PHONE_CANDIDATE)) {
+    const total = match[0].replace(/\D/g, "").length;
+    for (let n = Math.min(total, 13); n >= 10; n--) {
+      // End index (in the match) right after the n-th digit.
+      let end = 0;
+      for (let seen = 0; seen < n; end++) if (/\d/.test(match[0][end])) seen++;
+      const phone = normalizeBrPhone(
+        text.slice(match.index, match.index + end),
+      );
+      if (phone) {
+        return {
+          phone,
+          rest: `${text.slice(0, match.index)} ${text.slice(match.index + end)}`,
+        };
+      }
     }
   }
   return { phone: null, rest: text };
@@ -30,7 +43,8 @@ export function readTitle(
 ): { name: string; phone: string | null; serviceId: string | null } {
   const fromTitle = takePhone(summary);
   const phone = fromTitle.phone ?? takePhone(description).phone;
-  const title = fromTitle.rest;
+  // Separators glued to words ("Joana:", "Joana/escova") split like loose ones.
+  const title = fromTitle.rest.replace(/[-:/]/g, " ");
 
   // Best service by shared words; a tie or no overlap means no service.
   const titleWords = new Set(words(title));
@@ -53,7 +67,7 @@ export function readTitle(
   // Name = leftover tokens in their original spelling.
   const tokens = title
     .split(/\s+/)
-    .filter((t) => t !== "" && !/^[-:/]+$/.test(t))
+    .filter((t) => t !== "")
     .filter((t) => !chosen?.words.has(words(t)[0] ?? ""));
   const isStop = (t: string) => STOP_WORDS.has(normalizeName(t));
   while (tokens.length && isStop(tokens[0])) tokens.shift();

@@ -61,4 +61,28 @@ describe("readTitle", () => {
       serviceId: MANICURE,
     });
   });
+
+  it("splits separators attached to words", () => {
+    expect(readTitle("Joana: escova", "", S)).toMatchObject({
+      name: "Joana",
+      serviceId: ESCOVA,
+    });
+    expect(readTitle("Joana/escova", "", S)).toMatchObject({
+      name: "Joana",
+      serviceId: ESCOVA,
+    });
+  });
+
+  it("finds the phone when digits trail it", () => {
+    expect(readTitle("Bia 11 98765-4321 14 30", "", S).phone).toBe(
+      "+5511987654321",
+    );
+  });
+
+  it("ignores CPFs but not plain 11-digit numbers", () => {
+    expect(readTitle("Ana 123.456.789-09", "", S).phone).toBeNull();
+    expect(readTitle("Ana cpf 12345678909", "", S).phone).toBeNull();
+    expect(readTitle("Ana CPF: 11987654321", "", S).phone).toBeNull();
+    expect(readTitle("Ana 11987654321", "", S).phone).toBe("+5511987654321");
+  });
 });
