@@ -541,7 +541,34 @@ export const timeBlocks = pgTable(
   ],
 );
 
-// Patient registry: name, phone in E.164 and optional contact, document and
+// One calendar (.ics) import into the panel (migration 0056). Until
+// undo_until the owner may undo it, which deletes the appointments and the new
+// patients that point at it; undone_at records that.
+export const agendaImports = pgTable(
+  "agenda_imports",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    clinicId: uuid("clinic_id")
+      .notNull()
+      .references(() => clinics.id, { onDelete: "restrict" }),
+    createdByUserId: uuid("created_by_user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "restrict" }),
+    createdAt: createdAt(),
+    undoUntil: timestamp("undo_until", { withTimezone: true }).notNull(),
+    undoneAt: timestamp("undone_at", { withTimezone: true }),
+    importedCount: integer("imported_count").notNull().default(0),
+    newPatientsCount: integer("new_patients_count").notNull().default(0),
+    skippedCount: integer("skipped_count").notNull().default(0),
+  },
+  (t) => [
+    unique("agenda_imports_clinic_id_id_unique").on(t.clinicId, t.id),
+    index("agenda_imports_clinic_created_at_idx").on(t.clinicId, t.createdAt),
+  ],
+);
+
+// Patient registry: name, phone in E.164 (optional since migration 0056, for
+// imported calendars) and optional contact, document and
 // marketing data. A patient is identified by phone + normalized name (the CPF,
 // when present, is also unique). Anonymization clears every personal field and
 // replaces the name with a fixed label.
@@ -583,6 +610,8 @@ export const patients = pgTable(
     // whose phone it matched, until the owner says whether it is the same
     // person. Same clinic only (composite reference).
     pendingLinkPatientId: uuid("pending_link_patient_id"),
+    // Created by this calendar import (migration 0056); undoing it deletes her.
+    importId: uuid("import_id"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -592,6 +621,11 @@ export const patients = pgTable(
       name: "patients_pending_link_fk",
       columns: [t.clinicId, t.pendingLinkPatientId],
       foreignColumns: [t.clinicId, t.id],
+    }).onDelete("restrict"),
+    foreignKey({
+      name: "patients_import_fk",
+      columns: [t.clinicId, t.importId],
+      foreignColumns: [agendaImports.clinicId, agendaImports.id],
     }).onDelete("restrict"),
     uniqueIndex("patients_user_id_idx")
       .on(t.clinicId, t.userId)
@@ -605,7 +639,7 @@ export const patients = pgTable(
       .where(sql`${t.cpf} is not null`),
     check(
       "patients_identity_check",
-      sql`${t.anonymizedAt} is not null or (${t.phone} is not null and ${t.nameNormalized} is not null)`,
+      sql`${t.anonymizedAt} is not null or ${t.nameNormalized} is not null`,
     ),
     check(
       "patients_anonymized_check",
@@ -848,6 +882,10 @@ export const appointments = pgTable(
     // (migration 0043). Shown to the owner; it never cancels by itself.
     patientReply: text("patient_reply"),
     patientReplyAt: timestamp("patient_reply_at", { withTimezone: true }),
+    // The calendar event it came from (UID of the .ics, migration 0056): the
+    // same event is never imported twice. import_id is the import that made it.
+    importUid: text("import_uid"),
+    importId: uuid("import_id"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -862,6 +900,14 @@ export const appointments = pgTable(
       columns: [t.clinicId, t.professionalId],
       foreignColumns: [professionals.clinicId, professionals.id],
     }).onDelete("restrict"),
+    foreignKey({
+      name: "appointments_import_fk",
+      columns: [t.clinicId, t.importId],
+      foreignColumns: [agendaImports.clinicId, agendaImports.id],
+    }).onDelete("restrict"),
+    uniqueIndex("appointments_import_uid_idx")
+      .on(t.clinicId, t.importUid)
+      .where(sql`${t.importUid} is not null`),
     index("appointments_professional_idx").on(t.professionalId, t.startsAt),
     foreignKey({
       name: "appointments_service_fk",

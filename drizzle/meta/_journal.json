@@ -393,6 +393,13 @@
       "when": 1797465504111,
       "tag": "0055_limites_por_plano",
       "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "7",
+      "when": 1797559888091,
+      "tag": "0056_importar_agenda",
+      "breakpoints": true
     }
   ]
 }
