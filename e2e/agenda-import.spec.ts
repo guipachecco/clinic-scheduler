@@ -77,6 +77,11 @@ test.describe("importar agenda do celular", () => {
     await expect(
       page.getByRole("heading", { name: /2 atendimentos na sua agenda/ }),
     ).toBeVisible();
+    // Screen 5 (desktop): both imported events show with the "novo" ring.
+    const imported = page.locator(".fc-event.fc-imported");
+    await expect(imported).toHaveCount(2);
+    await expect(imported.filter({ hasText: "Carla" })).toBeVisible();
+    await expect(imported.filter({ hasText: "Joana" })).toBeVisible();
 
     await page.getByRole("button", { name: "Desfazer importação" }).click();
     await page

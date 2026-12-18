@@ -400,7 +400,8 @@
 
 /* Just imported (the import's done screen): yellow "novo" ring. */
 .agenda-calendar .fc .fc-imported.fc-timegrid-event {
-  box-shadow: 0 0 0 2px var(--highlight);
+  /* Inset: the Corte Z clip-path would cut an outer ring. */
+  box-shadow: inset 0 0 0 2px var(--highlight);
 }
 @media (prefers-reduced-motion: no-preference) {
   .agenda-calendar .fc .fc-imported.fc-timegrid-event {
