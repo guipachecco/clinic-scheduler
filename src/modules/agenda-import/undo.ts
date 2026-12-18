@@ -286,6 +286,7 @@ export async function latestUndoableImport(
         and(
           eq(agendaImports.clinicId, clinicId),
           isNull(agendaImports.undoneAt),
+          gt(agendaImports.importedCount, 0),
           sql`${agendaImports.undoUntil} >= ${now.toISOString()}::timestamptz`,
         ),
       )

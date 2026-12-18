@@ -436,6 +436,15 @@ describe("latestUndoableImport", () => {
       undoUntil: new Date(NOW.getTime() + 24 * HOUR),
       imported: 1,
     });
+    // An import that brought nothing is not worth offering to undo.
+    await db.insert(agendaImports).values({
+      clinicId,
+      createdByUserId: ownerId,
+      createdAt: new Date(NOW.getTime() + 1000),
+      undoUntil: new Date(NOW.getTime() + 24 * HOUR),
+      importedCount: 0,
+    });
+    expect((await latestUndoableImport(clinicId, NOW))?.id).toBe(id);
     expect(
       await latestUndoableImport(clinicId, new Date(NOW.getTime() + 25 * HOUR)),
     ).toBeNull();
