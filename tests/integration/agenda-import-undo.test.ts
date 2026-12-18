@@ -8,6 +8,9 @@ import {
   auditLogs,
   clinicalNotes,
   patients,
+  paymentMethods,
+  receipts,
+  returnContacts,
   serviceCategories,
   services,
   users,
@@ -71,6 +74,9 @@ const remaining = () =>
   db.select().from(appointments).where(eq(appointments.clinicId, clinicId));
 
 async function clearClinic() {
+  await db.delete(receipts).where(eq(receipts.clinicId, clinicId));
+  await db.delete(returnContacts).where(eq(returnContacts.clinicId, clinicId));
+  await db.delete(paymentMethods).where(eq(paymentMethods.clinicId, clinicId));
   await db.delete(clinicalNotes).where(eq(clinicalNotes.clinicId, clinicId));
   await db.delete(appointments).where(eq(appointments.clinicId, clinicId));
   await db.delete(patients).where(eq(patients.clinicId, clinicId));
@@ -133,7 +139,14 @@ describe("undoAgendaImport", () => {
     expect(await undo(id)).toEqual({
       ok: true,
       removedAppointments: 2,
-      keptAppointments: 0,
+      keptAppointments: {
+        past: 0,
+        changed: 0,
+        paid: 0,
+        sold: 0,
+        clinicalRecord: 0,
+        other: 0,
+      },
       removedPatients: 2,
       keptPatients: 0,
     });
@@ -171,7 +184,7 @@ describe("undoAgendaImport", () => {
     expect(r).toMatchObject({
       ok: true,
       removedAppointments: 1,
-      keptAppointments: 1,
+      keptAppointments: { changed: 1 },
       removedPatients: 1,
       keptPatients: 1,
     });
@@ -185,7 +198,7 @@ describe("undoAgendaImport", () => {
       .where(eq(appointments.importId, id2));
     expect(await undo(id2)).toMatchObject({
       removedAppointments: 0,
-      keptAppointments: 1,
+      keptAppointments: { changed: 1 },
     });
   });
 
@@ -202,7 +215,7 @@ describe("undoAgendaImport", () => {
     });
     expect(await undo(id)).toMatchObject({
       removedAppointments: 0,
-      keptAppointments: 1,
+      keptAppointments: { clinicalRecord: 1 },
       removedPatients: 0,
       keptPatients: 1,
     });
@@ -311,12 +324,106 @@ describe("undoAgendaImport", () => {
       entityId: id,
       changes: {
         removedAppointments: 1,
-        keptAppointments: 0,
+        keptAppointments: {
+          past: 0,
+          changed: 0,
+          paid: 0,
+          sold: 0,
+          clinicalRecord: 0,
+          other: 0,
+        },
         removedPatients: 1,
         keptPatients: 0,
       },
     });
     expect(JSON.stringify(logs[0]!.changes)).not.toMatch(/Joana/);
+  });
+});
+
+describe("undoAgendaImport, what stays and why", () => {
+  it("keeps appointments that already happened, even untouched", async () => {
+    const id = await importEvents(["Joana escova", "13:00"]);
+    // The appointment is moved back in time, as if the day had come.
+    const start = new Date(NOW.getTime() - 2 * HOUR);
+    const end = new Date(start.getTime() + HOUR);
+    await db
+      .update(appointments)
+      .set({
+        startsAt: start,
+        endsAt: end,
+        occupiedFrom: start,
+        occupiedUntil: end,
+      })
+      .where(eq(appointments.importId, id));
+    expect(await undo(id)).toMatchObject({
+      removedAppointments: 0,
+      keptAppointments: { past: 1 },
+      removedPatients: 0,
+      keptPatients: 1,
+    });
+    expect(await remaining()).toHaveLength(1);
+  });
+
+  it("counts one reason per appointment and keeps the paid one", async () => {
+    const id = await importEvents(["Joana escova", "13:00"]);
+    const [appt] = await remaining();
+    const [method] = await db
+      .insert(paymentMethods)
+      .values({ clinicId, name: "Pix desfazer" })
+      .returning({ id: paymentMethods.id });
+    await db.insert(receipts).values({
+      clinicId,
+      appointmentId: appt!.id,
+      patientId: appt!.patientId,
+      description: "Escova",
+      amountCents: 5000,
+      paymentMethodId: method!.id,
+      receivedOn: "2034-12-01",
+    });
+    expect(await undo(id)).toMatchObject({
+      removedAppointments: 0,
+      keptAppointments: { paid: 1, changed: 0 },
+    });
+  });
+
+  it("keeps a new patient with return contacts, and her appointments as changed", async () => {
+    const id = await importEvents(["Joana escova", "13:00"]);
+    const [appt] = await remaining();
+    await db
+      .insert(returnContacts)
+      .values({ clinicId, patientId: appt!.patientId });
+    expect(await undo(id)).toMatchObject({
+      removedAppointments: 0,
+      keptAppointments: { changed: 1 },
+      removedPatients: 0,
+      keptPatients: 1,
+    });
+    expect(
+      await db
+        .select()
+        .from(returnContacts)
+        .where(eq(returnContacts.clinicId, clinicId)),
+    ).toHaveLength(1);
+  });
+
+  it("keeps a new patient the owner edited after the import", async () => {
+    const id = await importEvents(["Joana escova", "13:00"]);
+    const [appt] = await remaining();
+    await db.insert(auditLogs).values({
+      clinicId,
+      actorType: "admin",
+      action: "patient.reminders_enabled",
+      entityType: "patient",
+      entityId: appt!.patientId,
+      changes: {},
+      createdAt: new Date(Date.now() + 1000),
+    });
+    expect(await undo(id)).toMatchObject({
+      removedAppointments: 0,
+      keptAppointments: { changed: 1 },
+      removedPatients: 0,
+      keptPatients: 1,
+    });
   });
 });
 
