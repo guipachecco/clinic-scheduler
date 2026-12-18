@@ -125,6 +125,7 @@ export function PatientForm(props: Props) {
   // Upcoming bookings she could get a reminder for, after her first phone.
   const [offer, setOffer] = useState(0);
   const [offerDone, setOfferDone] = useState<number | null>(null);
+  const [offerBusy, setOfferBusy] = useState(false);
   const router = useRouter();
   const form = useForm<PatientFormInput, unknown, PatientFormValues>({
     resolver: zodResolver(patientFormSchema),
@@ -359,20 +360,31 @@ export function PatientForm(props: Props) {
           {offerDone === null ? (
             <>
               <p>
-                Ligar o lembrete pelo WhatsApp nos {offer} próximos atendimentos
-                dela?
+                {offer === 1
+                  ? "Ligar o lembrete pelo WhatsApp no próximo atendimento dela?"
+                  : `Ligar o lembrete pelo WhatsApp nos ${offer} próximos atendimentos dela?`}
               </p>
               <Button
                 type="button"
                 variant="outline"
                 className="w-fit"
+                disabled={offerBusy}
                 onClick={async () => {
-                  const done = await enableRemindersAction(props.id);
-                  if (done.ok) {
-                    setOfferDone(done.count);
-                    router.refresh();
-                  } else {
-                    setFormError(done.message);
+                  setOfferBusy(true);
+                  try {
+                    const done = await enableRemindersAction(props.id);
+                    if (done.ok) {
+                      setOfferDone(done.count);
+                      router.refresh();
+                    } else {
+                      setFormError(done.message);
+                    }
+                  } catch {
+                    setFormError(
+                      "Não foi possível ligar os lembretes. Tente novamente.",
+                    );
+                  } finally {
+                    setOfferBusy(false);
                   }
                 }}
               >
@@ -380,7 +392,11 @@ export function PatientForm(props: Props) {
               </Button>
             </>
           ) : (
-            <p>Lembretes ligados em {offerDone} atendimentos.</p>
+            <p>
+              {offerDone === 1
+                ? "Lembrete ligado em 1 atendimento."
+                : `Lembretes ligados em ${offerDone} atendimentos.`}
+            </p>
           )}
         </div>
       ) : null}
