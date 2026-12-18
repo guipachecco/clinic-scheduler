@@ -174,7 +174,7 @@ export function PatientSearch({ initialItems, initialNext }: Props) {
                   </span>
                   <span className="text-sm text-muted-foreground">
                     {[
-                      formatStoredPhone(patient.phone),
+                      formatStoredPhone(patient.phone) || "sem telefone",
                       patient.birthDate
                         ? `${formatDate(patient.birthDate)} · ${ageOn(patient.birthDate, today)} anos`
                         : null,

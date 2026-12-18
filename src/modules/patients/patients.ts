@@ -45,7 +45,7 @@ import {
 // written to audit_logs.changes or put in an error message.
 
 export type ActionResult =
-  | { ok: true; id: string }
+  | { ok: true; id: string; remindersOffer?: number }
   | {
       ok: false;
       fieldErrors: Partial<Record<keyof PatientFormInput, string>>;
@@ -139,6 +139,8 @@ async function findConflict(
       };
     }
   }
+  // No phone, no phone conflict: the name alone does not identify her.
+  if (!values.phone) return null;
   const [row] = await tx
     .select({ id: patients.id })
     .from(patients)
@@ -219,6 +221,55 @@ export async function createPatient(
   }
 }
 
+function upcomingWithoutReminder(
+  clinicId: string,
+  patientId: string,
+  now: Date,
+) {
+  return and(
+    eq(appointments.clinicId, clinicId),
+    eq(appointments.patientId, patientId),
+    eq(appointments.status, "confirmed"),
+    eq(appointments.whatsappReminder, false),
+    gt(appointments.startsAt, now),
+  );
+}
+
+// Turns the WhatsApp reminder on in her upcoming confirmed bookings (the lead
+// time stays what each one has). Returns how many changed; 0 without a phone.
+export async function enableUpcomingReminders(
+  clinicId: string,
+  patientId: string,
+  actorUserId: string,
+  now: Date = new Date(),
+): Promise<number> {
+  if (!UUID_PATTERN.test(patientId)) return 0;
+  return inClinic(clinicId, async (tx) => {
+    const [patient] = await tx
+      .select({ phone: patients.phone, anonymizedAt: patients.anonymizedAt })
+      .from(patients)
+      .where(and(eq(patients.id, patientId), eq(patients.clinicId, clinicId)));
+    if (!patient?.phone || patient.anonymizedAt) return 0;
+    const changed = await tx
+      .update(appointments)
+      .set({ whatsappReminder: true })
+      .where(upcomingWithoutReminder(clinicId, patientId, now))
+      .returning({ id: appointments.id });
+    if (changed.length > 0) {
+      await tx.insert(auditLogs).values({
+        clinicId,
+        actorType: "admin",
+        actorUserId,
+        action: "patient.reminders_enabled",
+        entityType: "patient",
+        entityId: patientId,
+        changes: { appointments: changed.length },
+      });
+    }
+    return changed.length;
+  });
+}
+
 // An update of a missing or anonymized patient returns
 // { ok: false, fieldErrors: {} } and writes nothing.
 export async function updatePatient(
@@ -243,6 +294,7 @@ export async function updatePatient(
 
       const fields = FORM_KEYS.filter((key) => current[key] !== values[key]);
       if (fields.length === 0) return { ok: true, id };
+      const phoneAdded = current.phone === null && values.phone !== null;
 
       await tx
         .update(patients)
@@ -267,7 +319,13 @@ export async function updatePatient(
         entityId: id,
         changes: { fields },
       });
-      return { ok: true, id };
+      if (!phoneAdded) return { ok: true, id };
+      // Her upcoming confirmed bookings have no reminder yet: offer it.
+      const [offer] = await tx
+        .select({ n: sql<number>`count(*)::int` })
+        .from(appointments)
+        .where(upcomingWithoutReminder(clinicId, id, new Date()));
+      return { ok: true, id, remindersOffer: offer?.n ?? 0 };
     });
   } catch (error) {
     const conflict = await conflictFromError(error, clinicId, values, id);

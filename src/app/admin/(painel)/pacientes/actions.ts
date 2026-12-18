@@ -15,6 +15,7 @@ import { confirmLink, rejectLink } from "@/modules/patients/links";
 import {
   anonymizePatient,
   createPatient,
+  enableUpcomingReminders,
   searchPatients,
   updatePatient,
   type PatientCursor,
@@ -30,7 +31,7 @@ const GENERIC_ERROR = "Não foi possível salvar. Tente novamente.";
 // Success is returned (never a redirect) so the client can tell it apart from
 // a failure and navigate itself.
 export type SaveResult =
-  | { ok: true; id: string }
+  | { ok: true; id: string; remindersOffer?: number }
   | {
       ok: false;
       fieldErrors: Partial<Record<keyof PatientFormInput, string>>;
@@ -148,7 +149,30 @@ export async function updatePatientAction(
       ? { ...result, formError: "Paciente não encontrado." }
       : result;
   }
-  return { ok: true, id: result.id };
+  return { ok: true, id: result.id, remindersOffer: result.remindersOffer };
+}
+
+// "Ligar lembretes": after a phone was added to a patient who had none.
+export async function enableRemindersAction(
+  patientId: string,
+): Promise<{ ok: true; count: number } | { ok: false; message: string }> {
+  const session = await requireAdmin();
+  if (!(await isWritable(session))) {
+    return { ok: false, message: READ_ONLY_ERROR };
+  }
+  if (!idSchema.safeParse(patientId).success) {
+    return { ok: false, message: GENERIC_ERROR };
+  }
+  try {
+    const count = await enableUpcomingReminders(
+      session.clinicId,
+      patientId,
+      session.user.id,
+    );
+    return { ok: true, count };
+  } catch {
+    return { ok: false, message: GENERIC_ERROR };
+  }
 }
 
 const ANONYMIZE_ERRORS = {
