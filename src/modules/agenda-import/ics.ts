@@ -108,6 +108,7 @@ export function readCalendar(
   // RRULEs cannot keep the CPU busy (ical.js needs ~1 s per 20k steps).
   // shortcut: series that started years ago share it, raise it if real files run out.
   let budget = MAX_ITERATIONS;
+  let exhausted = false;
 
   // Changed occurrences (RECURRENCE-ID) are attached to their repeating event.
   const events: InstanceType<typeof ICAL.Event>[] = [];
@@ -182,7 +183,11 @@ export function readCalendar(
       } else if (!cancelled(event.component)) {
         const hasChanges = Object.keys(event.exceptions).length > 0;
         const iterator = event.iterator();
-        while (budget > 0) {
+        while (true) {
+          if (budget <= 0) {
+            exhausted = true;
+            break;
+          }
           budget--;
           const next = iterator.next();
           if (!next) break;
@@ -219,6 +224,6 @@ export function readCalendar(
     ok: true,
     events: found.slice(0, MAX_EVENTS),
     total: found.length,
-    truncated: found.length > MAX_EVENTS,
+    truncated: exhausted || found.length > MAX_EVENTS,
   };
 }

@@ -183,7 +183,8 @@ describe("readCalendar", () => {
     const started = performance.now();
     const r = readCalendar(hostile, o);
     expect(performance.now() - started).toBeLessThan(2000);
-    expect(r).toMatchObject({ ok: true });
+    // The budget ran out before the series ended: say the list is incomplete.
+    expect(r).toMatchObject({ ok: true, truncated: true });
     if (r.ok)
       expect(r.events.map((e) => e.uid)).toContain(
         "0a1b2c3d4e5f6g7h8i9j@google.com",
