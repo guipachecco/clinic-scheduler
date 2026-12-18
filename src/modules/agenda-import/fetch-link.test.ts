@@ -68,6 +68,8 @@ describe("fetchCalendar", () => {
     "0.0.0.0",
     "fe80::1",
     "garbage",
+    "::7f00:1",
+    "::ffff:7f00:1",
   ])("refuses %s", async (ip) =>
     expect(
       await fetchCalendar(OK, { lookup: async () => [ip], fetch: neverCalled }),
@@ -76,6 +78,22 @@ describe("fetchCalendar", () => {
       reason: "private",
     }),
   );
+
+  it.each([
+    "https://[::1]/a.ics",
+    "https://[::ffff:127.0.0.1]/a.ics",
+    "https://[::7f00:1]/a.ics",
+    "https://2130706433/a.ics",
+    "https://127.1/a.ics",
+  ])("refuses the literal address in %s without a lookup", async (link) => {
+    // A lookup that lies: literal IPs must be judged as written, not resolved.
+    const lookup = vi.fn(publicLookup);
+    expect(await fetchCalendar(link, { lookup, fetch: neverCalled })).toEqual({
+      ok: false,
+      reason: "private",
+    });
+    expect(lookup).not.toHaveBeenCalled();
+  });
 
   it("refuses when any one of the addresses is private", async () => {
     expect(

@@ -11,8 +11,13 @@ export function checkLink(
   let text = raw.trim();
   // URL won't switch a non-special scheme (webcal) to https, so rewrite the text.
   if (/^webcal:/i.test(text)) text = `https:${text.slice("webcal:".length)}`;
-  if (!URL.canParse(text)) return { ok: false, reason: "invalid" };
-  const url = new URL(text);
+  // try/catch, not URL.canParse: canParse needs Safari 17 and this runs in the browser.
+  let url: URL;
+  try {
+    url = new URL(text);
+  } catch {
+    return { ok: false, reason: "invalid" };
+  }
   if (url.protocol !== "https:" || !url.hostname)
     return { ok: false, reason: "invalid" };
   const host = url.hostname.toLowerCase();

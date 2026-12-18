@@ -26,7 +26,8 @@ for (const [net, bits] of [
   blocked.addSubnet(net, bits, "ipv4");
 }
 for (const [net, bits] of [
-  ["::", 127], // :: and ::1
+  ["::", 96], // ::, ::1 and IPv4-compatible (::7f00:1)
+  // No ::ffff:0:0/96 rule: BlockList checks IPv4-mapped addresses against the IPv4 rules itself.
   ["64:ff9b::", 96], // NAT64 can reach IPv4 private ranges
   ["fc00::", 7],
   ["fe80::", 10],
@@ -36,8 +37,6 @@ for (const [net, bits] of [
 }
 
 function isPrivate(ip: string): boolean {
-  const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/i.exec(ip);
-  if (mapped) return isPrivate(mapped[1]);
   const family = isIP(ip);
   if (family === 4) return blocked.check(ip, "ipv4");
   if (family === 6) return blocked.check(ip, "ipv6");
@@ -71,9 +70,11 @@ export async function fetchCalendar(
       const { url } = checked;
 
       // shortcut: lookup and connect are separate, so a DNS rebind between them is possible; upgrade to a pinned-IP agent if this is ever abused.
+      // URL already normalised literals (127.1 -> 127.0.0.1); judge them as written.
+      const host = url.hostname.replace(/^\[|\]$/g, "");
       let addresses: string[];
       try {
-        addresses = await lookup(url.hostname.replace(/^\[|\]$/g, ""));
+        addresses = isIP(host) ? [host] : await lookup(host);
       } catch {
         return { ok: false, reason: "unreachable" };
       }
