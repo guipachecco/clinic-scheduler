@@ -32,7 +32,8 @@ const STEPS: Record<Device, ReactNode[]> = {
     </p>,
     <div key="2">
       <p>
-        Toque no <b>ⓘ</b> ao lado da agenda onde você marca as clientes e ligue:
+        Toque no <b>ⓘ</b> ao lado da agenda do iCloud onde você marca as
+        clientes e ligue:
       </p>
       <IosRow>
         <span>Calendário Público</span>
@@ -52,17 +53,19 @@ const STEPS: Record<Device, ReactNode[]> = {
   ],
   android: [
     <p key="1">
-      No navegador do celular, abra <b>calendar.google.com</b> e peça a versão
-      para computador (no Chrome: menu <b>⋮</b> → <b>Site para computador</b>
-      ).
+      Esse link só existe no Google Agenda pelo navegador, não no app. Abra{" "}
+      <b>calendar.google.com</b> e peça a versão para computador (no Chrome:
+      menu <b>⋮</b> → <b>Site para computador</b>), ou use um computador.
     </p>,
     <p key="2">
-      Toque na engrenagem, em <b>Configurações</b>, e depois no nome da agenda
-      onde você marca as clientes.
+      No canto superior direito, abra a engrenagem e toque em{" "}
+      <b>Configurações</b>. Depois, em <b>Configurações das minhas agendas</b>,
+      escolha a agenda onde você marca as clientes.
     </p>,
     <p key="3">
-      Desça até <b>Endereço secreto no formato iCal</b> e copie o link. Ele
-      termina em <b>.ics</b>.
+      Toque em <b>Integrar agenda</b>, ache{" "}
+      <b>Endereço secreto no formato iCal</b> e copie o link. Ele termina em{" "}
+      <b>.ics</b>.
     </p>,
     <p key="4">Volte aqui e cole no campo acima.</p>,
   ],
