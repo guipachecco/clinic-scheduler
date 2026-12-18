@@ -72,7 +72,12 @@ async function register(name: string, phone: string) {
 }
 
 async function pgError(promise: Promise<unknown>) {
-  return findPgError(await promise.then(() => undefined, (e: unknown) => e));
+  return findPgError(
+    await promise.then(
+      () => undefined,
+      (e: unknown) => e,
+    ),
+  );
 }
 
 let day = 0;
@@ -257,7 +262,11 @@ describe("agenda_imports", () => {
       .returning({ id: agendaImports.id });
     await db
       .insert(agendaImports)
-      .values({ clinicId: secondClinicId, createdByUserId: ownerId, undoUntil });
+      .values({
+        clinicId: secondClinicId,
+        createdByUserId: ownerId,
+        undoUntil,
+      });
     const seen = await inClinic(clinicId, (tx) =>
       tx.select({ id: agendaImports.id }).from(agendaImports),
     );
