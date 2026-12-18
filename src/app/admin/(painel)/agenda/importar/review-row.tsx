@@ -101,14 +101,17 @@ export function ReviewRow({
         open && "shadow-[0_0_0_4px_rgb(245_199_0/0.2)]",
       )}
     >
-      <Checkbox
-        className="size-5 rounded-[5px]"
-        // Her choice, not the server's: a row to fix stays ticked.
-        checked={!isOut && !fixed && row.problem !== "conflict"}
-        disabled={fixed || busy}
-        aria-label={`Importar ${name} ${start}`}
-        onCheckedChange={(value) => onToggle(value === true)}
-      />
+      {/* 44px hit area around the 20px box. */}
+      <label className="-m-3 inline-flex cursor-pointer p-3">
+        <Checkbox
+          className="size-5 rounded-[5px]"
+          // Her choice, not the server's: a row to fix stays ticked.
+          checked={!isOut && !fixed && row.problem !== "conflict"}
+          disabled={fixed || busy}
+          aria-label={`Importar ${name} ${start}`}
+          onCheckedChange={(value) => onToggle(value === true)}
+        />
+      </label>
       <div className="font-heading text-[15px] leading-[1.1] font-bold">
         {start}
         <small className="mt-0.5 block font-sans text-xs font-medium text-muted-foreground">

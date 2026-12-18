@@ -297,7 +297,7 @@ export function ReviewStep({
                   aria-selected={on}
                   onClick={() => setTab(item.id)}
                   className={cn(
-                    "inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-[10px] px-3 text-[13px] font-semibold whitespace-nowrap text-muted-foreground outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
+                    "inline-flex h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-[10px] px-3 text-[13px] font-semibold whitespace-nowrap text-muted-foreground outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 md:h-9",
                     on &&
                       "bg-card font-bold text-primary shadow-[0_1px_3px_rgb(20_3_58/0.12)]",
                   )}
@@ -383,7 +383,9 @@ export function ReviewStep({
                         services={services}
                         open={openUid === row.uid}
                         isOut={isOut(row)}
-                        isNew={!row.patientId}
+                        isNew={
+                          !row.patientId && row.problem !== "choose_patient"
+                        }
                         clash={clashes.get(row.uid) ?? null}
                         busy={busy}
                         onOpen={() => setOpenUid(row.uid)}

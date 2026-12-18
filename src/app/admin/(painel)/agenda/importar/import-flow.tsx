@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { toast } from "sonner";
 
 import type { ReviewRow as Row } from "@/modules/agenda-import/review";
 import type { ImportResult } from "@/modules/agenda-import/run";
@@ -98,7 +99,12 @@ export function ImportFlow({ grid }: { grid: CalendarGrid }) {
               data.professionalId,
             ).catch(() => null);
             startTransition(() => {
-              if (result?.ok) {
+              if (!result?.ok) {
+                toast.error(
+                  result?.formError ??
+                    "Não foi possível conferir esses horários. Tente novamente.",
+                );
+              } else {
                 setStage({
                   step: "review",
                   data: {
