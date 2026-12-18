@@ -1,6 +1,15 @@
 import "server-only";
 
-import { and, desc, eq, inArray, isNull, notInArray, sql } from "drizzle-orm";
+import {
+  and,
+  desc,
+  eq,
+  gt,
+  inArray,
+  isNull,
+  notInArray,
+  sql,
+} from "drizzle-orm";
 
 import { inClinic } from "@/db/client";
 import {
