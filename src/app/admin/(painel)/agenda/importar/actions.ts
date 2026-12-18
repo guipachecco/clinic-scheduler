@@ -95,11 +95,6 @@ const failure = (error: unknown, fallback: string) => ({
       : fallback,
 });
 
-async function writableSession() {
-  const session = await requireAdmin();
-  return (await isWritable(session)) ? session : null;
-}
-
 async function review(
   clinicId: string,
   text: string,
@@ -132,8 +127,9 @@ export async function readLinkAction(
   link: string,
   professionalId?: string,
 ): Promise<ReadResult> {
-  const session = await writableSession();
-  if (!session) return { ok: false, formError: READ_ONLY_ERROR };
+  const session = await requireAdmin();
+  if (!(await isWritable(session)))
+    return { ok: false, formError: READ_ONLY_ERROR };
   if (typeof link !== "string" || link.length > 2000) {
     return { ok: false, reason: "invalid" };
   }
@@ -147,8 +143,9 @@ export async function readLinkAction(
 }
 
 export async function readFileAction(form: FormData): Promise<ReadResult> {
-  const session = await writableSession();
-  if (!session) return { ok: false, formError: READ_ONLY_ERROR };
+  const session = await requireAdmin();
+  if (!(await isWritable(session)))
+    return { ok: false, formError: READ_ONLY_ERROR };
   const file = form.get("file");
   if (!(file instanceof File)) return { ok: false, reason: "not_ics" };
   if (file.size > MAX_BYTES) return { ok: false, reason: "too_big" };
@@ -167,8 +164,9 @@ export async function recheckAction(
   rows: ReviewRow[],
   professionalId: string,
 ): Promise<CheckResult> {
-  const session = await writableSession();
-  if (!session) return { ok: false, formError: READ_ONLY_ERROR };
+  const session = await requireAdmin();
+  if (!(await isWritable(session)))
+    return { ok: false, formError: READ_ONLY_ERROR };
   const parsed = rowsSchema.safeParse(rows);
   if (!parsed.success || !z.uuid().safeParse(professionalId).success) {
     return { ok: false, formError: CHECK_ERROR };
@@ -183,13 +181,16 @@ export async function recheckAction(
   }
 }
 
-export async function importAction(input: {
+type ImportInput = {
   rows: ReviewRow[];
   professionalId: string;
   reminders: boolean;
-}): Promise<ImportResult> {
-  const session = await writableSession();
-  if (!session) return { ok: false, formError: READ_ONLY_ERROR };
+};
+
+export async function importAction(input: ImportInput): Promise<ImportResult> {
+  const session = await requireAdmin();
+  if (!(await isWritable(session)))
+    return { ok: false, formError: READ_ONLY_ERROR };
   const parsed = z
     .object({
       rows: rowsSchema,
@@ -209,8 +210,9 @@ export async function importAction(input: {
 export async function undoAction(
   importId: string,
 ): Promise<UndoResult | { ok: false; formError: string }> {
-  const session = await writableSession();
-  if (!session) return { ok: false, formError: READ_ONLY_ERROR };
+  const session = await requireAdmin();
+  if (!(await isWritable(session)))
+    return { ok: false, formError: READ_ONLY_ERROR };
   if (!z.uuid().safeParse(importId).success) {
     return { ok: false, reason: "not_found" };
   }
