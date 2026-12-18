@@ -145,6 +145,8 @@ export type CalendarEvent = {
   // Requested and holding the slot until its Pix deposit is paid: the
   // minutes left ("Aguardando sinal · N min"). Absent otherwise.
   depositMinutesLeft?: number;
+  // The agenda import that created it, if any (screen 5 marks those).
+  importId: string | null;
 };
 
 export type PatientAppointmentItem = {
@@ -1539,6 +1541,7 @@ const calendarColumns = {
   anonymizedAt: patients.anonymizedAt,
   professionalId: appointments.professionalId,
   professionalName: professionals.name,
+  importId: appointments.importId,
 };
 
 function toCalendarEvent(row: {
@@ -1555,6 +1558,7 @@ function toCalendarEvent(row: {
   anonymizedAt: Date | null;
   professionalId: string;
   professionalName: string;
+  importId: string | null;
 }): CalendarEvent {
   const patientLabel = displayName(row);
   const label = serviceLabel(
@@ -1574,6 +1578,7 @@ function toCalendarEvent(row: {
     online,
     professionalId: row.professionalId,
     professionalName: row.professionalName,
+    importId: row.importId,
   };
 }
 

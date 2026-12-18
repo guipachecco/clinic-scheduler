@@ -271,7 +271,8 @@ export function AgendaCalendar({
   notice?: ReactNode;
   aside?: ReactNode;
   // Just the grid, opened on that date, with nothing to drag or click.
-  readOnly?: { initialDate: string };
+  // highlightImportId marks the events that import created.
+  readOnly?: { initialDate: string; highlightImportId?: string };
 }) {
   const router = useRouter();
   const isDesktop = useIsDesktop();
@@ -326,10 +327,15 @@ export function AgendaCalendar({
               title: event.title,
               start: event.start,
               end: event.end,
-              classNames:
+              classNames: [
                 event.depositMinutesLeft === undefined
-                  ? [`fc-status-${event.status}`]
-                  : ["fc-deposit-pending"],
+                  ? `fc-status-${event.status}`
+                  : "fc-deposit-pending",
+                ...(event.importId &&
+                event.importId === readOnly?.highlightImportId
+                  ? ["fc-imported"]
+                  : []),
+              ],
               extendedProps: {
                 patientLabel: event.patientLabel,
                 serviceLabel: event.serviceLabel,
@@ -367,7 +373,7 @@ export function AgendaCalendar({
         },
       );
     },
-    [includeCancelled, showProfessional],
+    [includeCancelled, showProfessional, readOnly?.highlightImportId],
   );
 
   async function submitMove(move: Move, acknowledgeWarnings: boolean) {

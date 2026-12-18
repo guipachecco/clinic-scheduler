@@ -324,7 +324,10 @@ export function DoneStep({
             canCreate={false}
             // Remounted after undo so the grid reloads without them.
             key={undone ? "undone" : "done"}
-            readOnly={{ initialDate: firstDay ?? new Date().toISOString() }}
+            readOnly={{
+              initialDate: firstDay ?? new Date().toISOString(),
+              highlightImportId: result.importId,
+            }}
           />
         </section>
         <aside className="grid content-start gap-3">
