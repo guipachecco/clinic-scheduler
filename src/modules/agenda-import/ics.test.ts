@@ -128,10 +128,66 @@ describe("readCalendar", () => {
     const r = readCalendar(moved, o);
     if (!r.ok) throw new Error(r.reason);
     expect(r.events.length).toBe(13);
+    // The uid keeps the original slot (Friday 09:00), so moving it again
+    // later does not duplicate the import.
     expect(r.events[0]).toMatchObject({
-      uid: "semanal-dona-lurdes@google.com#2026-12-19T14:00:00.000Z",
+      uid: "semanal-dona-lurdes@google.com#2026-12-18T12:00:00.000Z",
       summary: "Dona Lurdes escova (sábado)",
     });
+    expect(r.events[0].startsAt.toISOString()).toBe("2026-12-19T14:00:00.000Z");
+  });
+
+  it("skips a malformed event and reads the rest of the file", () => {
+    const broken = fixture("google").replace(
+      "END:VCALENDAR",
+      [
+        "BEGIN:VEVENT",
+        "UID:regra-invalida@teste",
+        "DTSTART:20261221T130000Z",
+        "RRULE:FREQ=BOGUS",
+        "SUMMARY:Quebrado 1",
+        "END:VEVENT",
+        "BEGIN:VEVENT",
+        "UID:until-invalido@teste",
+        "DTSTART:20261221T130000Z",
+        "RRULE:FREQ=DAILY;UNTIL=garbage",
+        "SUMMARY:Quebrado 2",
+        "END:VEVENT",
+        "END:VCALENDAR",
+      ].join("\r\n"),
+    );
+    const r = readCalendar(broken, o);
+    if (!r.ok) throw new Error(r.reason);
+    expect(r.events.map((e) => e.uid)).toEqual([
+      "0a1b2c3d4e5f6g7h8i9j@google.com",
+    ]);
+  });
+
+  it("walks RRULEs with one budget for the whole file", () => {
+    // 50 never-ending minutely series started years ago: without a file-wide
+    // budget this walks a million steps.
+    const series = Array.from({ length: 50 }, (_, i) =>
+      [
+        "BEGIN:VEVENT",
+        `UID:minuto-${i}@teste`,
+        "DTSTART:20200101T000000Z",
+        "RRULE:FREQ=MINUTELY",
+        "SUMMARY:Sem fim",
+        "END:VEVENT",
+      ].join("\r\n"),
+    );
+    const hostile = fixture("google").replace(
+      "END:VCALENDAR",
+      [...series, "END:VCALENDAR"].join("\r\n"),
+    );
+    const started = performance.now();
+    const r = readCalendar(hostile, o);
+    expect(performance.now() - started).toBeLessThan(2000);
+    expect(r).toMatchObject({ ok: true });
+    if (r.ok)
+      expect(r.events.map((e) => e.uid)).toContain(
+        "0a1b2c3d4e5f6g7h8i9j@google.com",
+      );
   });
 
   it("drops events that already started", () => {
