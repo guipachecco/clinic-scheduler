@@ -90,4 +90,12 @@ describe("readTitle", () => {
     expect(readTitle("Ana 12345678909", "", S).phone).toBeNull();
     expect(readTitle("Lu 11 88765-4321", "", S).phone).toBeNull();
   });
+
+  it("keeps the phone when a short number follows it", () => {
+    expect(readTitle("Ana 11987654321 14", "", S)).toMatchObject({
+      name: "Ana 14",
+      phone: "+5511987654321",
+    });
+    expect(readTitle("Ana 11987654321 2", "", S).phone).toBe("+5511987654321");
+  });
 });

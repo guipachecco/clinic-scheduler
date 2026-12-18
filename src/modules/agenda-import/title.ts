@@ -12,24 +12,23 @@ function words(text: string): string[] {
     .filter((w) => w !== "" && !STOP_WORDS.has(w));
 }
 
-// Returns the first valid phone found and the text without it. A digit run
-// that is too long is tried as its leading 10-13 digit prefixes.
+// Returns the first valid phone found and the text without it. Tries runs of
+// consecutive digit groups from the first one, longest first, never cutting
+// inside a group; leftover groups stay in the text.
 function takePhone(text: string): { phone: string | null; rest: string } {
   const scan = text.replace(CPF_TEXT, (m) => "x".repeat(m.length));
   for (const match of scan.matchAll(PHONE_CANDIDATE)) {
-    const total = match[0].replace(/\D/g, "").length;
-    // Prefixes only for over-long runs; shorter ones must be valid whole.
-    for (let n = Math.min(total, 13); n >= (total > 13 ? 10 : total); n--) {
-      // End index (in the match) right after the n-th digit.
-      let end = 0;
-      for (let seen = 0; seen < n; end++) if (/\d/.test(match[0][end])) seen++;
-      const phone = normalizeBrPhone(
-        text.slice(match.index, match.index + end),
-      );
+    const groups = [...match[0].matchAll(/\d+/g)];
+    for (let k = groups.length; k >= 1; k--) {
+      const digits = groups.slice(0, k).reduce((n, g) => n + g[0].length, 0);
+      if (digits < 10 || digits > 13) continue;
+      const last = groups[k - 1];
+      const end = match.index + last.index + last[0].length;
+      const phone = normalizeBrPhone(text.slice(match.index, end));
       if (phone) {
         return {
           phone,
-          rest: `${text.slice(0, match.index)} ${text.slice(match.index + end)}`,
+          rest: `${text.slice(0, match.index)} ${text.slice(end)}`,
         };
       }
     }
