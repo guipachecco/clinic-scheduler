@@ -236,3 +236,14 @@ export const TEST_ADMIN_PLAN_LIMITS = {
   name: "Dona dos Planos",
   password: "senha-de-teste-planos-bem-longa",
 };
+
+// Owner used by the calendar import suite (e2e/agenda-import.spec.ts), in a
+// clinic of its own that starts with no appointments.
+export const AGENDA_IMPORT_CLINIC_SLUG = "clinica-importar";
+export const TEST_ADMIN_AGENDA_IMPORT = {
+  role: "admin" as const,
+  clinicSlug: AGENDA_IMPORT_CLINIC_SLUG,
+  email: "importar@example.test",
+  name: "Dona da Importação",
+  password: "senha-de-teste-importar-bem-longa",
+};

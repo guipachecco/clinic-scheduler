@@ -1112,6 +1112,7 @@ describe("listAppointmentsInRange", () => {
         online: false,
         professionalId: professional.id,
         professionalName: professional.name,
+        importId: null,
       },
       {
         id: plain,
@@ -1125,6 +1126,7 @@ describe("listAppointmentsInRange", () => {
         online: true,
         professionalId: professional.id,
         professionalName: professional.name,
+        importId: null,
       },
     ]);
 

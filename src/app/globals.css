@@ -435,6 +435,16 @@
   }
 }
 
+/* Shine across the import progress bar (Importar agenda, Lendo). */
+@keyframes import-shine {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
 /* Panel sign-in: the rail's bands, sized for a whole screen. */
 .corte-access::before {
   bottom: 18vh;

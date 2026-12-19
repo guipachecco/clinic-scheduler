@@ -212,13 +212,11 @@ export const patientFormSchema = z
     phone: z
       .string()
       .trim()
-      .transform((value, ctx): string => {
+      .transform((value, ctx): string | null => {
+        if (value === "") return null;
         const phone = normalizeBrPhone(value);
         if (!phone) {
-          ctx.addIssue({
-            code: "custom",
-            message: value === "" ? "Informe o WhatsApp." : phoneMessage,
-          });
+          ctx.addIssue({ code: "custom", message: phoneMessage });
           return z.NEVER;
         }
         return phone;

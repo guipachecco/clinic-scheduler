@@ -25,7 +25,11 @@ import {
   type PatientFormValues,
 } from "@/modules/patients/fields";
 
-import { createPatientAction, updatePatientAction } from "./actions";
+import {
+  createPatientAction,
+  enableRemindersAction,
+  updatePatientAction,
+} from "./actions";
 
 const EMPTY: PatientFormInput = {
   name: "",
@@ -118,6 +122,10 @@ export function PatientForm(props: Props) {
   const [formError, setFormError] = useState<string | null>(null);
   const [existingId, setExistingId] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
+  // Upcoming bookings she could get a reminder for, after her first phone.
+  const [offer, setOffer] = useState(0);
+  const [offerDone, setOfferDone] = useState<number | null>(null);
+  const [offerBusy, setOfferBusy] = useState(false);
   const router = useRouter();
   const form = useForm<PatientFormInput, unknown, PatientFormValues>({
     resolver: zodResolver(patientFormSchema),
@@ -142,6 +150,8 @@ export function PatientForm(props: Props) {
     setFormError(null);
     setExistingId(null);
     setSaved(false);
+    setOffer(0);
+    setOfferDone(null);
     // Raw text goes to the server, which parses it again with the same schema.
     const input = getValues();
     let result;
@@ -168,6 +178,7 @@ export function PatientForm(props: Props) {
       } else {
         router.refresh();
         setSaved(true);
+        setOffer(result.remindersOffer ?? 0);
       }
       return;
     }
@@ -203,13 +214,13 @@ export function PatientForm(props: Props) {
           form={form}
           field={{
             name: "phone",
-            label: "WhatsApp",
+            label: "Telefone (WhatsApp)",
             type: "tel",
             inputMode: "numeric",
             autoComplete: "tel",
             placeholder: "(00) 00000-0000",
             mask: formatBrPhoneInput,
-            hint: "Com DDD, por exemplo (48) 99999-0000.",
+            hint: "Opcional. Com DDD, por exemplo (48) 99999-0000.",
           }}
         />
         <TextInput
@@ -340,6 +351,54 @@ export function PatientForm(props: Props) {
         <p role="status" className="text-sm font-medium text-primary">
           Alterações salvas.
         </p>
+      ) : null}
+      {offer > 0 && props.mode === "edit" ? (
+        <div
+          role="status"
+          className="grid gap-2 rounded-lg bg-highlight px-3 py-2 text-sm font-semibold text-highlight-foreground"
+        >
+          {offerDone === null ? (
+            <>
+              <p>
+                {offer === 1
+                  ? "Ligar o lembrete pelo WhatsApp no próximo atendimento dela?"
+                  : `Ligar o lembrete pelo WhatsApp nos ${offer} próximos atendimentos dela?`}
+              </p>
+              <Button
+                type="button"
+                variant="outline"
+                className="w-fit"
+                disabled={offerBusy}
+                onClick={async () => {
+                  setOfferBusy(true);
+                  try {
+                    const done = await enableRemindersAction(props.id);
+                    if (done.ok) {
+                      setOfferDone(done.count);
+                      router.refresh();
+                    } else {
+                      setFormError(done.message);
+                    }
+                  } catch {
+                    setFormError(
+                      "Não foi possível ligar os lembretes. Tente novamente.",
+                    );
+                  } finally {
+                    setOfferBusy(false);
+                  }
+                }}
+              >
+                Ligar lembretes
+              </Button>
+            </>
+          ) : (
+            <p>
+              {offerDone === 1
+                ? "Lembrete ligado em 1 atendimento."
+                : `Lembretes ligados em ${offerDone} atendimentos.`}
+            </p>
+          )}
+        </div>
       ) : null}
       <div className="flex flex-col gap-3 sm:flex-row">
         <Button type="submit" disabled={isSubmitting}>

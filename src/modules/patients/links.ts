@@ -97,6 +97,7 @@ async function lockPair(tx: Tx, clinicId: string, provisionalId: string) {
     .select({
       id: patients.id,
       userId: patients.userId,
+      phone: patients.phone,
       pendingLinkPatientId: patients.pendingLinkPatientId,
       anonymizedAt: patients.anonymizedAt,
     })
@@ -114,6 +115,7 @@ async function lockPair(tx: Tx, clinicId: string, provisionalId: string) {
     .select({
       id: patients.id,
       userId: patients.userId,
+      phone: patients.phone,
       anonymizedAt: patients.anonymizedAt,
     })
     .from(patients)
@@ -283,7 +285,14 @@ export async function confirmLink(
       );
     await tx
       .update(patients)
-      .set({ userId: pair.provisional.userId })
+      // A phone-less record takes the phone of the signup (deleted above, so
+      // the unique name and phone rule cannot clash with it).
+      .set({
+        userId: pair.provisional.userId,
+        ...(pair.existing.phone === null && pair.provisional.phone
+          ? { phone: pair.provisional.phone }
+          : {}),
+      })
       .where(and(eq(patients.clinicId, clinicId), eq(patients.id, existingId)));
 
     await tx.insert(auditLogs).values({

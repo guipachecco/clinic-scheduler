@@ -284,7 +284,7 @@ function PatientPicker({
                   ) : null}
                 </span>
                 <span className="text-sm text-muted-foreground">
-                  {formatStoredPhone(patient.phone)}
+                  {formatStoredPhone(patient.phone) || "sem telefone"}
                 </span>
               </button>
             </li>

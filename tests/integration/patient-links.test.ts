@@ -62,7 +62,10 @@ async function createUser(local: string) {
   return row!.id;
 }
 
-async function createExisting(name = EXISTING_NAME, phone = PHONE) {
+async function createExisting(
+  name = EXISTING_NAME,
+  phone: string | null = PHONE,
+) {
   const [row] = await db
     .insert(patients)
     .values({
@@ -328,6 +331,27 @@ describe("pending links", () => {
       [s.oldAppointment, s.onlineAppointment].sort(),
     );
     expect(await listPendingLinks(clinicId)).toEqual([]);
+  });
+
+  it("gives the phone of the online signup to a phone-less patient on confirm", async () => {
+    const existingId = await createExisting(ONLINE_NAME, null);
+    const userId = await createUser("sem-telefone");
+    const provisionalId = await registerClientPatient({
+      clinicId,
+      userId,
+      name: ONLINE_NAME,
+      phone: PHONE,
+      email: `sem-telefone${DOMAIN}`,
+    });
+    expect(provisionalId).not.toBe(existingId);
+    expect(await confirmLink(clinicId, provisionalId, ownerId)).toEqual({
+      ok: true,
+    });
+    const [row] = await db
+      .select({ phone: patients.phone })
+      .from(patients)
+      .where(eq(patients.id, existingId));
+    expect(row?.phone).toBe(PHONE);
   });
 
   it("confirm moves her anamneses", async () => {

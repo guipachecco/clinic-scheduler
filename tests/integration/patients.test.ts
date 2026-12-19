@@ -19,6 +19,7 @@ import {
   ANONYMIZED_NAME,
   anonymizePatient,
   createPatient,
+  enableUpcomingReminders,
   getPatient,
   listBirthdays,
   listLapsedPatients,
@@ -260,6 +261,55 @@ describe("createPatient / getPatient", () => {
       .select({ total: sql<number>`count(*)::int` })
       .from(patients);
     expect(row?.total).toBe(1);
+  });
+});
+
+describe("patients without phone", () => {
+  const now = new Date();
+  const day = (n: number) => new Date(now.getTime() + n * 86_400_000);
+
+  it("creates a patient without phone and skips the phone conflict check", async () => {
+    const first = await createPatient(
+      CLINIC,
+      form({ phone: "", cpf: "" }),
+      actorId,
+    );
+    const second = await createPatient(
+      CLINIC,
+      form({ phone: "", cpf: "" }),
+      actorId,
+    );
+    expect(first.ok).toBe(true);
+    expect(second.ok).toBe(true);
+    if (first.ok)
+      expect((await getPatient(CLINIC, first.id))?.phone).toBeNull();
+  });
+
+  it("offers reminders when the phone is filled for the first time", async () => {
+    const id = await created({ phone: "" });
+    await addAppointment(id, day(1), "confirmed");
+    await addAppointment(id, day(2), "confirmed");
+    await addAppointment(id, day(3), "requested");
+    await addAppointment(id, day(-2), "confirmed");
+    const result = await updatePatient(CLINIC, id, form(), actorId);
+    expect(result).toMatchObject({ ok: true, remindersOffer: 2 });
+    expect(await enableUpcomingReminders(CLINIC, id, actorId, now)).toBe(2);
+    const rows = await db
+      .select({ r: appointments.whatsappReminder, s: appointments.startsAt })
+      .from(appointments)
+      .where(eq(appointments.patientId, id));
+    expect(rows.filter((row) => row.r)).toHaveLength(2);
+    const logs = await db
+      .select({ changes: auditLogs.changes })
+      .from(auditLogs)
+      .where(eq(auditLogs.action, "patient.reminders_enabled"));
+    expect(logs).toEqual([{ changes: { appointments: 2 } }]);
+  });
+
+  it("enables nothing for a patient without phone", async () => {
+    const id = await created({ phone: "" });
+    await addAppointment(id, day(1), "confirmed");
+    expect(await enableUpcomingReminders(CLINIC, id, actorId, now)).toBe(0);
   });
 });
 

@@ -7,6 +7,7 @@ import { useState } from "react";
 import { Avatar, clientPhotoSrc } from "@/components/avatar";
 import { FormError } from "@/components/form-message";
 import { Icon } from "@/components/icon";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -172,7 +173,10 @@ export function PatientSearch({ initialItems, initialNext }: Props) {
                       </span>
                     ) : null}
                   </span>
-                  <span className="text-sm text-muted-foreground">
+                  <span className="flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground">
+                    {patient.phone ? null : (
+                      <Badge variant="secondary">sem telefone</Badge>
+                    )}
                     {[
                       formatStoredPhone(patient.phone),
                       patient.birthDate

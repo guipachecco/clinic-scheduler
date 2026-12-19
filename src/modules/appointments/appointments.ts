@@ -145,6 +145,8 @@ export type CalendarEvent = {
   // Requested and holding the slot until its Pix deposit is paid: the
   // minutes left ("Aguardando sinal · N min"). Absent otherwise.
   depositMinutesLeft?: number;
+  // The agenda import that created it, if any (screen 5 marks those).
+  importId: string | null;
 };
 
 export type PatientAppointmentItem = {
@@ -403,7 +405,7 @@ function extraValues(
 // appointment's current professional, who stays allowed on edit even when
 // she is no longer active. Read under the agenda lock, which a deactivation
 // also takes.
-async function professionalFor(
+export async function professionalFor(
   tx: Tx,
   clinicId: string,
   requestedId: string | null,
@@ -862,6 +864,78 @@ export async function insertSessionAppointments(
     });
   }
   return { ok: true, ids };
+}
+
+// One appointment of a calendar import, inside the caller's transaction,
+// which must already hold lockAgenda and have checked the patient and the
+// professional. Business hours are not checked: her agenda was already
+// booked. A flexible service goes in without a label (its name shows).
+export async function insertImportedAppointment(
+  tx: Tx,
+  clinicId: string,
+  input: {
+    patientId: string;
+    serviceId: string;
+    professionalId: string;
+    startsAt: Date;
+    endsAt: Date;
+    importId: string;
+    importUid: string;
+    whatsappReminder: boolean;
+  },
+  actorUserId: string,
+  now: Date = new Date(),
+): Promise<
+  { ok: true; id: string } | { ok: false; kind: "conflict" | "service" }
+> {
+  const service = await readService(tx, clinicId, input.serviceId);
+  if (!service?.bookable) return { ok: false, kind: "service" };
+  const occupied = occupiedRange(input.startsAt, input.endsAt, service);
+  if (await overlapRefusal(tx, clinicId, input.professionalId, occupied)) {
+    return { ok: false, kind: "conflict" };
+  }
+  const [row] = await tx
+    .insert(appointments)
+    .values({
+      clinicId,
+      patientId: input.patientId,
+      professionalId: input.professionalId,
+      serviceId: service.id,
+      serviceName: service.name,
+      serviceDurationMinutes: service.durationMinutes,
+      startsAt: input.startsAt,
+      endsAt: input.endsAt,
+      ...occupied,
+      status: "confirmed",
+      source: "admin",
+      confirmedAt: now,
+      whatsappReminder: input.whatsappReminder,
+      reminderLeadMinutes: 1440,
+      importId: input.importId,
+      importUid: input.importUid,
+    })
+    .returning({ id: appointments.id });
+  // The uid comes from the calendar file: it stays out of audit_logs.
+  await tx.insert(auditLogs).values({
+    clinicId,
+    actorType: "admin",
+    actorUserId,
+    action: "appointment.imported",
+    entityType: "appointment",
+    entityId: row!.id,
+    changes: {
+      importId: input.importId,
+      patientId: input.patientId,
+      professionalId: input.professionalId,
+      serviceId: service.id,
+      ...period(input.startsAt, input.endsAt),
+      status: "confirmed",
+      ...(input.whatsappReminder
+        ? { whatsappReminder: true, reminderLeadMinutes: 1440 }
+        : {}),
+    },
+  });
+  return { ok: true, id: row!.id };
 }
 
 // Changes the service, label, start and duration. The patient and the
@@ -1467,6 +1541,7 @@ const calendarColumns = {
   anonymizedAt: patients.anonymizedAt,
   professionalId: appointments.professionalId,
   professionalName: professionals.name,
+  importId: appointments.importId,
 };
 
 function toCalendarEvent(row: {
@@ -1483,6 +1558,7 @@ function toCalendarEvent(row: {
   anonymizedAt: Date | null;
   professionalId: string;
   professionalName: string;
+  importId: string | null;
 }): CalendarEvent {
   const patientLabel = displayName(row);
   const label = serviceLabel(
@@ -1502,6 +1578,7 @@ function toCalendarEvent(row: {
     online,
     professionalId: row.professionalId,
     professionalName: row.professionalName,
+    importId: row.importId,
   };
 }
 
@@ -1594,6 +1671,21 @@ export async function countRequestedFrom(
       .where(pendingFrom(clinicId, now)),
   );
   return row?.count ?? 0;
+}
+
+// Whether the clinic ever had an appointment, any status: the agenda shows
+// the "import from the phone" highlight only before the first one.
+export async function clinicHasAppointments(
+  clinicId: string,
+): Promise<boolean> {
+  const [row] = await inClinic(clinicId, (tx) =>
+    tx
+      .select({ id: appointments.id })
+      .from(appointments)
+      .where(eq(appointments.clinicId, clinicId))
+      .limit(1),
+  );
+  return Boolean(row);
 }
 
 // The next and the latest appointments of a patient, every status included.

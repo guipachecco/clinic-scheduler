@@ -251,9 +251,11 @@ export function AgendaCalendar({
   businessHours,
   canCreate,
   showProfessional = false,
+  headerAction,
   summary,
   notice,
   aside,
+  readOnly,
 }: {
   slotMinTime: string;
   slotMaxTime: string;
@@ -262,10 +264,15 @@ export function AgendaCalendar({
   canCreate: boolean;
   // More than one active professional: each event names hers.
   showProfessional?: boolean;
+  // A secondary button next to "Novo agendamento".
+  headerAction?: ReactNode;
   // The day's counts, shown under the header.
   summary?: ReactNode;
   notice?: ReactNode;
   aside?: ReactNode;
+  // Just the grid, opened on that date, with nothing to drag or click.
+  // highlightImportId marks the events that import created.
+  readOnly?: { initialDate: string; highlightImportId?: string };
 }) {
   const router = useRouter();
   const isDesktop = useIsDesktop();
@@ -320,10 +327,15 @@ export function AgendaCalendar({
               title: event.title,
               start: event.start,
               end: event.end,
-              classNames:
+              classNames: [
                 event.depositMinutesLeft === undefined
-                  ? [`fc-status-${event.status}`]
-                  : ["fc-deposit-pending"],
+                  ? `fc-status-${event.status}`
+                  : "fc-deposit-pending",
+                ...(event.importId &&
+                event.importId === readOnly?.highlightImportId
+                  ? ["fc-imported"]
+                  : []),
+              ],
               extendedProps: {
                 patientLabel: event.patientLabel,
                 serviceLabel: event.serviceLabel,
@@ -361,7 +373,7 @@ export function AgendaCalendar({
         },
       );
     },
-    [includeCancelled, showProfessional],
+    [includeCancelled, showProfessional, readOnly?.highlightImportId],
   );
 
   async function submitMove(move: Move, acknowledgeWarnings: boolean) {
@@ -482,6 +494,49 @@ export function AgendaCalendar({
   const ready = isDesktop !== null;
   const visibleViews = VIEWS.filter((item) => isDesktop || item.phone);
 
+  const sectionClass =
+    slotStepMinutes >= 30
+      ? "agenda-calendar agenda-calendar-roomy"
+      : "agenda-calendar";
+  if (readOnly) {
+    return (
+      <section aria-label="Agenda" className={sectionClass}>
+        {isDesktop === null ? (
+          <div
+            aria-hidden="true"
+            className="h-[480px] animate-pulse rounded-2xl bg-muted"
+          />
+        ) : (
+          <FullCalendar
+            key={isDesktop ? "desktop" : "phone"}
+            plugins={[timeGridPlugin, luxonPlugin]}
+            locale={ptBrLocale}
+            timeZone={CLINIC_TIME_ZONE}
+            firstDay={1}
+            initialView="timeGridWeek"
+            initialDate={readOnly.initialDate}
+            headerToolbar={false}
+            footerToolbar={false}
+            height="auto"
+            allDaySlot={false}
+            nowIndicator
+            slotMinTime={slotMinTime}
+            slotMaxTime={slotMaxTime}
+            slotDuration={slotStep}
+            slotLabelFormat={TIME_FORMAT}
+            eventTimeFormat={TIME_FORMAT}
+            dayHeaderContent={renderDayHeader}
+            eventContent={renderEvent}
+            eventShortHeight={40}
+            businessHours={businessHours}
+            editable={false}
+            events={loadEvents}
+          />
+        )}
+      </section>
+    );
+  }
+
   return (
     <div className="grid gap-5">
       <header className="flex flex-wrap items-end justify-between gap-4">
@@ -553,6 +608,7 @@ export function AgendaCalendar({
               );
             })}
           </div>
+          {headerAction}
           {canCreate ? (
             <Button asChild>
               <Link href={"/admin/agenda/novo" as Route}>
@@ -617,14 +673,7 @@ export function AgendaCalendar({
       </p>
 
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_18rem]">
-        <section
-          aria-label="Agenda"
-          className={
-            slotStepMinutes >= 30
-              ? "agenda-calendar agenda-calendar-roomy"
-              : "agenda-calendar"
-          }
-        >
+        <section aria-label="Agenda" className={sectionClass}>
           {isDesktop === null ? (
             <div
               aria-hidden="true"

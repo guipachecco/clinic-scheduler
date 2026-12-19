@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { Avatar, clientPhotoSrc } from "@/components/avatar";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { availableTemplates } from "@/modules/anamnesis/template";
 import { moduleActive, requireAdmin } from "@/modules/auth/session";
@@ -123,6 +124,7 @@ export default async function PatientPage({
             ) : null}
           </div>
         </div>
+        {patient.phone ? null : <Badge variant="secondary">sem telefone</Badge>}
         {patient.birthDate ? (
           <p className="flex flex-wrap items-center gap-2 text-muted-foreground">
             <span>

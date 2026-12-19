@@ -138,13 +138,16 @@ describe("patientFormSchema", () => {
       false,
     );
   });
+  it("accepts an empty phone as null", () => {
+    expect(patientFormSchema.parse({ ...valid, phone: "" }).phone).toBeNull();
+  });
   it("rejects invalid cpf, phone and email", () => {
     expect(patientFormSchema.safeParse({ ...valid, cpf: "123" }).success).toBe(
       false,
     );
-    expect(patientFormSchema.safeParse({ ...valid, phone: "" }).success).toBe(
-      false,
-    );
+    expect(
+      patientFormSchema.safeParse({ ...valid, phone: "123" }).success,
+    ).toBe(false);
     expect(patientFormSchema.safeParse({ ...valid, email: "x" }).success).toBe(
       false,
     );
