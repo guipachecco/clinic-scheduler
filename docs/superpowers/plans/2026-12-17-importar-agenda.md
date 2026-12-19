@@ -167,13 +167,30 @@ it("rejects text that is not a calendar", () => expect(readCalendar("<html>", o)
 - [ ] **Step 1: Testes que falham** (serviços "Manicure", "Pé e mão", "Design de sobrancelha", "Escova"):
 
 ```ts
-expect(readTitle("Maria unha", "", S)).toEqual({ name: "Maria unha", phone: null, serviceId: null });
-expect(readTitle("Joana - pé e mão", "", S)).toEqual({ name: "Joana", phone: null, serviceId: PE_E_MAO });
-expect(readTitle("Bia 11 98765-4321 escova", "", S)).toEqual({ name: "Bia", phone: "+5511987654321", serviceId: ESCOVA });
+expect(readTitle("Maria unha", "", S)).toEqual({
+  name: "Maria unha",
+  phone: null,
+  serviceId: null,
+});
+expect(readTitle("Joana - pé e mão", "", S)).toEqual({
+  name: "Joana",
+  phone: null,
+  serviceId: PE_E_MAO,
+});
+expect(readTitle("Bia 11 98765-4321 escova", "", S)).toEqual({
+  name: "Bia",
+  phone: "+5511987654321",
+  serviceId: ESCOVA,
+});
 expect(readTitle("Lu", "tel (11) 97777-1212", S).phone).toBe("+5511977771212");
 expect(readTitle("Ana sobrancelha", "", S).serviceId).toBe(DESIGN);
-expect(readTitle("Carla manicure pé", "", [...S, { id: PE, name: "Pé" }]).serviceId).toBeNull(); // empate
-expect(readTitle("manicure", "", S)).toMatchObject({ name: "", serviceId: MANICURE });
+expect(
+  readTitle("Carla manicure pé", "", [...S, { id: PE, name: "Pé" }]).serviceId,
+).toBeNull(); // empate
+expect(readTitle("manicure", "", S)).toMatchObject({
+  name: "",
+  serviceId: MANICURE,
+});
 ```
 
 - [ ] **Step 2:** → FAIL.

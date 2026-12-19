@@ -260,13 +260,11 @@ describe("agenda_imports", () => {
       .insert(agendaImports)
       .values({ clinicId, createdByUserId: ownerId, undoUntil })
       .returning({ id: agendaImports.id });
-    await db
-      .insert(agendaImports)
-      .values({
-        clinicId: secondClinicId,
-        createdByUserId: ownerId,
-        undoUntil,
-      });
+    await db.insert(agendaImports).values({
+      clinicId: secondClinicId,
+      createdByUserId: ownerId,
+      undoUntil,
+    });
     const seen = await inClinic(clinicId, (tx) =>
       tx.select({ id: agendaImports.id }).from(agendaImports),
     );

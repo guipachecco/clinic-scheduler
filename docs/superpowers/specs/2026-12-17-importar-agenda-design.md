@@ -99,6 +99,7 @@ Conferir → Pronto (atual em amarelo, feitos em roxo com ✓; no celular só o
 nome do atual aparece).
 
 **Tela 2, Trazer** (`/admin/agenda/importar`).
+
 - Duas opções grandes de escolha: "Colar o link da agenda" (selo
   Recomendado, "dá para fazer só pelo celular") e "Enviar um arquivo .ics".
   Arquivo abre uma área de soltar/escolher arquivo.
@@ -112,11 +113,12 @@ nome do atual aparece).
   Calendário Público depois de importar.
 
 **Tela 2, erros** (mensagem colada no campo, com o que fazer):
+
 - link da tela do Google em vez do endereço iCal (explica onde achar o certo);
 - link privado/pede senha; agenda sem horário de hoje em diante;
 - agenda grande demais (traz só os próximos 90 dias).
-Nesses casos o botão principal fica desligado e aparece "Prefiro enviar o
-arquivo".
+  Nesses casos o botão principal fica desligado e aparece "Prefiro enviar o
+  arquivo".
 
 **Tela 3, Lendo.** Contador de compromissos encontrados, barra de progresso
 e lista do que já foi feito (baixada, separados os de hoje em diante,
@@ -124,6 +126,7 @@ reconhecendo clientes e serviços, procurando choques), mais linhas-esqueleto.
 Respeita "reduzir movimento".
 
 **Tela 4, Conferir.**
+
 - Abas com contagem: **Precisa de você** (abre nesta), Prontos, Fora, Todos.
 - **Sugestão em massa** quando várias linhas têm a mesma palavra sem
   serviço: "6 horários dizem 'sobrancelha'. Usar Design de sobrancelha em
@@ -168,6 +171,7 @@ seu link) e botão "Desfazer importação" com o prazo ("disponível até amanh�
   aconteceu.
 - Uma importação desfeita não pode ser refeita pelo botão; ela importa de
   novo se quiser (e o "não duplicar" continua valendo para o que ficou).
+
 ## Regras
 
 - **Profissional:** a principal da clínica (a padrão), sem perguntar. Se a
