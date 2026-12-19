@@ -14,6 +14,7 @@ import { InsideSection } from "./landing/inside-section";
 import { pricingFor } from "./landing/pricing";
 import { PricingSection } from "./landing/pricing-section";
 import { SiteFooter } from "./landing/site-footer";
+import { LaunchBanner } from "./landing/launch-banner";
 import { SiteHeader } from "./landing/site-header";
 import { ScrollStory } from "./landing/scroll-story";
 import { SourceTag } from "./landing/source-tag";
@@ -83,6 +84,7 @@ export default function HomePage() {
   const jsonLd = zemanaJsonLd(describe(new Date()));
   return (
     <div className="flex flex-1 flex-col overflow-x-clip">
+      <LaunchBanner />
       <SiteHeader />
       <main className="flex-1">
         <Hero />
