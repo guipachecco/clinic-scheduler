@@ -1,7 +1,7 @@
 import { DateTime } from "luxon";
 import type { Metadata, Route } from "next";
 import Link from "next/link";
-import { redirect } from "next/navigation";
+import { redirect, unauthorized } from "next/navigation";
 
 import { Icon } from "@/app/[slug]/icons";
 import { ResendVerification } from "@/app/[slug]/resend-verification";
@@ -148,7 +148,7 @@ function ClinicCard({ clinic }: { clinic: MyClinic }) {
 
 export default async function MyClinicsPage() {
   const session = await getSession();
-  if (!session) redirect("/entrar");
+  if (!session) unauthorized();
   if (session.user.role !== "client") redirect("/admin");
   // Only the id from the session reaches the database function.
   const clinics = orderMyClinics(await listMyClinics(session.user.id));

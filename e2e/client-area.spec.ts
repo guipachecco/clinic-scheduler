@@ -5,7 +5,7 @@ import { E2E_DATABASE_URL } from "../playwright.config";
 
 import { CLIENT_AREA } from "./client-area-fixtures";
 import { clearRateLimits, signInToPanel, waitForEmailLink } from "./helpers";
-import { TEST_ADMIN_CLIENT_AREA } from "./test-account";
+import { TEST_ADMIN, TEST_ADMIN_CLIENT_AREA } from "./test-account";
 
 // The client area of a clinic link (/<slug>): signup, e-mail confirmation,
 // password reset, online booking and her appointments. The clinics are
@@ -365,13 +365,23 @@ test.describe("client area", () => {
   });
 
   test("client session cannot open /admin or /admin/foto/<id>", async () => {
-    await client.goto("/admin");
-    await expect(client.getByText("Página não encontrada")).toBeVisible();
+    expect((await client.goto("/admin"))?.status()).toBe(403);
+    await expect(
+      client.getByRole("heading", {
+        level: 1,
+        name: "Essa porta é só da equipe",
+      }),
+    ).toBeVisible();
 
     await client.goto("/admin/agenda");
-    await expect(client.getByText("Página não encontrada")).toBeVisible();
+    await expect(
+      client.getByRole("heading", {
+        level: 1,
+        name: "Essa porta é só da equipe",
+      }),
+    ).toBeVisible();
 
-    // A real image of her clinic: still not found for her.
+    // A real image of her clinic: never served to her (403 from requireAdmin).
     const [media] = await query<{ id: string }>(
       `INSERT INTO media (clinic_id, kind, mime_type, data, byte_size, width, height)
        SELECT id, 'photo', 'image/png', '\\x89504e47'::bytea, 4, 1, 1
@@ -380,11 +390,32 @@ test.describe("client area", () => {
     );
     try {
       const response = await client.goto(`/admin/foto/${media!.id}`);
-      expect(response?.status()).toBe(404);
+      expect(response?.status()).toBe(403);
       expect(response?.headers()["content-type"] ?? "").not.toContain("image/");
     } finally {
       await query("DELETE FROM media WHERE id = $1", [media!.id]);
     }
+  });
+
+  test("sem login, Meus horários mostra o 401 e volta para a página", async ({
+    browser,
+  }) => {
+    const page = await (await browser.newContext()).newPage();
+    const response = await page.goto(`/${A.slug}/meus-horarios`);
+    expect(response?.status()).toBe(401);
+    await expect(page.getByRole("link", { name: "Entrar" })).toHaveAttribute(
+      "href",
+      `/${A.slug}/entrar?next=${encodeURIComponent(`/${A.slug}/meus-horarios`)}`,
+    );
+  });
+
+  test("dona da clínica numa página de cliente continua vendo 404", async ({
+    page,
+  }) => {
+    await signInToPanel(page, TEST_ADMIN);
+    const response = await page.goto(`/${A.slug}/meus-horarios`);
+    expect(response?.status()).toBe(404);
+    await expect(page.getByText("Página não encontrada")).toBeVisible();
   });
 
   test("my appointments has no cancel button", async () => {

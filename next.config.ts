@@ -27,7 +27,11 @@ const nextConfig: NextConfig = {
   // anamnesis answers (health data) must never reach the terminal.
   logging: { serverFunctions: false },
   // The owner photo (up to 10 MB, checked in saveOwnerPhoto) travels in a Server Action.
-  experimental: { serverActions: { bodySizeLimit: "11mb" } },
+  experimental: {
+    serverActions: { bodySizeLimit: "11mb" },
+    // forbidden() and unauthorized(): the 403 and 401 pages.
+    authInterrupts: true,
+  },
   turbopack: {
     rules: {
       "*.css": {

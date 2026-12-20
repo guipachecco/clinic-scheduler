@@ -422,9 +422,17 @@ test("forgot password from Zemana e-mails a /nova-senha link", async ({
 
 test("reserved paths are not clinics", async ({ page }) => {
   const response = await page.goto("/minhas-clinicas");
-  await expect(page).toHaveURL(/\/entrar$/);
-  expect(response?.status()).toBe(200);
-  await expect(page.getByRole("heading", { name: "Entrar" })).toBeVisible();
+  expect(response?.status()).toBe(401);
+  await expect(
+    page.getByRole("heading", {
+      level: 1,
+      name: "Entre para ver seus horários",
+    }),
+  ).toBeVisible();
+  await expect(page.getByRole("link", { name: "Entrar" })).toHaveAttribute(
+    "href",
+    "/entrar",
+  );
 });
 
 test("signed-in panel owner is sent to the panel from /entrar and /minhas-clinicas", async ({

@@ -43,7 +43,11 @@ export default async function MyAppointmentsPage({
   params,
 }: PageProps<"/[slug]/meus-horarios">) {
   const { slug } = await params;
-  const { ctx, clinic } = await requireClient(slug, `/${slug}/meus-horarios`);
+  const { ctx, clinic } = await requireClient(
+    slug,
+    `/${slug}/meus-horarios`,
+    "page",
+  );
   // Holds whose Pix ran out are let go first (nothing runs without Asaas).
   await sweepExpiredDeposits(ctx.clinicId);
   const [{ upcoming: upcomingAll, past: pastAll }, failed] = await Promise.all([
