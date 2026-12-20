@@ -1,5 +1,5 @@
 import { ZTitle } from "./z-title";
-import styles from "./error-scene.module.css";
+import "./error-scene.css";
 
 export type ErrorSceneProps = {
   code: string;
@@ -23,34 +23,34 @@ export function ErrorScene({
   children,
 }: ErrorSceneProps) {
   return (
-    <section className={styles.root} data-tone={tone}>
+    <section className="error-scene" data-tone={tone}>
       <div>
         <span
-          className={`${styles.code} font-heading font-extrabold [font-stretch:78%]`}
+          className="error-scene-code font-heading font-extrabold [font-stretch:78%]"
         >
           {code}
         </span>
-        <ZTitle as="h1" className={styles.title}>
+        <ZTitle as="h1" className="error-scene-title">
           {title}
         </ZTitle>
-        <p className={styles.text}>{text}</p>
+        <p className="error-scene-text">{text}</p>
         {children}
       </div>
-      <div className={styles.scene}>
-        <div className={styles.glow} />
+      <div className="error-scene-scene">
+        <div className="error-scene-glow" />
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img className={styles.big} src={object} alt="" />
+        <img className="error-scene-big" src={object} alt="" />
         {extras?.map((e, i) => (
           // eslint-disable-next-line @next/next/no-img-element
           <img
             key={`${i}-${e.src}`}
-            className={`${styles.sm} ${e.className}`}
+            className={`error-scene-sm ${e.className}`}
             src={e.src}
             alt=""
           />
         ))}
         {chip && (
-          <div className={styles.chip}>
+          <div className="error-scene-chip">
             <i aria-hidden="true">!</i>
             <div>
               <b>{chip.title}</b>
