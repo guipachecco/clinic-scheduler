@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { SiteFooter } from "@/app/landing/site-footer";
+import { LEGAL_CONTACT_LABEL, LEGAL_CONTACT_URL } from "./contact";
 
 import {
   AuthShell,
@@ -13,9 +14,7 @@ import {
 
 export const LEGAL_UPDATED_AT = "12 de novembro de 2026";
 
-// The channel for privacy requests and questions about the terms.
-export const LEGAL_CONTACT_URL = "https://wa.me/5547991037244";
-export const LEGAL_CONTACT_LABEL = "WhatsApp (47) 99103-7244";
+export { LEGAL_CONTACT_LABEL, LEGAL_CONTACT_URL };
 
 export function LegalPage({
   title,

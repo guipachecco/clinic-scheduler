@@ -4,7 +4,7 @@ import { ErrorScene } from "@/components/error-scene";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
-import { LEGAL_CONTACT_URL } from "./(zemana)/legal";
+import { LEGAL_CONTACT_URL } from "./(zemana)/contact";
 
 export default function NotFound() {
   return (

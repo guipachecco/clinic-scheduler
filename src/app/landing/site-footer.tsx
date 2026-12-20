@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 
-import { LEGAL_CONTACT_URL } from "@/app/(zemana)/legal";
+import { LEGAL_CONTACT_URL } from "@/app/(zemana)/contact";
 import { BrandImage } from "@/components/brand-image";
 import { Button } from "@/components/ui/button";
 import { ZTitle } from "@/components/z-title";

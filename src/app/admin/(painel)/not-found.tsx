@@ -2,7 +2,7 @@ import Link from "next/link";
 
 import { ErrorScene } from "@/components/error-scene";
 
-import { LEGAL_CONTACT_URL } from "../../(zemana)/legal";
+import { LEGAL_CONTACT_URL } from "../../(zemana)/contact";
 
 export default function NotFound() {
   return (
