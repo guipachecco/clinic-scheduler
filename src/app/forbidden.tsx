@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { Button } from "@/components/ui/button";
 import { ErrorScene } from "@/components/error-scene";
 
 export default function Forbidden() {
@@ -12,9 +13,9 @@ export default function Forbidden() {
         object="/landing/3d/tick.webp"
       >
         <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm font-semibold">
-          <Link href="/" className="underline underline-offset-4">
-            Voltar
-          </Link>
+          <Button asChild size="lg">
+            <Link href="/">Voltar</Link>
+          </Button>
         </div>
       </ErrorScene>
     </main>

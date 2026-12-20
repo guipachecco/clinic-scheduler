@@ -31,7 +31,7 @@ export default function NotFound() {
             name="q"
             type="search"
             aria-label="Nome da clínica ou cidade"
-            placeholder="Nome da clínica ou cidade"
+            placeholder="Clínica ou cidade"
             autoComplete="off"
             className="h-11 min-w-0 flex-1"
           />

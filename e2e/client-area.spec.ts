@@ -401,13 +401,18 @@ test.describe("client area", () => {
   test("sem login, Meus horários mostra o 401 e volta para a página", async ({
     browser,
   }) => {
-    const page = await (await browser.newContext()).newPage();
-    const response = await page.goto(`/${A.slug}/meus-horarios`);
-    expect(response?.status()).toBe(401);
-    await expect(page.getByRole("link", { name: "Entrar" })).toHaveAttribute(
-      "href",
-      `/${A.slug}/entrar?next=${encodeURIComponent(`/${A.slug}/meus-horarios`)}`,
-    );
+    const context = await browser.newContext();
+    try {
+      const page = await context.newPage();
+      const response = await page.goto(`/${A.slug}/meus-horarios`);
+      expect(response?.status()).toBe(401);
+      await expect(page.getByRole("link", { name: "Entrar" })).toHaveAttribute(
+        "href",
+        `/${A.slug}/entrar?next=${encodeURIComponent(`/${A.slug}/meus-horarios`)}`,
+      );
+    } finally {
+      await context.close();
+    }
   });
 
   test("dona da clínica numa página de cliente continua vendo 404", async ({

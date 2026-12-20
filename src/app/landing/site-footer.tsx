@@ -37,8 +37,8 @@ const PHOTOS = [
   },
   {
     name: "aulas",
-    alt: "Aula de pilates",
-    label: "Aulas",
+    alt: "Profissional de saúde anotando no notebook, com estetoscópio na mesa",
+    label: "Saúde",
     dot: "bg-[#1fa855]",
     title: "Pacote 4 de 10",
     note: "em dia",

@@ -1,3 +1,5 @@
+import "@fontsource-variable/bricolage-grotesque/wdth.css";
+
 type Props = {
   as?: "h1" | "h2" | "h3";
   className?: string;
