@@ -26,8 +26,14 @@ type Nearby =
 // filters it as she types; "Perto de mim" orders it by distance. Her location
 // stays in this browser: the clinics' locations come with the page and the
 // distance is worked out here. Without JavaScript the whole list shows.
-export function PublicClinicList({ entries }: { entries: Entry[] }) {
-  const [query, setQuery] = useState("");
+export function PublicClinicList({
+  entries,
+  initialQuery = "",
+}: {
+  entries: Entry[];
+  initialQuery?: string;
+}) {
+  const [query, setQuery] = useState(initialQuery);
   const [nearby, setNearby] = useState<Nearby>({ state: "idle" });
   const inputId = useId();
 

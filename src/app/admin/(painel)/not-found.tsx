@@ -1,17 +1,31 @@
 import Link from "next/link";
 
+import { ErrorScene } from "@/components/error-scene";
+
+import { LEGAL_CONTACT_URL } from "../../(zemana)/legal";
+
 export default function NotFound() {
   return (
-    <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center gap-4 px-6 py-16">
-      <h1 className="text-2xl font-semibold tracking-tight">
-        Página não encontrada
-      </h1>
-      <p className="text-muted-foreground">
-        O endereço pode estar incorreto ou a página pode ter sido removida.
-      </p>
-      <Link href="/" className="text-sm font-medium underline">
-        Voltar ao início
-      </Link>
-    </main>
+    <ErrorScene
+      code="Erro 404"
+      title="Esse horário não está na agenda"
+      text="O endereço pode ter mudado ou ter sido digitado errado."
+      object="/landing/3d/calender.webp"
+      chip={{ title: "Página não encontrada", detail: "zemana.com.br" }}
+    >
+      <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm font-semibold">
+        <Link href="/admin" className="underline underline-offset-4">
+          ← Voltar ao painel
+        </Link>
+        <a
+          href={LEGAL_CONTACT_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="underline underline-offset-4"
+        >
+          Falar no WhatsApp
+        </a>
+      </div>
+    </ErrorScene>
   );
 }

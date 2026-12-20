@@ -92,3 +92,19 @@ test("the theme button switches to the dark theme and remembers it", async ({
   await page.getByRole("button", { name: "Tema escuro" }).click();
   await expect(page.locator("html")).not.toHaveClass(/\bdark\b/);
 });
+
+test("404 da Zemana busca a clínica pelo nome", async ({ page }) => {
+  const response = await page.goto("/clinica-que-nao-existe");
+  expect(response?.status()).toBe(404);
+  await expect(
+    page.getByRole("heading", {
+      level: 1,
+      name: "Esse horário não está na agenda",
+    }),
+  ).toBeVisible();
+  await expect(page.getByText("Página não encontrada")).toBeVisible();
+  await page.getByLabel("Nome da clínica ou cidade").fill("Karol");
+  await page.getByRole("button", { name: "Buscar" }).click();
+  await expect(page).toHaveURL(/\/clinicas\?q=Karol$/);
+  await expect(page.getByLabel("Buscar clínica")).toHaveValue("Karol");
+});

@@ -22,7 +22,12 @@ export const metadata: Metadata = {
 // The clinic list: a new client picks hers and signs up there (the clinic's
 // own signup, back to "Suas clínicas"). A signed-in client uses it to become
 // a client of another clinic, so her clinics are left out.
-export default async function ClinicsPage() {
+export default async function ClinicsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string | string[] }>;
+}) {
+  const { q } = await searchParams;
   const session = await getSession();
   const client = session?.user.role === "client" ? session.user : null;
   const [all, mine] = await Promise.all([
@@ -52,6 +57,7 @@ export default async function ClinicsPage() {
         </p>
       ) : (
         <PublicClinicList
+          initialQuery={typeof q === "string" ? q : ""}
           entries={clinics.map((clinic) => ({
             slug: clinic.slug,
             searchText: clinicSearchText(clinic),
