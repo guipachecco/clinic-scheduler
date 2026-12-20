@@ -31,3 +31,16 @@ describe("ErrorScene", () => {
     expect(html).toMatch(/<section[^>]*data-tone="dark"/);
   });
 });
+
+describe("ErrorScene chip", () => {
+  it("mostra o aviso flutuante", () => {
+    const html = renderToStaticMarkup(
+      <ErrorScene
+        {...base}
+        chip={{ title: "Página não encontrada", detail: "zemana.com.br/x" }}
+      />,
+    );
+    expect(html).toContain("Página não encontrada");
+    expect(html).toContain("zemana.com.br/x");
+  });
+});

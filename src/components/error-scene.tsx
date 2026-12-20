@@ -24,7 +24,7 @@ export function ErrorScene({
 }: ErrorSceneProps) {
   return (
     <section className={styles.root} data-tone={tone}>
-      <div className={styles.copy}>
+      <div>
         <span
           className={`${styles.code} font-heading font-extrabold [font-stretch:78%]`}
         >
@@ -40,10 +40,10 @@ export function ErrorScene({
         <div className={styles.glow} />
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img className={styles.big} src={object} alt="" />
-        {extras?.map((e) => (
+        {extras?.map((e, i) => (
           // eslint-disable-next-line @next/next/no-img-element
           <img
-            key={e.src}
+            key={`${i}-${e.src}`}
             className={`${styles.sm} ${e.className}`}
             src={e.src}
             alt=""
