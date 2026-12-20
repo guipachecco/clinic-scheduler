@@ -140,10 +140,10 @@ const ZEMANA: Palette = {
     ring: "#2a0081",
   },
   dark: {
-    primary: "#b7e7fc",
-    "primary-pressed": "#8fd3f2",
-    "primary-foreground": "#0b0b10",
-    "primary-text": "#b7e7fc",
+    primary: "#c9b6ff",
+    "primary-pressed": "#b39cff",
+    "primary-foreground": "#120a2e",
+    "primary-text": "#c9b6ff",
     highlight: "#f5c700",
     "highlight-foreground": "#2a0081",
     brand: "#14033a",
@@ -151,7 +151,7 @@ const ZEMANA: Palette = {
     "brand-muted": "#1d0a52",
     "brand-accent": "#ffd3f0",
     "brand-accent-foreground": "#2a0081",
-    ring: "#b7e7fc",
+    ring: "#c9b6ff",
   },
 };
 
