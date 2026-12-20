@@ -44,7 +44,10 @@ test("unknown pages show the not-found message", async ({ page }) => {
   const response = await page.goto("/pagina-que-nao-existe");
   expect(response?.status()).toBe(404);
   await expect(
-    page.getByRole("heading", { name: "Página não encontrada" }),
+    page.getByRole("heading", {
+      level: 1,
+      name: "Esse horário não está na agenda",
+    }),
   ).toBeVisible();
 });
 

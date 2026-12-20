@@ -70,14 +70,17 @@ test("the end of the page can scroll out from under the notice", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 360, height: 640 });
-  const panelLink: Record<string, string> = {
-    "/": "Entrar no painel",
-    "/entrar": "É profissional? Entre no painel",
+  // "/": the last link of the footer's bottom row.
+  const lastLink = {
+    "/": () =>
+      page.getByRole("contentinfo").getByRole("link", { name: "3dicons.co" }),
+    "/entrar": () =>
+      page.getByRole("link", { name: "É profissional? Entre no painel" }),
   };
-  for (const path of ["/", "/entrar"]) {
+  for (const path of ["/", "/entrar"] as const) {
     await page.goto(path);
     await expect(notice(page)).toBeVisible();
-    const last = page.getByRole("link", { name: panelLink[path] }).last();
+    const last = lastLink[path]().last();
     // Scrolled all the way down, the link is the element under its own
     // centre, not the notice.
     await expect

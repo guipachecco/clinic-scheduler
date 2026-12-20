@@ -389,9 +389,10 @@ test.describe("client area", () => {
       [A.slug],
     );
     try {
-      const response = await client.goto(`/admin/foto/${media!.id}`);
-      expect(response?.status()).toBe(403);
-      expect(response?.headers()["content-type"] ?? "").not.toContain("image/");
+      // A Route Handler 403 has an empty body, which page.goto rejects.
+      const response = await client.request.get(`/admin/foto/${media!.id}`);
+      expect(response.status()).toBe(403);
+      expect(response.headers()["content-type"] ?? "").not.toContain("image/");
     } finally {
       await query("DELETE FROM media WHERE id = $1", [media!.id]);
     }
