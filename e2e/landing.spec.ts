@@ -117,7 +117,7 @@ test("footer links clients to /entrar", async ({ page }) => {
   await expect(
     page
       .getByRole("contentinfo")
-      .getByRole("link", { name: "Sou cliente, quero entrar" }),
+      .getByRole("link", { name: "Entrar com Google" }),
   ).toHaveAttribute("href", "/entrar");
 });
 
@@ -346,3 +346,45 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
     await context.close();
   });
 }
+
+test("rodapé tem marca, links e dados legais", async ({ page }) => {
+  await page.goto("/");
+  const footer = page.getByRole("contentinfo");
+  await expect(
+    footer.getByRole("heading", {
+      name: "Feito para quem atende com hora marcada",
+    }),
+  ).toBeVisible();
+  await expect(
+    footer.getByRole("link", { name: "Começar por R$ 5" }),
+  ).toHaveAttribute("href", "/comecar");
+  await expect(
+    footer.getByRole("link", { name: "Buscar clínicas" }),
+  ).toHaveAttribute("href", "/clinicas");
+  await expect(
+    footer.getByRole("link", { name: "Meus horários" }),
+  ).toHaveAttribute("href", "/minhas-clinicas");
+  await expect(
+    footer.getByRole("link", { name: "@zemanagenda" }),
+  ).toHaveAttribute("href", "https://instagram.com/zemanagenda");
+  await expect(footer.getByText("CNPJ 70.329.136/0001-25")).toBeVisible();
+  await expect(footer.getByRole("link", { name: "3dicons.co" })).toBeVisible();
+  await expect(footer.getByText("Central de ajuda")).toHaveCount(0);
+});
+for (const path of ["/clinicas", "/privacidade", "/termos"]) {
+  test(`rodapé novo em ${path}`, async ({ page }) => {
+    await page.goto(path);
+    await expect(
+      page
+        .getByRole("contentinfo")
+        .getByRole("link", { name: "Buscar clínicas" }),
+    ).toBeVisible();
+  });
+}
+test("rodapé sem rolagem lateral em 360 px", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.goto("/privacidade");
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(360);
+});
