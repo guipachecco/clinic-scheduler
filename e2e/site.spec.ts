@@ -78,7 +78,7 @@ test("the theme button switches to the dark theme and remembers it", async ({
   await expect(page.locator("html")).toHaveClass(/\bdark\b/);
   await expect(page.locator("body")).toHaveCSS(
     "background-color",
-    "rgb(11, 11, 16)",
+    "rgb(18, 10, 46)",
   );
   await expect(page.locator('img[alt="Zemana"]:visible')).toHaveCount(1);
   // The dark Zemana purple on the sign-in page.

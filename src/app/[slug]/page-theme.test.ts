@@ -47,3 +47,13 @@ describe("pageStyleCss", () => {
     expect(css).toContain("--radius-button:9999px");
   });
 });
+
+describe("pageThemeCss neutrals", () => {
+  it("clínica com cor própria mantém os neutros antigos", () => {
+    const css = pageThemeCss({ primaryColor: "#c2185b" }, ".clinic-page");
+    expect(css).toContain(".dark .clinic-page{");
+    expect(css).toMatch(/\.dark \.clinic-page\{[^}]*--background:#0b0b10;/);
+    expect(css).toMatch(/\.dark \.clinic-page\{[^}]*--card:#16151c;/);
+    expect(css).toMatch(/^\.clinic-page\{[^}]*--muted:#eeebf0;/);
+  });
+});
