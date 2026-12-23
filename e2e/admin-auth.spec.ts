@@ -251,3 +251,37 @@ test("root sets a clinic owner's password and she signs in with it", async ({
   await signInWithPassword(page, TEST_ADMIN_PASSWORD_RESET, generated);
   await expect(page).toHaveURL(/\/admin$/);
 });
+
+test("an account chosen before the page loads never becomes another account", async ({
+  page,
+}) => {
+  await signInToPanel(page, TEST_ROOT_AUTH, /\/admin\/clinicas$/);
+
+  // Slow connection: the page shows up well before its scripts.
+  await page.route("**/_next/static/**/*.js*", async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 2_500));
+    await route.continue();
+  });
+  await page.goto(
+    "/admin/senhas?clinica=00000000-0000-4000-8000-000000000100&tipo=owner",
+    { waitUntil: "commit" },
+  );
+  const account = page.getByLabel("Conta", { exact: true });
+  const chosen = await account
+    .locator("option", { hasText: TEST_ADMIN_PASSWORD_RESET.email })
+    .getAttribute("value");
+  // The first of the list would hide the defect.
+  await expect(account).not.toHaveValue(chosen!);
+  await account.selectOption(chosen);
+  await expect(account).toHaveValue(chosen!);
+  // Set only by the scripts: the choice above came before them.
+  expect(await account.getAttribute("aria-expanded")).toBeNull();
+  await expect(account).toHaveAttribute("aria-expanded", "false");
+
+  // Back to no account, and nothing to save until one is chosen again.
+  const save = page.getByRole("button", { name: "Salvar senha" });
+  await expect(account).toHaveValue("");
+  await expect(save).toBeDisabled();
+  await account.selectOption(chosen);
+  await expect(save).toBeEnabled();
+});
