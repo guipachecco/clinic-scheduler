@@ -1,6 +1,6 @@
 # Lembrete por WhatsApp 1 dia antes
 
-A cliente que marca pelo link da clínica vê, na confirmação, o checkbox **"Me avise 1 dia antes pelo WhatsApp"**. A dona, ao marcar ou alterar um horário no painel, vê **"Avisar a paciente 1 dia antes pelo WhatsApp"**. Os dois começam desmarcados: o lembrete só sai com o "sim" de quem marca.
+A cliente que marca pelo link da clínica sempre recebe o lembrete, a não ser que a clínica tenha desligado o lembrete automático; na confirmação ela só escolhe quando (1 dia, 3 horas ou 1 hora antes). A dona, ao marcar ou alterar um horário no painel, vê o checkbox **"Avisar a paciente pelo WhatsApp"**, que começa desmarcado.
 
 Todo dia às 10h (horário de Brasília) o sistema manda a mensagem para os horários **confirmados** de amanhã que têm o lembrete ligado. Sai do número da Zemana, pela API oficial do WhatsApp (WhatsApp Cloud API, da Meta), com o nome da clínica no texto:
 
@@ -41,9 +41,9 @@ Todo dia às 10h (horário de Brasília) o sistema manda a mensagem para os hor�
 
    `WHATSAPP_TEMPLATE` (padrão `lembrete_horario`), `WHATSAPP_TEMPLATE_LANGUAGE` (padrão `pt_BR`) e `WHATSAPP_GRAPH_VERSION` (padrão `v23.0`) só precisam ser definidas se forem diferentes.
 
-7. Faça um novo deploy. O checkbox aparece no site e o cron fica em Settings → Cron Jobs, onde dá para rodar na hora ("Run") para testar.
+7. Faça um novo deploy. A escolha de quando avisar aparece no site e o cron fica em Settings → Cron Jobs, onde dá para rodar na hora ("Run") para testar.
 
-Enquanto `WHATSAPP_TOKEN` não estiver definido no site de verdade, o checkbox fica escondido e nada muda para as clientes.
+Enquanto `WHATSAPP_TOKEN` não estiver definido no site de verdade, a opção fica escondida e nada muda para as clientes.
 
 ## Como funciona por dentro
 

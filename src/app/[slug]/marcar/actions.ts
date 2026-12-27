@@ -88,7 +88,6 @@ const bookSchema = z.object({
   serviceId,
   startsAt: z.iso.datetime({ offset: true }),
   cpf: z.string().max(20).optional(),
-  whatsappReminder: z.boolean().optional(),
   reminderLeadMinutes: reminderLeadSchema.optional(),
 });
 const appointmentId = z.uuid();
@@ -178,12 +177,10 @@ export async function book(slug: string, input: unknown): Promise<BookResult> {
     return { ok: false, reason: "rate_limited" };
   }
 
-  // Without WhatsApp on the site, or with the clinic's reminder turned off,
-  // the checkbox is hidden; a ticked one sent anyway is dropped.
+  // Every online booking gets the reminder, unless WhatsApp is not set up on
+  // the site or the clinic turned it off. She only picks how long before.
   const whatsappReminder =
-    parsed.data.whatsappReminder === true &&
-    whatsappRemindersAvailable() &&
-    clinic.whatsappRemindersEnabled;
+    whatsappRemindersAvailable() && clinic.whatsappRemindersEnabled;
   const reminderLeadMinutes =
     parsed.data.reminderLeadMinutes ?? DEFAULT_REMINDER_LEAD;
   let result;

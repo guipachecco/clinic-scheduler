@@ -70,7 +70,7 @@ export type BookableService = {
   preparationInstructions: string | null;
 };
 
-// whatsappReminder: she ticked "Me avise 1 dia antes pelo WhatsApp".
+// whatsappReminder: the WhatsApp reminder goes out for this booking.
 export type BookInput = {
   serviceId: string;
   startsAt: string | Date;

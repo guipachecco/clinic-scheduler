@@ -18,10 +18,9 @@ import { sendWhatsAppTemplate, type WhatsAppTemplate } from "./whatsapp";
 
 // The run of the WhatsApp reminder (GET /api/cron/lembretes, every 15 min from
 // cron-job.org plus the daily Vercel cron). For every active clinic, the
-// confirmed appointments whose patient asked for the reminder (or whose owner
-// ticked it), now inside their chosen lead, not started, and without one for
-// this start yet. The ticked box is her consent; the Cloud API template needs
-// no message from her first.
+// confirmed appointments booked online (or whose owner ticked the reminder),
+// now inside their chosen lead, not started, and without one for this start
+// yet. The Cloud API template needs no message from her first.
 //
 // Root's role (app_platform) lists the clinics; each clinic's appointments are
 // read as app_panel inside that clinic (inClinic). Each appointment is claimed
