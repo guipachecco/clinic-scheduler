@@ -79,10 +79,8 @@ export function ConfirmSheet({
   deposit: DepositOffer | null;
   cpf: string;
   onCpf: (value: string) => void;
-  // The WhatsApp reminder checkbox and how long before; null hides it.
+  // How long before the WhatsApp reminder goes out; null when none does.
   reminder: {
-    checked: boolean;
-    onChange: (value: boolean) => void;
     lead: number;
     onLead: (minutes: number) => void;
   } | null;
@@ -215,25 +213,10 @@ export function ConfirmSheet({
           </div>
         ) : null}
         {reminder ? (
-          <label
-            htmlFor="lembrete-whatsapp"
-            className="flex min-h-11 items-center gap-3 text-sm font-semibold"
-          >
-            <input
-              id="lembrete-whatsapp"
-              name="lembrete"
-              type="checkbox"
-              className="size-5 shrink-0 accent-primary"
-              checked={reminder.checked}
-              disabled={pending}
-              onChange={(event) => reminder.onChange(event.target.checked)}
-            />
-            Me avise pelo WhatsApp
-          </label>
-        ) : null}
-        {reminder?.checked ? (
           <div className="grid gap-2">
-            <Label htmlFor="lembrete-antecedencia">Quando avisar</Label>
+            <Label htmlFor="lembrete-antecedencia">
+              Quando vamos te lembrar pelo WhatsApp
+            </Label>
             <NativeSelect
               id="lembrete-antecedencia"
               value={reminder.lead}

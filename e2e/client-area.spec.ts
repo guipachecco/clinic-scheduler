@@ -128,6 +128,9 @@ test.describe("client area", () => {
     await expect(sheet.getByText(`${chosen} – `)).toBeVisible();
     await expect(sheet.getByText(/R\$\s*150,00/)).toBeVisible();
     await expect(sheet.getByLabel(/observa/i)).toHaveCount(0);
+    // The WhatsApp reminder is not optional: she only picks how long before.
+    await expect(sheet.getByRole("checkbox")).toHaveCount(0);
+    await sheet.getByLabel(/lembrar pelo WhatsApp/).selectOption("180");
     await sheet.getByRole("button", { name: "Confirmar agendamento" }).click();
 
     await expect(
@@ -138,12 +141,25 @@ test.describe("client area", () => {
     await expect(page.getByText(A.address)).toBeVisible();
     await expect(page.getByText(A.preparation)).toBeVisible();
 
-    const [row] = await query<{ id: string; status: string; source: string }>(
-      `SELECT a.id, a.status, a.source FROM appointments a
+    const [row] = await query<{
+      id: string;
+      status: string;
+      source: string;
+      whatsapp_reminder: boolean;
+      reminder_lead_minutes: number;
+    }>(
+      `SELECT a.id, a.status, a.source, a.whatsapp_reminder,
+              a.reminder_lead_minutes
+       FROM appointments a
        JOIN clinics c ON c.id = a.clinic_id WHERE c.slug = $1`,
       [A.slug],
     );
-    expect(row).toMatchObject({ status: "confirmed", source: "online" });
+    expect(row).toMatchObject({
+      status: "confirmed",
+      source: "online",
+      whatsapp_reminder: true,
+      reminder_lead_minutes: 180,
+    });
     appointmentId = row!.id;
 
     const ownerContext = await browser.newContext();
