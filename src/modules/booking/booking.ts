@@ -465,7 +465,7 @@ export async function listDaysWithSlots(
 // advance. appointments_no_overlap backs this up: its violation is "taken".
 //
 // When the clinic charges a Pix deposit (src/modules/asaas/deposits.ts) the
-// appointment is held as 'requested' instead, a pending deposit opens for 30
+// appointment is held as 'requested' instead, a pending deposit opens for 5
 // minutes and the Pix charge is made at Asaas. Holds that ran out are swept
 // first, as app_panel under their own agenda lock (app_client cannot change
 // other patients' rows). Without ASAAS_WEBHOOK_TOKEN nothing of that runs.

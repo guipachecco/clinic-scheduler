@@ -50,7 +50,7 @@ export type DepositPayload = {
   appointmentId: string;
   status: DepositView["status"];
   amountCents: number;
-  expiresAt: string;
+  msLeft: number;
   pixPayload: string | null;
   qrImageBase64: string | null;
 };
@@ -97,7 +97,7 @@ function payload(id: string, view: DepositView): DepositPayload {
     appointmentId: id,
     status: view.status,
     amountCents: view.amountCents,
-    expiresAt: view.expiresAt.toISOString(),
+    msLeft: view.msLeft,
     pixPayload: view.pixPayload,
     qrImageBase64: view.qrImageBase64,
   };
@@ -157,14 +157,12 @@ export async function loadDepositOffer(
 export async function pollDeposit(
   slug: string,
   appointment: unknown,
-): Promise<{ status: DepositView["status"]; expiresAt: string } | null> {
+): Promise<{ status: DepositView["status"] } | null> {
   const { ctx } = await requireClient(slug, back(slug));
   const id = appointmentId.safeParse(appointment);
   if (!id.success) return null;
   const view = await getDepositView(ctx.clinicId, id.data, ctx.patientId);
-  return view
-    ? { status: view.status, expiresAt: view.expiresAt.toISOString() }
-    : null;
+  return view ? { status: view.status } : null;
 }
 
 export async function book(slug: string, input: unknown): Promise<BookResult> {
