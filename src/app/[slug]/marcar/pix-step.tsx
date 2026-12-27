@@ -1,8 +1,11 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import { HOLD_MINUTES } from "@/modules/asaas/rules";
 
 import { Icon } from "../icons";
 
@@ -11,8 +14,19 @@ import { formatCents } from "./confirm-sheet";
 
 const POLL_MS = 4_000;
 
-function remaining(expiresAt: string, now: number) {
-  return Math.max(0, Date.parse(expiresAt) - now);
+// Counts down from the time left the server sent.
+function useCountdown(msLeft: number) {
+  const [left, setLeft] = useState(msLeft);
+  useEffect(() => {
+    const deadline = Date.now() + msLeft;
+    const tick = setInterval(() => {
+      const next = Math.max(0, deadline - Date.now());
+      setLeft(next);
+      if (next === 0) clearInterval(tick);
+    }, 1_000);
+    return () => clearInterval(tick);
+  }, [msLeft]);
+  return left;
 }
 
 function clock(ms: number) {
@@ -20,6 +34,55 @@ function clock(ms: number) {
   const minutes = Math.floor(total / 60);
   const seconds = total % 60;
   return `${minutes}:${String(seconds).padStart(2, "0")}`;
+}
+
+// The time left to pay, with a bar that empties; red in the last minute.
+function PixTimer({ left }: { left: number }) {
+  const last = left <= 60_000;
+  const percent = Math.min(100, (left / (HOLD_MINUTES * 60_000)) * 100);
+  return (
+    <div className="grid gap-2 rounded-2xl bg-muted p-4">
+      <p className="flex items-center justify-between gap-3">
+        <span className="flex items-center gap-2 text-sm">
+          <Icon name="clock" className="size-4 shrink-0" />
+          Tempo para pagar
+        </span>
+        <span
+          role="timer"
+          className={cn(
+            "font-heading text-3xl font-semibold tabular-nums",
+            last && "text-destructive",
+          )}
+        >
+          {clock(left)}
+        </span>
+      </p>
+      <div
+        aria-hidden="true"
+        className="h-2 overflow-hidden rounded-full bg-foreground/10"
+      >
+        <div
+          className={cn(
+            "h-full rounded-full",
+            last ? "bg-destructive" : "bg-primary",
+          )}
+          style={{ width: `${percent}%` }}
+        />
+      </div>
+    </div>
+  );
+}
+
+// The timer in Meus horários: time out, the page reloads its data and the
+// server lets the slot go (or shows it confirmed, if she paid).
+export function PixTimerRefresh({ msLeft }: { msLeft: number }) {
+  const router = useRouter();
+  const left = useCountdown(msLeft);
+  const over = left === 0;
+  useEffect(() => {
+    if (over) router.refresh();
+  }, [over, router]);
+  return <PixTimer left={left} />;
 }
 
 // The Pix of the deposit: QR Code, "copia e cola" and the time left. Asks the
@@ -36,16 +99,9 @@ export function PixStep({
   onPaid: () => void;
   onRestart: () => void;
 }) {
-  const [now, setNow] = useState(() => Date.now());
   const [status, setStatus] = useState(deposit.status);
-  const left = remaining(deposit.expiresAt, now);
+  const left = useCountdown(deposit.msLeft);
   const open = status === "pending" && left > 0;
-
-  useEffect(() => {
-    if (!open) return;
-    const tick = setInterval(() => setNow(Date.now()), 1_000);
-    return () => clearInterval(tick);
-  }, [open]);
 
   useEffect(() => {
     if (status !== "pending") return;
@@ -100,12 +156,9 @@ export function PixStep({
         <span className="font-semibold">
           {formatCents(deposit.amountCents)}
         </span>{" "}
-        por Pix. O horário fica guardado por{" "}
-        <span className="font-semibold tabular-nums" aria-live="off">
-          {clock(left)}
-        </span>
-        .
+        por Pix. O horário fica guardado enquanto o tempo corre.
       </p>
+      <PixTimer left={left} />
       {deposit.pixPayload ? (
         <PixCode
           payload={deposit.pixPayload}
