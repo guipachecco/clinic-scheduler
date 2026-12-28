@@ -6,6 +6,7 @@ import { ClientLoginForm } from "@/app/[slug]/entrar/login-form";
 import { GoogleButton, OrDivider } from "@/app/[slug]/google-button";
 import { FormError } from "@/components/form-message";
 import { GOOGLE_ENABLED } from "@/lib/auth";
+import { googleErrorMessage } from "@/modules/auth/social";
 import { getSession } from "@/modules/auth/session";
 import { MY_CLINICS_PATH } from "@/modules/clients/safe-next";
 
@@ -16,9 +17,6 @@ import { ClientSignup } from "./client-signup";
 
 export const metadata: Metadata = { title: "Entrar" };
 
-const GOOGLE_FAILED =
-  "Não foi possível entrar com o Google. Se esse e-mail é do painel, entre com a senha.";
-
 // Sign-in and, with `?conta=nova`, signup on the same screen.
 export default async function ZemanaLoginPage({
   searchParams,
@@ -26,6 +24,7 @@ export default async function ZemanaLoginPage({
   searchParams: Promise<{
     conta?: string | string[];
     erro?: string | string[];
+    error?: string | string[];
   }>;
 }) {
   const session = await getSession();
@@ -37,8 +36,7 @@ export default async function ZemanaLoginPage({
   const google = GOOGLE_ENABLED ? (
     <>
       <GoogleButton slug={null} next={MY_CLINICS_PATH} />
-      {/* Back from Google with an error (also: an e-mail of the panel). */}
-      <FormError message={query.erro === "google" ? GOOGLE_FAILED : null} />
+      <FormError message={googleErrorMessage(query)} />
       <OrDivider />
     </>
   ) : null;
