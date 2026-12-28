@@ -1,3 +1,5 @@
+import { whatsappUrl } from "./quote-link";
+
 export type PlanId = "virgula" | "ponto" | "ponto-final";
 
 // The launch price window (billing rules) ends at 01/01/2027 00:00 in São Paulo (UTC-3).
@@ -144,7 +146,9 @@ export function pricingFor(now: Date): { launch: boolean; plans: ShownPlan[] } {
       price: formatBRL(p.regularCents),
       regularPrice: null,
       ctaLabel: `Quero o ${p.name}`,
-      ctaHref: `/comecar?plano=${p.id}`,
+      ctaHref: whatsappUrl(
+        `Oi! Vi o site da Zemana e quero o plano ${p.name}.`,
+      ),
     })),
   };
 }

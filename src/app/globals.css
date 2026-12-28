@@ -60,6 +60,14 @@
    can swap the heading font inside its container (src/app/[slug]/page-theme.tsx). */
 @theme {
   --font-heading: "Bricolage Grotesque Variable", system-ui, sans-serif;
+  --color-z-roxo: #2a0081;
+  --color-z-roxo-vivo: #5b2ee0;
+  --color-z-lilas: #c9b6ff;
+  --color-z-lavanda: #efe9ff;
+  --color-z-creme: #fff4c2;
+  --color-z-noite: #120a2e;
+  --color-z-ameixa: #1d1440;
+  --color-z-amarelo: #f5c700;
 }
 
 :root {
@@ -76,11 +84,11 @@
   --primary-pressed: #1d005c;
   --primary-foreground: #ffffff;
   --primary-text: #2a0081;
-  --secondary: #eeebf0;
+  --secondary: #efe9ff;
   --secondary-foreground: #2a0081;
-  --muted: #eeebf0;
+  --muted: #efe9ff;
   --muted-foreground: #5e5868;
-  --accent: #eeebf0;
+  --accent: #efe9ff;
   --accent-foreground: #1c1a22;
   --highlight: #f5c700;
   --highlight-foreground: #2a0081;
@@ -109,45 +117,45 @@
 
 .dark {
   color-scheme: dark;
-  --background: #0b0b10;
+  --background: #120a2e;
   --foreground: #f2f0f5;
-  --card: #16151c;
+  --card: #1d1440;
   --card-foreground: #f2f0f5;
-  --popover: #16151c;
+  --popover: #1d1440;
   --popover-foreground: #f2f0f5;
-  --primary: #b7e7fc;
-  --primary-pressed: #8fd3f2;
-  --primary-foreground: #0b0b10;
-  --primary-text: #b7e7fc;
-  --secondary: #23212b;
-  --secondary-foreground: #b7e7fc;
-  --muted: #23212b;
-  --muted-foreground: #aaa4b5;
-  --accent: #23212b;
+  --primary: #c9b6ff;
+  --primary-pressed: #b39cff;
+  --primary-foreground: #120a2e;
+  --primary-text: #c9b6ff;
+  --secondary: #2a1f55;
+  --secondary-foreground: #c9b6ff;
+  --muted: #2a1f55;
+  --muted-foreground: #b3abc9;
+  --accent: #2a1f55;
   --accent-foreground: #f2f0f5;
   --highlight: #f5c700;
   --highlight-foreground: #2a0081;
   --status-requested: #3a3000;
   --status-requested-foreground: #f5c700;
   --status-requested-border: #f5c700;
-  --status-confirmed: #b7e7fc;
-  --status-confirmed-foreground: #0b0b10;
+  --status-confirmed: #c9b6ff;
+  --status-confirmed-foreground: #120a2e;
   --status-completed: #12301f;
   --status-completed-foreground: #8fe3b0;
   --status-no-show: #3a1420;
   --status-no-show-foreground: #ff9db5;
-  --status-cancelled: #23212b;
-  --status-cancelled-foreground: #aaa4b5;
+  --status-cancelled: #2a1f55;
+  --status-cancelled-foreground: #b3abc9;
   --destructive: #f0625a;
-  --destructive-foreground: #0b0b10;
+  --destructive-foreground: #120a2e;
   --brand: #14033a;
   --brand-foreground: #f2f0f5;
   --brand-muted: #1d0a52;
   --brand-accent: #ffd3f0;
   --brand-accent-foreground: #2a0081;
-  --border: #2a2833;
-  --input: #4a4655;
-  --ring: #b7e7fc;
+  --border: #31265e;
+  --input: #54487f;
+  --ring: #c9b6ff;
 }
 
 @layer base {
@@ -443,16 +451,6 @@
   to {
     transform: translateX(100%);
   }
-}
-
-/* Panel sign-in: the rail's bands, sized for a whole screen. */
-.corte-access::before {
-  bottom: 18vh;
-  height: 70px;
-}
-.corte-access::after {
-  bottom: -14vh;
-  height: 34vh;
 }
 
 /* Root overview: 3D icons float, bars grow from the floor. */

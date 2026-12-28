@@ -20,7 +20,7 @@ export default async function ProfilePage({
   params,
 }: PageProps<"/[slug]/perfil">) {
   const slug = (await params).slug;
-  const { ctx, user } = await requireClient(slug, `/${slug}/perfil`);
+  const { ctx, user } = await requireClient(slug, `/${slug}/perfil`, "page");
   const { phone, photoId } = await getProfile(ctx);
 
   return (

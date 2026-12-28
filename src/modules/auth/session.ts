@@ -1,7 +1,7 @@
 import "server-only";
 
 import { cookies, headers } from "next/headers";
-import { notFound, redirect } from "next/navigation";
+import { forbidden, notFound, redirect } from "next/navigation";
 import { cache } from "react";
 
 import { auth } from "@/lib/auth";
@@ -37,7 +37,7 @@ const missingTwoFactor = (session: PanelSession) =>
 async function requireSignedIn(): Promise<PanelSession> {
   const session = await getSession();
   if (!session) redirect("/admin/entrar");
-  if (!isPanelRole(session.user.role)) notFound();
+  if (!isPanelRole(session.user.role)) forbidden();
   if (missingTwoFactor(session)) redirect("/admin/configurar-2fa");
   return session;
 }
@@ -140,7 +140,7 @@ export async function requireWritable(): Promise<PanelContext> {
 // Pages and actions that only root may use (managing clinics).
 export async function requireRoot(): Promise<PanelSession> {
   const session = await requireSignedIn();
-  if (session.user.role !== "root") notFound();
+  if (session.user.role !== "root") forbidden();
   return session;
 }
 
@@ -149,7 +149,7 @@ export async function requireRoot(): Promise<PanelSession> {
 export async function requireSessionPendingTwoFactor() {
   const session = await getSession();
   if (!session) redirect("/admin/entrar");
-  if (!isPanelRole(session.user.role)) notFound();
+  if (!isPanelRole(session.user.role)) forbidden();
   if (!missingTwoFactor(session)) redirect("/admin");
   return session;
 }

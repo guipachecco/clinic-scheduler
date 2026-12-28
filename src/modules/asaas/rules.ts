@@ -4,7 +4,7 @@
 import type { priceDisplay } from "@/db/schema/clinic";
 
 export const DEPOSIT_PERCENT = 15;
-export const HOLD_MINUTES = 30;
+export const HOLD_MINUTES = 5;
 export const REFUND_WINDOW_HOURS = 24;
 // Asaas refuses Pix charges under R$ 5,00 in the sandbox (confirmed in Task 1).
 export const MIN_DEPOSIT_CENTS = 500;

@@ -60,7 +60,7 @@ export default async function CashPage({
         >
           ← Mês anterior
         </Link>
-        <p className="font-medium capitalize">{month.label}</p>
+        <p className="font-medium first-letter:uppercase">{month.label}</p>
         <Link
           href={`/admin/financeiro/caixa?mes=${month.next}` as Route}
           className="rounded-lg border px-3 py-2 text-sm"

@@ -1,13 +1,13 @@
 "use client";
 
-import Image from "next/image";
 import { useRef, useState } from "react";
 
 import { cn } from "@/lib/utils";
 
+import { ThemedShot } from "./themed-shot";
 import { Sticker } from "./ui";
 
-type Shot = { src: string; alt: string };
+type Shot = { name: string; alt: string };
 
 export type InsideTab = {
   id: string;
@@ -17,9 +17,8 @@ export type InsideTab = {
   phone?: Shot;
 };
 
-// The desktop screenshots are 1280x800 and the phone ones 780x1688 (2x of a
-// 390x844 screen).
-const DESKTOP_SIZE = { width: 1280, height: 800 };
+// The desktop screenshots are 2560x1600 and the phone ones 780x1688 (both 2x).
+const DESKTOP_SIZE = { width: 2560, height: 1600 };
 const PHONE_SIZE = { width: 780, height: 1688 };
 
 // Tabbed gallery following the WAI-ARIA tabs pattern: arrows move between the
@@ -75,10 +74,10 @@ export function InsideTabs({ tabs }: { tabs: InsideTab[] }) {
               onClick={() => select(index)}
               onKeyDown={(event) => onKeyDown(event, index)}
               className={cn(
-                "min-h-11 rounded-full px-5 font-heading text-base font-bold transition-colors duration-150 outline-none focus-visible:ring-4 focus-visible:ring-[#2a0081]/40",
+                "min-h-11 rounded-full px-5 font-heading text-base font-bold transition-colors duration-150 outline-none focus-visible:ring-4 focus-visible:ring-white/60",
                 selected
-                  ? "bg-[#2a0081] text-white shadow-[0_1px_3px_rgba(16,16,24,0.08)]"
-                  : "bg-white text-[#16151c] shadow-[0_1px_3px_rgba(16,16,24,0.08)] hover:bg-[#f5f5f7]",
+                  ? "bg-[#f5c700] text-[#2a0081]"
+                  : "bg-white/14 text-white hover:bg-white/22",
               )}
             >
               {tab.label}
@@ -95,52 +94,54 @@ export function InsideTabs({ tabs }: { tabs: InsideTab[] }) {
           aria-labelledby={`inside-tab-${tab.id}`}
           hidden={index !== active}
           tabIndex={0}
-          className="mt-10 outline-none focus-visible:ring-4 focus-visible:ring-[#2a0081]/40"
+          className="mt-10 outline-none focus-visible:ring-4 focus-visible:ring-white/60"
         >
           <div className="flex flex-wrap items-end justify-center gap-8 lg:gap-10">
             {tab.desktop ? (
-              <div className="w-full min-w-0 overflow-hidden rounded-[20px] bg-white shadow-[0_1px_3px_rgba(16,16,24,0.08)] md:flex-1">
-                <div className="flex h-7 items-center gap-1.5 bg-[#f5f5f7] pl-3">
-                  {[0, 1, 2].map((dot) => (
-                    <i
-                      key={dot}
-                      aria-hidden="true"
-                      className="size-2.5 rounded-full bg-[#16151c]/20"
-                    />
-                  ))}
+              <div className="relative w-full min-w-0 md:flex-1">
+                <div className="relative overflow-hidden rounded-[20px] bg-white shadow-[0_30px_70px_#2a008133]">
+                  <div className="flex h-7 items-center gap-1.5 bg-[#f5f5f7] pl-3 dark:bg-[#2f2360]">
+                    {[0, 1, 2].map((dot) => (
+                      <i
+                        key={dot}
+                        aria-hidden="true"
+                        className="size-2.5 rounded-full bg-[#16151c]/20 dark:bg-white/30"
+                      />
+                    ))}
+                  </div>
+                  <ThemedShot
+                    name={tab.desktop.name}
+                    alt={tab.desktop.alt}
+                    {...DESKTOP_SIZE}
+                    sizes={
+                      tab.phone
+                        ? "(min-width: 1152px) 860px, (min-width: 768px) calc(100vw - 280px), 100vw"
+                        : "(min-width: 1152px) 1104px, 100vw"
+                    }
+                  />
                 </div>
-                <Image
-                  src={tab.desktop.src}
-                  alt={tab.desktop.alt}
-                  {...DESKTOP_SIZE}
-                  sizes={
-                    tab.phone
-                      ? "(min-width: 1152px) 860px, (min-width: 768px) calc(100vw - 280px), 100vw"
-                      : "(min-width: 1152px) 1104px, 100vw"
-                  }
-                  className="block h-auto w-full"
-                />
               </div>
             ) : null}
             {tab.phone ? (
               <div
                 className={cn(
-                  "w-44 shrink-0 rotate-0 overflow-hidden rounded-[30px] border-[6px] border-[#111018] bg-white shadow-[0_1px_3px_rgba(16,16,24,0.08)]",
+                  "w-44 shrink-0 rotate-0 overflow-hidden rounded-[30px] border-[6px] border-[#3a2f63] bg-white",
                   tab.desktop ? "sm:w-52" : "sm:w-60",
                 )}
               >
-                <Image
-                  src={tab.phone.src}
+                <ThemedShot
+                  name={tab.phone.name}
                   alt={tab.phone.alt}
                   {...PHONE_SIZE}
                   sizes="(min-width: 640px) 240px, 176px"
-                  className="block h-auto w-full"
                 />
               </div>
             ) : null}
           </div>
           <div className="mt-8 flex justify-center">
-            <Sticker>{tab.caption}</Sticker>
+            <Sticker className="text-center text-base tracking-normal text-[#f5c700] normal-case dark:text-[#f5c700]">
+              {tab.caption}
+            </Sticker>
           </div>
         </div>
       ))}

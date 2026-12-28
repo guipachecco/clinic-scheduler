@@ -5,7 +5,7 @@ import { E2E_DATABASE_URL } from "../playwright.config";
 
 import { CLIENT_AREA } from "./client-area-fixtures";
 import { clearRateLimits, signInToPanel, waitForEmailLink } from "./helpers";
-import { TEST_ADMIN_CLIENT_AREA } from "./test-account";
+import { TEST_ADMIN, TEST_ADMIN_CLIENT_AREA } from "./test-account";
 
 // The client area of a clinic link (/<slug>): signup, e-mail confirmation,
 // password reset, online booking and her appointments. The clinics are
@@ -128,6 +128,9 @@ test.describe("client area", () => {
     await expect(sheet.getByText(`${chosen} – `)).toBeVisible();
     await expect(sheet.getByText(/R\$\s*150,00/)).toBeVisible();
     await expect(sheet.getByLabel(/observa/i)).toHaveCount(0);
+    // The WhatsApp reminder is not optional: she only picks how long before.
+    await expect(sheet.getByRole("checkbox")).toHaveCount(0);
+    await sheet.getByLabel(/lembrar pelo WhatsApp/).selectOption("180");
     await sheet.getByRole("button", { name: "Confirmar agendamento" }).click();
 
     await expect(
@@ -138,12 +141,25 @@ test.describe("client area", () => {
     await expect(page.getByText(A.address)).toBeVisible();
     await expect(page.getByText(A.preparation)).toBeVisible();
 
-    const [row] = await query<{ id: string; status: string; source: string }>(
-      `SELECT a.id, a.status, a.source FROM appointments a
+    const [row] = await query<{
+      id: string;
+      status: string;
+      source: string;
+      whatsapp_reminder: boolean;
+      reminder_lead_minutes: number;
+    }>(
+      `SELECT a.id, a.status, a.source, a.whatsapp_reminder,
+              a.reminder_lead_minutes
+       FROM appointments a
        JOIN clinics c ON c.id = a.clinic_id WHERE c.slug = $1`,
       [A.slug],
     );
-    expect(row).toMatchObject({ status: "confirmed", source: "online" });
+    expect(row).toMatchObject({
+      status: "confirmed",
+      source: "online",
+      whatsapp_reminder: true,
+      reminder_lead_minutes: 180,
+    });
     appointmentId = row!.id;
 
     const ownerContext = await browser.newContext();
@@ -365,13 +381,23 @@ test.describe("client area", () => {
   });
 
   test("client session cannot open /admin or /admin/foto/<id>", async () => {
-    await client.goto("/admin");
-    await expect(client.getByText("Página não encontrada")).toBeVisible();
+    expect((await client.goto("/admin"))?.status()).toBe(403);
+    await expect(
+      client.getByRole("heading", {
+        level: 1,
+        name: "Essa porta é só da equipe",
+      }),
+    ).toBeVisible();
 
     await client.goto("/admin/agenda");
-    await expect(client.getByText("Página não encontrada")).toBeVisible();
+    await expect(
+      client.getByRole("heading", {
+        level: 1,
+        name: "Essa porta é só da equipe",
+      }),
+    ).toBeVisible();
 
-    // A real image of her clinic: still not found for her.
+    // A real image of her clinic: never served to her (403 from requireAdmin).
     const [media] = await query<{ id: string }>(
       `INSERT INTO media (clinic_id, kind, mime_type, data, byte_size, width, height)
        SELECT id, 'photo', 'image/png', '\\x89504e47'::bytea, 4, 1, 1
@@ -379,12 +405,39 @@ test.describe("client area", () => {
       [A.slug],
     );
     try {
-      const response = await client.goto(`/admin/foto/${media!.id}`);
-      expect(response?.status()).toBe(404);
-      expect(response?.headers()["content-type"] ?? "").not.toContain("image/");
+      // A Route Handler 403 has an empty body, which page.goto rejects.
+      const response = await client.request.get(`/admin/foto/${media!.id}`);
+      expect(response.status()).toBe(403);
+      expect(response.headers()["content-type"] ?? "").not.toContain("image/");
     } finally {
       await query("DELETE FROM media WHERE id = $1", [media!.id]);
     }
+  });
+
+  test("sem login, Meus horários mostra o 401 e volta para a página", async ({
+    browser,
+  }) => {
+    const context = await browser.newContext();
+    try {
+      const page = await context.newPage();
+      const response = await page.goto(`/${A.slug}/meus-horarios`);
+      expect(response?.status()).toBe(401);
+      await expect(page.getByRole("link", { name: "Entrar" })).toHaveAttribute(
+        "href",
+        `/${A.slug}/entrar?next=${encodeURIComponent(`/${A.slug}/meus-horarios`)}`,
+      );
+    } finally {
+      await context.close();
+    }
+  });
+
+  test("dona da clínica numa página de cliente continua vendo 404", async ({
+    page,
+  }) => {
+    await signInToPanel(page, TEST_ADMIN);
+    const response = await page.goto(`/${A.slug}/meus-horarios`);
+    expect(response?.status()).toBe(404);
+    await expect(page.getByText("Página não encontrada")).toBeVisible();
   });
 
   test("my appointments has no cancel button", async () => {

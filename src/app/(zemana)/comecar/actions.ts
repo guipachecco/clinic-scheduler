@@ -7,14 +7,14 @@ import {
   startSignup,
 } from "@/modules/billing/signup";
 import type { SignupInput } from "@/modules/billing/fields";
-import { zemanaAsaasConfigured } from "@/modules/billing/zemana-asaas";
+import { signupOpen } from "@/modules/billing/zemana-asaas";
 import { consumeRateLimit } from "@/modules/platform/rate-limit";
 
 // Server Actions of the self-signup. Both are public: the draft id is a random
 // uuid and everything is validated again in the billing module.
 
 export async function startSignupAction(input: SignupInput) {
-  if (!zemanaAsaasConfigured()) {
+  if (!signupOpen()) {
     return {
       ok: false as const,
       formError: "O cadastro está indisponível agora. Fale com a gente.",

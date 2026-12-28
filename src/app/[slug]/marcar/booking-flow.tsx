@@ -69,7 +69,7 @@ export function BookingFlow({
   today: string;
   lastDay: string;
   initialServiceId?: string;
-  // The "me avise 1 dia antes" checkbox (WhatsApp set up on the site).
+  // The WhatsApp reminder goes out (set up on the site, on in the clinic).
   reminderAvailable: boolean;
 }) {
   const initial = services.find((item) => item.id === initialServiceId) ?? null;
@@ -85,8 +85,6 @@ export function BookingFlow({
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
   const [offer, setOffer] = useState<DepositOffer | null>(null);
   const [cpf, setCpf] = useState("");
-  // Opt-in: unticked until she ticks it.
-  const [remind, setRemind] = useState(false);
   const [lead, setLead] = useState<number>(DEFAULT_REMINDER_LEAD);
   const [deposit, setDeposit] = useState<DepositPayload | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -198,9 +196,7 @@ export function BookingFlow({
         serviceId: service.id,
         startsAt: slot,
         ...(offer?.needsCpf ? { cpf } : {}),
-        ...(reminderAvailable && remind
-          ? { whatsappReminder: true, reminderLeadMinutes: lead }
-          : {}),
+        ...(reminderAvailable ? { reminderLeadMinutes: lead } : {}),
       });
       if (result.ok) {
         setConfirmation(result.confirmation);
@@ -354,16 +350,7 @@ export function BookingFlow({
               deposit={offer}
               cpf={cpf}
               onCpf={setCpf}
-              reminder={
-                reminderAvailable
-                  ? {
-                      checked: remind,
-                      onChange: setRemind,
-                      lead,
-                      onLead: setLead,
-                    }
-                  : null
-              }
+              reminder={reminderAvailable ? { lead, onLead: setLead } : null}
               error={error}
               pending={pending}
               onConfirm={confirm}

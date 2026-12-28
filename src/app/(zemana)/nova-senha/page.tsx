@@ -2,21 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { NewPasswordForm } from "@/app/[slug]/nova-senha/new-password-form";
-import { PageTitle } from "@/app/[slug]/ui";
 import { MIN_PASSWORD_LENGTH } from "@/modules/auth/password-policy";
 
-import { AuthArt } from "../auth-art";
-import { AuthShell, authStandaloneLinkClass } from "../auth-shell";
+import { authStandaloneLinkClass } from "../auth-shell";
+import { SignInFrame, SignInTitle } from "../sign-in-frame";
 
 export const metadata: Metadata = { title: "Nova senha" };
-
-const art = (
-  <AuthArt
-    sticker="Quase lá"
-    lines={["Senha", "nova,", "tudo certo."]}
-    note="Depois é só entrar e voltar pra sua agenda."
-  />
-);
 
 export default async function ZemanaNewPasswordPage({
   searchParams,
@@ -27,25 +18,25 @@ export default async function ZemanaNewPasswordPage({
 
   if (typeof token !== "string" || token.length === 0) {
     return (
-      <AuthShell art={art}>
-        <PageTitle description="O link está incompleto ou já foi usado.">
+      <SignInFrame notes="client" lines={["Senha nova,", "tudo certo."]}>
+        <SignInTitle description="O link está incompleto ou já foi usado.">
           Link inválido
-        </PageTitle>
+        </SignInTitle>
         <Link href="/esqueci-senha" className={authStandaloneLinkClass}>
           Pedir um novo link
         </Link>
-      </AuthShell>
+      </SignInFrame>
     );
   }
 
   return (
-    <AuthShell art={art}>
-      <PageTitle
+    <SignInFrame notes="client" lines={["Senha nova,", "tudo certo."]}>
+      <SignInTitle
         description={`Escolha uma senha com pelo menos ${MIN_PASSWORD_LENGTH} caracteres.`}
       >
         Nova senha
-      </PageTitle>
+      </SignInTitle>
       <NewPasswordForm signInHref="/entrar" token={token} />
-    </AuthShell>
+    </SignInFrame>
   );
 }

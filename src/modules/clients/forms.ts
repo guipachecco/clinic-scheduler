@@ -43,6 +43,11 @@ const password = z
 export const signupSchema = z.object({ name, phone, email, password });
 export type SignupValues = z.infer<typeof signupSchema>;
 
+// Signup on Zemana itself: the phone belongs to a clinic's record, asked when
+// she picks the clinic (completeSchema).
+export const zemanaSignupSchema = signupSchema.omit({ phone: true });
+export type ZemanaSignupValues = z.infer<typeof zemanaSignupSchema>;
+
 export const completeSchema = z.object({ name, phone });
 export type CompleteValues = z.infer<typeof completeSchema>;
 

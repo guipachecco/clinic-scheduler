@@ -6,6 +6,9 @@ import { useSyncExternalStore } from "react";
 import { BrandImage } from "@/components/brand-image";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { authClient } from "@/lib/auth-client";
+import { cn } from "@/lib/utils";
+
+import { QUOTE_URL } from "./quote-link";
 
 const subscribeNothing = () => () => {};
 
@@ -28,16 +31,27 @@ export function SiteHeader() {
   const isClient = isBrowser && data?.user.role === "client";
 
   return (
-    <header className="sticky top-0 z-40 h-(--site-header-h) border-b border-foreground/5 bg-background/85 backdrop-blur-md">
+    <header className="sticky top-0 z-40 h-(--site-header-h) bg-[#2a0081] text-white dark:bg-[#120a2e]">
       <div className="mx-auto flex h-full w-full max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
         <Link
           href="/"
           aria-label="Zemana, página inicial"
-          className="rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="rounded-md outline-none focus-visible:ring-2 focus-visible:ring-white"
         >
-          <BrandImage kind="horizontal" size={124} />
+          <BrandImage kind="horizontal" size={132} onBrand />
         </Link>
         <div className="flex items-center gap-2">
+          <a
+            href={QUOTE_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={cn(
+              pillClass,
+              "bg-[#f5c700] hover:bg-white max-md:hidden",
+            )}
+          >
+            Falar no WhatsApp
+          </a>
           {isClient ? (
             <Link href="/minhas-clinicas" className={pillClass}>
               Suas clínicas
@@ -50,7 +64,7 @@ export function SiteHeader() {
           {isBrowser ? (
             <ThemeToggle
               initialTheme="light"
-              className="rounded-full border-2 border-foreground/80 text-foreground hover:bg-accent focus-visible:ring-ring focus-visible:ring-offset-background"
+              className="rounded-full border-2 focus-visible:ring-offset-[#2a0081]"
             />
           ) : (
             <span aria-hidden="true" className="size-11 shrink-0" />
@@ -62,4 +76,4 @@ export function SiteHeader() {
 }
 
 const pillClass =
-  "inline-flex min-h-11 items-center rounded-full border-2 border-foreground/80 px-5 font-heading font-bold text-foreground outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring";
+  "inline-flex min-h-11 items-center rounded-full bg-white px-6 font-heading font-bold text-[#2a0081] outline-none hover:bg-[#f5c700] focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#2a0081]";

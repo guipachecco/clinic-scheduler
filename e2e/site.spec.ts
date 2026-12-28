@@ -13,7 +13,7 @@ test("home page loads in Portuguese with the security headers", async ({
   const response = await page.goto("/");
   expect(response?.status()).toBe(200);
   await expect(
-    page.getByRole("heading", { level: 1, name: /sua bagunça/i }),
+    page.getByRole("heading", { level: 1, name: /pare de perder cliente/i }),
   ).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("lang", "pt-BR");
 
@@ -44,7 +44,10 @@ test("unknown pages show the not-found message", async ({ page }) => {
   const response = await page.goto("/pagina-que-nao-existe");
   expect(response?.status()).toBe(404);
   await expect(
-    page.getByRole("heading", { name: "Página não encontrada" }),
+    page.getByRole("heading", {
+      level: 1,
+      name: "Esse horário não está na agenda",
+    }),
   ).toBeVisible();
 });
 
@@ -78,7 +81,7 @@ test("the theme button switches to the dark theme and remembers it", async ({
   await expect(page.locator("html")).toHaveClass(/\bdark\b/);
   await expect(page.locator("body")).toHaveCSS(
     "background-color",
-    "rgb(11, 11, 16)",
+    "rgb(18, 10, 46)",
   );
   await expect(page.locator('img[alt="Zemana"]:visible')).toHaveCount(1);
   // The dark Zemana purple on the sign-in page.
@@ -91,4 +94,20 @@ test("the theme button switches to the dark theme and remembers it", async ({
 
   await page.getByRole("button", { name: "Tema escuro" }).click();
   await expect(page.locator("html")).not.toHaveClass(/\bdark\b/);
+});
+
+test("404 da Zemana busca a clínica pelo nome", async ({ page }) => {
+  const response = await page.goto("/clinica-que-nao-existe");
+  expect(response?.status()).toBe(404);
+  await expect(
+    page.getByRole("heading", {
+      level: 1,
+      name: "Esse horário não está na agenda",
+    }),
+  ).toBeVisible();
+  await expect(page.getByText("Página não encontrada")).toBeVisible();
+  await page.getByLabel("Nome da clínica ou cidade").fill("Karol");
+  await page.getByRole("button", { name: "Buscar" }).click();
+  await expect(page).toHaveURL(/\/clinicas\?q=Karol$/);
+  await expect(page.getByLabel("Buscar clínica")).toHaveValue("Karol");
 });

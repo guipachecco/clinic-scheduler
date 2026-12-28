@@ -37,7 +37,7 @@ export async function consumeRateLimit(
   return (row?.count ?? Infinity) <= limit.max;
 }
 
-// Online bookings per client account: each try may hold a slot for 30 minutes
+// Online bookings per client account: each try may hold a slot for 5 minutes
 // and open a Pix charge at Asaas, so a script must not be able to fill the
 // agenda. 8 tries in 10 minutes is far above what a person needs.
 export const BOOKING_LIMIT: RateLimit = { window: 60 * 10, max: 8 };

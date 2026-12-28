@@ -16,18 +16,20 @@ describe("pricingFor", () => {
       ]);
     }
   });
-  test("no landing file promises something free", () => {
+  test("no landing file still sells the old R$ 5 first month", () => {
     for (const f of readdirSync(__dirname)) {
       if (!/\.tsx?$/.test(f) || f.endsWith(".test.ts")) continue;
       expect(readFileSync(join(__dirname, f), "utf8"), f).not.toMatch(
-        /gr[aá]tis/i,
+        /R\$ 5(,00)?\b(?![\d,])/,
       );
     }
   });
-  test("each plan card starts the signup with that plan", () => {
+  test("each plan card opens the WhatsApp naming that plan", () => {
     const [virgula, , pontoFinal] = pricingFor(new Date("2026-11-12")).plans;
     expect(virgula!.ctaLabel).toBe("Quero o Vírgula");
-    expect(pontoFinal!.ctaHref).toBe("/comecar?plano=ponto-final");
+    expect(new URL(pontoFinal!.ctaHref).searchParams.get("text")).toBe(
+      "Oi! Vi o site da Zemana e quero o plano Ponto Final.",
+    );
   });
   test("planFromParam accepts only plan ids", () => {
     expect(planFromParam("ponto")).toBe("ponto");

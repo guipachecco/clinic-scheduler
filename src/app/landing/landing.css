@@ -6,19 +6,6 @@
   --site-header-h: 4.5rem;
 }
 
-/* The ticker band scrolls sideways; the list is doubled so the loop is seamless. */
-@keyframes landing-ticker {
-  to {
-    transform: translateX(-50%);
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .landing-ticker {
-    animation: landing-ticker 32s linear infinite;
-  }
-}
-
 /* With reduced motion every animated element shows its final, still state,
    whatever inline style the animation library wrote. */
 @media (prefers-reduced-motion: reduce) {
@@ -45,5 +32,28 @@
   }
   .landing-mesh {
     animation: landing-drift 14s ease-in-out infinite;
+  }
+}
+
+/* The hero's chat: the messages arrive one by one, once. */
+@keyframes lp-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.9);
+  }
+}
+/* And leave when the clock goes back. */
+@keyframes lp-leave {
+  to {
+    opacity: 0;
+    transform: translateY(18px) scale(0.9);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lp-msg {
+    animation: lp-arrive 0.45s var(--wait) cubic-bezier(0.3, 1.4, 0.5, 1) both;
+  }
+  .lp-gone {
+    animation: lp-leave 0.25s var(--wait) ease-in both;
   }
 }

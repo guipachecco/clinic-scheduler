@@ -3,7 +3,7 @@ import "server-only";
 import { isIP } from "node:net";
 
 import { headers } from "next/headers";
-import { notFound, redirect } from "next/navigation";
+import { notFound, redirect, unauthorized } from "next/navigation";
 import { cache } from "react";
 
 import { logger } from "@/lib/logger";
@@ -65,17 +65,22 @@ export { safeNext };
 
 // Call at the top of every client page and Server Action that reads or
 // writes her data. `next` is the page to come back to after signing in.
-//   - signed out: redirect to /<slug>/entrar?next=...;
+//   - signed out: redirect to /<slug>/entrar?next=..., or with "page" the
+//     401 page (for pages; Server Actions keep the redirect);
 //   - a panel account: not found;
 //   - no record in this clinic yet: redirect to /<slug>/cadastro?completar=1.
 export async function requireClient(
   slug: string,
   next: string = `/${slug}`,
+  signedOut: "redirect" | "page" = "redirect",
 ): Promise<ClientPage> {
   const clinic = await requireClinic(slug);
   const session = await getSession();
   const back = encodeURIComponent(safeNext(slug, next) ?? `/${slug}`);
-  if (!session) redirect(`/${slug}/entrar?next=${back}`);
+  if (!session) {
+    if (signedOut === "page") unauthorized();
+    redirect(`/${slug}/entrar?next=${back}`);
+  }
   if (session.user.role !== "client") notFound();
 
   const context = await getClientContext(slug, session.user.id);

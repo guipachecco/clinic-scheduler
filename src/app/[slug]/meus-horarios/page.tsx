@@ -18,7 +18,7 @@ import { requireClient } from "@/modules/clients/session";
 import { hasModule } from "@/modules/clinics/modules";
 
 import { Icon } from "../icons";
-import { PixCode } from "../marcar/pix-step";
+import { PixCode, PixTimerRefresh } from "../marcar/pix-step";
 import { clinicName, PageTitle, whatsappUrl } from "../ui";
 
 export const metadata: Metadata = { title: "Meus horários" };
@@ -43,7 +43,11 @@ export default async function MyAppointmentsPage({
   params,
 }: PageProps<"/[slug]/meus-horarios">) {
   const { slug } = await params;
-  const { ctx, clinic } = await requireClient(slug, `/${slug}/meus-horarios`);
+  const { ctx, clinic } = await requireClient(
+    slug,
+    `/${slug}/meus-horarios`,
+    "page",
+  );
   // Holds whose Pix ran out are let go first (nothing runs without Asaas).
   await sweepExpiredDeposits(ctx.clinicId);
   const [{ upcoming: upcomingAll, past: pastAll }, failed] = await Promise.all([
@@ -201,6 +205,7 @@ function AppointmentList({
                   }).toFormat("HH:mm")}{" "}
                   para garantir o horário.
                 </p>
+                <PixTimerRefresh msLeft={deposit.msLeft} />
                 <PixCode
                   payload={deposit.pixPayload}
                   qrImageBase64={deposit.qrImageBase64}

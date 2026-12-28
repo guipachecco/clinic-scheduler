@@ -1,0 +1,86 @@
+/* The footer's notes: thrown around, or tidied into the week by the dot. */
+.fm-stage {
+  --cols: 2;
+  --gap: 0.75rem;
+  --h: 6.75rem;
+  container-type: inline-size;
+  height: calc(4 * var(--h) + 3 * var(--gap));
+}
+.fm-note {
+  --mx: var(--px);
+  --my: var(--py);
+  --col: var(--pcol);
+  --row: var(--prow);
+  --w: calc((100cqw - (var(--cols) - 1) * var(--gap)) / var(--cols));
+  width: var(--w);
+  height: var(--h);
+  transform: translate(calc(var(--mx) * 1cqw), calc(var(--my) * 1rem))
+    rotate(var(--turn));
+  transition:
+    transform 0.75s calc(var(--i) * 55ms) cubic-bezier(0.3, 1.3, 0.5, 1),
+    opacity 0.2s calc(var(--i) * 55ms),
+    background-color 0.4s calc(var(--i) * 55ms),
+    color 0.4s calc(var(--i) * 55ms);
+}
+.fm-stage[data-state="up"] .fm-note {
+  opacity: 0;
+  transform: translate(calc(var(--mx) * 1cqw), -34rem)
+    rotate(calc(var(--turn) * -4));
+}
+.fm-stage[data-state="tidy"] .fm-note {
+  transform: translate(
+    calc(var(--col) * (var(--w) + var(--gap))),
+    calc(var(--row) * (var(--h) + var(--gap)))
+  );
+}
+@media (min-width: 64rem) {
+  .fm-stage {
+    --cols: 4;
+    --gap: 1rem;
+    --h: 8.5rem;
+    height: calc(2 * var(--h) + var(--gap));
+  }
+  .fm-note {
+    --mx: var(--dx);
+    --my: var(--dy);
+    --col: var(--dcol);
+    --row: var(--drow);
+  }
+}
+
+/* The dot calls for a press, and answers with a wave over the footer. */
+@keyframes fm-call {
+  70%,
+  100% {
+    opacity: 0;
+    transform: scale(2.4);
+  }
+}
+@keyframes fm-wave {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: scale(75);
+  }
+}
+.fm-wave {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .fm-call {
+    animation: fm-call 1.9s ease-out infinite;
+  }
+  .fm-wave {
+    animation: fm-wave 1s ease-out both;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fm-note {
+    transition: none;
+  }
+  .fm-call {
+    display: none;
+  }
+}

@@ -21,7 +21,8 @@ export function ClinicCardHeader({
 }) {
   const Heading = headingLevel === 2 ? "h2" : "h3";
   return (
-    <div className="grid">
+    // grid-cols-1 (minmax 0): a long name truncates instead of widening it.
+    <div className="grid grid-cols-1">
       <div className="relative">
         {clinic.coverPhotoId ? (
           // eslint-disable-next-line @next/next/no-img-element -- served by the /fotos route handler

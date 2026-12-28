@@ -41,6 +41,7 @@ export const E2E_SERVER_ENV = {
   NEXT_TELEMETRY_DISABLED: "1",
   // Never OpenStreetMap from the tests.
   GEOCODING: "off",
+  ZEMANA_SIGNUP: "on",
   // Zemana's own Asaas account, pointed at the local stub (fake values).
   ASAAS_BASE_URL: `http://127.0.0.1:${E2E_ASAAS_STUB_PORT}`,
   ZEMANA_ASAAS_API_KEY: "chave-falsa-asaas-apenas-para-testes-e2e",

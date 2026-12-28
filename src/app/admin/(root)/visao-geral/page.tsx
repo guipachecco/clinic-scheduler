@@ -37,12 +37,12 @@ const number = new Intl.NumberFormat("pt-BR");
 function Icon3D({ name }: { name: string }) {
   return (
     <Image
-      src={`/landing/3d/${name}.webp`}
+      src={`/landing/zemana-3d/${name}.webp`}
       alt=""
       aria-hidden="true"
       width={80}
       height={80}
-      className="corte-float pointer-events-none absolute -top-2 -right-2 w-[4.5rem] drop-shadow-[0_12px_16px_rgba(42,0,129,0.25)] select-none"
+      className="corte-float pointer-events-none absolute top-3 right-3 w-16 drop-shadow-[0_12px_16px_rgba(42,0,129,0.25)] select-none"
     />
   );
 }

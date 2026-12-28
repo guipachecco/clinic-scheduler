@@ -38,8 +38,8 @@ type Fetch = typeof fetch;
 // it on every send, as a public URL.
 const HEADER_IMAGE = `${SITE_URL}/whatsapp/lembrete.png`;
 
-// The checkbox shows only where a reminder can go out: the real site with the
-// Meta keys, or a local run (the outbox).
+// The reminder option shows only where a reminder can go out: the real site
+// with the Meta keys, or a local run (the outbox).
 export function whatsappRemindersAvailable(): boolean {
   return env.WHATSAPP_TOKEN !== undefined || isLocalhost(env.BETTER_AUTH_URL);
 }
