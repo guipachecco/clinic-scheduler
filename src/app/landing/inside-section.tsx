@@ -1,53 +1,54 @@
 import { InsideTabs, type InsideTab } from "./inside-tabs";
 import { RiseIn } from "./motion";
-import { displayClass, Sticker } from "./ui";
+import { displayClass } from "./ui";
 
-const BASE = "/landing/por-dentro";
-
-// The screenshots only show invented data.
 const TABS: InsideTab[] = [
   {
     id: "agenda",
     label: "Agenda",
-    caption: "Semana inteira numa tela só",
+    caption: "Quem vem, a que horas e o que falta confirmar",
     desktop: {
-      src: `${BASE}/agenda-desktop.webp`,
-      alt: "Agenda da semana no computador, com os horários marcados de cada dia",
+      name: "agenda-desktop",
+      alt: "Agenda da semana no computador, com os horários marcados e dois pedidos para confirmar",
     },
     phone: {
-      src: `${BASE}/agenda-celular.webp`,
-      alt: "Agenda do dia no celular, com os atendimentos em ordem",
+      name: "inicio-celular",
+      alt: "Tela inicial no celular, com a próxima cliente e os horários do dia",
     },
   },
   {
-    id: "orcamento",
-    label: "Orçamento",
-    caption: "Orçamento pronto pra mandar",
+    id: "financeiro",
+    label: "Financeiro",
+    caption: "Quanto entrou, quanto saiu e quanto sobrou",
     desktop: {
-      src: `${BASE}/orcamento-desktop.webp`,
-      alt: "Tela de orçamento no computador, com os serviços, o valor e as parcelas",
+      name: "financeiro-desktop",
+      alt: "Resumo do mês no computador, com o que sobrou e de onde veio o dinheiro",
+    },
+    phone: {
+      name: "financeiro-celular",
+      alt: "Resumo do mês no celular, com o que entrou, saiu e sobrou",
     },
   },
   {
     id: "pagina",
     label: "Sua página",
-    caption: "Sua página, do seu jeito",
+    caption: "Com a sua cor, a sua marca e os seus preços",
     desktop: {
-      src: `${BASE}/pagina-desktop.webp`,
-      alt: "Página do negócio no computador, com os serviços, e o botão de agendar",
+      name: "pagina-desktop",
+      alt: "Página do negócio no computador, com a capa, a marca e o botão de marcar",
     },
     phone: {
-      src: `${BASE}/pagina-celular.webp`,
-      alt: "Página do negócio no celular, com os serviços e o botão de agendar",
+      name: "pagina-celular",
+      alt: "Página do negócio no celular, com os serviços e os preços",
     },
   },
   {
-    id: "celular",
-    label: "No celular",
-    caption: "Tudo na palma da mão",
+    id: "marcar",
+    label: "A cliente marcando",
+    caption: "Ela só vê o que está livre",
     phone: {
-      src: `${BASE}/inicio-celular.webp`,
-      alt: "Tela inicial do sistema no celular, com o resumo do dia",
+      name: "marcar-celular",
+      alt: "Tela em que a cliente escolhe o dia e um dos horários livres",
     },
   },
 ];
@@ -57,16 +58,18 @@ export function InsideSection() {
   return (
     <section
       aria-labelledby="landing-inside"
-      className="relative bg-[#f5f5f7] text-[#16151c]"
+      className="overflow-hidden bg-[#120a2e] text-white dark:bg-[#1d1440]"
     >
       <div className="mx-auto w-full max-w-6xl px-4 pt-16 pb-24 sm:px-6 lg:pt-24 lg:pb-32">
-        <Sticker>Por dentro</Sticker>
         <h2
           id="landing-inside"
-          className={`${displayClass} mt-5 text-[clamp(2.75rem,10vw,4.75rem)]`}
+          className={`${displayClass} text-[clamp(3rem,6.6vw,5.75rem)]`}
         >
-          Olha só como fica.
+          O dia inteiro numa tela.
         </h2>
+        <p className="mt-4 text-lg">
+          Telas reais do sistema, com um negócio de exemplo.
+        </p>
         <RiseIn>
           <InsideTabs tabs={TABS} />
         </RiseIn>

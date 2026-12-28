@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="pt-BR">
+  <meta charset="utf-8" /><style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+    }
+    body {
+      background: #fff;
+    }
+    section {
+      position: relative;
+      overflow: hidden;
+      margin-bottom: 20px;
+    }
+    /* caderno */
+    #pagina {
+      width: 1000px;
+      height: 1400px;
+      background: #fbf8f0;
+      font-family: "Segoe Print";
+      color: #1b2a6b;
+    }
+    #pagina .l {
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: #a9bfd8;
+      opacity: 0.6;
+    }
+    #pagina .m {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 150px;
+      width: 2px;
+      background: #e08a8a;
+      opacity: 0.8;
+    }
+    #pagina p {
+      position: absolute;
+      left: 185px;
+      font-size: 58px;
+      line-height: 80px;
+      white-space: nowrap;
+    }
+    #pagina svg {
+      position: absolute;
+      inset: 0;
+    }
+    /* tela */
+    #tela {
+      width: 900px;
+      height: 1900px;
+      background: #f7f5fc;
+      font-family: "Segoe UI";
+      color: #1d1440;
+    }
+    #tela .top {
+      background: linear-gradient(160deg, #3a0ca8, #2a0081 60%);
+      height: 560px;
+      padding: 170px 64px 0;
+      color: #fff;
+    }
+    #tela h1 {
+      font-size: 84px;
+      letter-spacing: -3px;
+      font-weight: 700;
+    }
+    #tela .top p {
+      font-size: 40px;
+      opacity: 0.8;
+      margin-top: 8px;
+    }
+    #tela .ilha {
+      position: absolute;
+      top: 34px;
+      left: 310px;
+      width: 280px;
+      height: 78px;
+      border-radius: 40px;
+      background: #000;
+    }
+    #tela .h {
+      position: absolute;
+      top: 46px;
+      left: 90px;
+      color: #fff;
+      font-weight: 600;
+      font-size: 40px;
+    }
+    #tela .dias {
+      position: absolute;
+      top: 460px;
+      left: 40px;
+      right: 40px;
+      background: #fff;
+      border-radius: 44px;
+      display: flex;
+      justify-content: space-between;
+      padding: 32px 36px;
+      box-shadow: 0 20px 50px #2a008122;
+    }
+    #tela .dias div {
+      width: 130px;
+      text-align: center;
+      font-size: 32px;
+      color: #7b7394;
+      padding: 16px 0;
+      border-radius: 32px;
+    }
+    #tela .dias b {
+      display: block;
+      font-size: 52px;
+      color: #1d1440;
+    }
+    #tela .dias .on {
+      background: #f5c700;
+      color: #2a0081;
+    }
+    #tela .c {
+      position: absolute;
+      left: 40px;
+      right: 40px;
+      height: 200px;
+      background: #fff;
+      border-radius: 40px;
+      padding: 36px 48px 0 60px;
+      box-shadow: 0 10px 30px #2a008114;
+    }
+    #tela .c:before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 40px;
+      bottom: 40px;
+      width: 12px;
+      border-radius: 0 9px 9px 0;
+      background: #5b2ee0;
+    }
+    #tela .c b {
+      font-size: 50px;
+      display: block;
+    }
+    #tela .c span {
+      font-size: 36px;
+      color: #7b7394;
+    }
+    #tela .c i {
+      position: absolute;
+      right: 44px;
+      top: 58px;
+      font: 600 32px "Segoe UI";
+      padding: 16px 30px;
+      border-radius: 40px;
+      background: #dcf5e6;
+      color: #0b6b3a;
+    }
+    #tela .bt {
+      position: absolute;
+      left: 40px;
+      right: 40px;
+      bottom: 80px;
+      height: 144px;
+      border-radius: 40px;
+      background: #f5c700;
+      color: #2a0081;
+      font-weight: 700;
+      font-size: 48px;
+      text-align: center;
+      line-height: 138px;
+    }
+    /* calendário */
+    #mes {
+      width: 1400px;
+      height: 1100px;
+      background: #fdfcf9;
+      font-family: "Segoe UI";
+      color: #2a2438;
+    }
+    #mes header {
+      background: #2a0081;
+      color: #fff;
+      height: 270px;
+      padding: 88px 80px 0;
+      font-size: 112px;
+      font-weight: 700;
+      letter-spacing: -3px;
+      line-height: 1.2;
+    }
+    #mes .g {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      padding: 34px 60px;
+      text-align: center;
+      font-size: 62px;
+      font-weight: 600;
+      row-gap: 16px;
+      line-height: 98px;
+    }
+    #mes .g small {
+      font-size: 34px;
+      color: #7b7394;
+      line-height: 60px;
+    }
+    #mes .g .d {
+      color: #c4332b;
+    }
+    #mes .hoje {
+      position: relative;
+      color: #2a0081;
+      font-weight: 800;
+    }
+    #mes svg {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 176px;
+      height: 150px;
+      transform: translate(-50%, -50%);
+    }
+    /* mostrador */
+    #hora {
+      width: 1200px;
+      height: 1200px;
+      background: #fbf9f3;
+      border-radius: 50%;
+    }
+    /* nota */
+    #nota {
+      width: 1500px;
+      height: 680px;
+      background: #ece6f7;
+      font-family: Georgia;
+      color: #2a0081;
+    }
+  </style>
+  <body>
+    <section id="pagina"></section>
+    <section id="tela">
+      <div class="top">
+        <h1>Bom dia, Ana</h1>
+        <p>5 horários hoje</p>
+      </div>
+      <div class="ilha"></div>
+      <div class="h">9:41</div>
+      <div class="dias">
+        <div>seg<b>21</b></div>
+        <div class="on">ter<b>22</b></div>
+        <div>qua<b>23</b></div>
+        <div>qui<b>24</b></div>
+        <div>sex<b>25</b></div>
+      </div>
+      <div class="c" style="top: 724px">
+        <b>09:00 Marina</b><span>Limpeza de pele</span><i>Confirmado</i>
+      </div>
+      <div class="c" style="top: 948px">
+        <b>10:30 Pedro</b><span>Avaliação</span><i>Confirmado</i>
+      </div>
+      <div class="c" style="top: 1172px">
+        <b>14:00 Júlia</b><span>Manicure</span><i>Confirmado</i>
+      </div>
+      <div class="c" style="top: 1396px">
+        <b>16:00 Bianca</b><span>Massagem</span><i>Confirmado</i>
+      </div>
+      <div class="bt">+ Novo horário</div>
+    </section>
+    <section id="mes">
+      <header>Dezembro</header>
+      <div class="g"></div>
+    </section>
+    <section id="hora"></section>
+    <section id="nota"></section>
+    <script>
+      let h = "";
+      for (let i = 0; i < 17; i++)
+        h += `<div class="l" style="top:${190 + i * 80}px"></div>`;
+      h += '<div class="m"></div>';
+      [
+        ["Terça", -1],
+        ["9h Ana", 0],
+        ["9h Júlia ??", 1],
+        ["10h Pedro", 2],
+        ["14h Bia", 4],
+        ["14h Caio", 5],
+        ["ligar p/ Rita!!", 7],
+        ["remarcar Duda", 8],
+      ].forEach(
+        ([t, i], k) =>
+          (h += `<p style="top:${205 + i * 80 + (k % 3) * 3}px;transform:rotate(${[-1, 1, -1.4, 0.6, -0.8, 1.2, -1.6, 0.5][k]}deg);${k ? "" : "font-size:74px;font-weight:700"}">${t}</p>`),
+      );
+      // Risco de caneta: vai e volta com mão tremida, sempre igual (sem sorteio).
+      const risco = (x, y, w, n) => {
+        let d = `M${x} ${y}`;
+        for (let i = 1; i <= n; i++)
+          d += `Q${x + (w * (i - 0.5)) / n} ${y + (i % 2 ? -34 : 36) + 7 * Math.sin(i * 3)} ${x + (w * i) / n} ${y + 8 * Math.sin(i * 5)}`;
+        return d;
+      };
+      h += `<svg viewBox="0 0 1000 1400" fill="none" stroke="#1b2a6b" stroke-width="7" stroke-linecap="round"><path d="${risco(178, 250, 250, 13)}"/><path d="M175 262L440 240"/><path d="${risco(178, 412, 330, 17)}"/><path d="${risco(190, 420, 300, 11)}"/><g stroke="#c9281f" stroke-width="9"><path d="M165 610c-20-90 120-120 260-105 120 14 160 90 100 145-60 58-270 66-340 5-40-36-20-100 60-130"/><path d="M590 560l110-40"/></g></svg><p style="left:700px;top:470px;color:#c9281f;font-size:64px;transform:rotate(-7deg)">2x?!</p>`;
+      pagina.innerHTML = h;
+      let g =
+        ["D", "S", "T", "Q", "Q", "S", "S"]
+          .map((x) => `<small>${x}</small>`)
+          .join("") + "<span></span><span></span>";
+      for (let i = 1; i <= 31; i++)
+        g += `<span class="${i == 22 ? "hoje" : (i + 1) % 7 == 0 ? "d" : ""}">${i}${i == 22 ? '<svg viewBox="0 0 176 150" fill="none" stroke="#e8ae00" stroke-width="13" stroke-linecap="round"><path d="M34 34C8 66 12 122 70 136c58 12 98-22 92-68C156 24 104 6 60 20 44 25 32 34 24 46"/></svg>' : ""}</span>`;
+      document.querySelector("#mes .g").innerHTML = g;
+      let s =
+        '<svg viewBox="-600 -600 1200 1200" font-family="Georgia" font-size="150" fill="#1d1440" text-anchor="middle">';
+      for (let i = 0; i < 60; i++) {
+        const b = i % 5 == 0;
+        s += `<rect x="${b ? -7 : -3}" y="-560" width="${b ? 14 : 6}" height="${b ? 46 : 26}" transform="rotate(${i * 6})"/>`;
+      }
+      for (let i = 1; i <= 12; i++) {
+        const a = (i * Math.PI) / 6;
+        s += `<text x="${420 * Math.sin(a)}" y="${-420 * Math.cos(a) + 52}">${i}</text>`;
+      }
+      hora.innerHTML = s + "</svg>";
+      // Nota de fantasia: guilhochê em roxo, sem copiar cédula de verdade.
+      let n =
+        '<svg viewBox="0 0 1500 680" fill="none"><rect x="26" y="26" width="1448" height="628" stroke="#2a0081" stroke-width="5"/><rect x="42" y="42" width="1416" height="596" stroke="#7a5bd0" stroke-width="2"/>';
+      for (let k = 0; k < 26; k++) {
+        let d = "";
+        for (let x = 60; x <= 1440; x += 12)
+          d +=
+            (d ? "L" : "M") +
+            x +
+            " " +
+            (340 + (k - 13) * 17 + 34 * Math.sin(x / 70 + k * 0.42));
+        n += `<path d="${d}" stroke="#7a5bd0" stroke-width="1.6" opacity=".5"/>`;
+      }
+      for (let k = 0; k < 30; k++)
+        n += `<ellipse cx="750" cy="340" rx="230" ry="90" transform="rotate(${k * 6} 750 340)" stroke="#2a0081" stroke-width="2" opacity=".6"/>`;
+      n +=
+        '<circle cx="750" cy="340" r="120" fill="#ece6f7"/><g fill="#2a0081" font-family="Georgia" font-weight="700" text-anchor="middle"><text x="750" y="382" font-size="124">R$</text><text x="200" y="190" font-size="120">100</text><text x="1300" y="590" font-size="120">100</text></g></svg>';
+      nota.innerHTML = n;
+    </script>
+  </body>
+</html>

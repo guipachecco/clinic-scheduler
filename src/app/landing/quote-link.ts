@@ -5,7 +5,7 @@ export function whatsappUrl(message: string): string {
   return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
 }
 
-// The "Falar com a gente" buttons.
+// The WhatsApp buttons.
 export const QUOTE_URL = whatsappUrl(
   "Oi! Vi o site da Zemana e quero falar com vocês.",
 );

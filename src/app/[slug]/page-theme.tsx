@@ -20,6 +20,27 @@ function tokens(palette: Record<TokenName, string>): Record<string, string> {
   );
 }
 
+// The neutrals before the new Zemana palette: derive.ts computes contrast
+// against #0b0b10, and part 3 of the identity work revisits this.
+const CLINIC_NEUTRALS = {
+  light: {
+    "--secondary": "#eeebf0",
+    "--muted": "#eeebf0",
+    "--accent": "#eeebf0",
+  },
+  dark: {
+    "--background": "#0b0b10",
+    "--card": "#16151c",
+    "--popover": "#16151c",
+    "--secondary": "#23212b",
+    "--muted": "#23212b",
+    "--accent": "#23212b",
+    "--muted-foreground": "#aaa4b5",
+    "--border": "#2a2833",
+    "--input": "#4a4655",
+  },
+};
+
 /** The chosen color as #rrggbb; null when there is none or it is invalid. */
 export function customColor(theme: ClinicTheme): string | null {
   const raw: unknown = theme.primaryColor;
@@ -33,7 +54,7 @@ export function pageThemeCss(theme: ClinicTheme, scope: string): string {
   const color = customColor(theme);
   if (!color) return "";
   const palette = paletteFromColor(color);
-  return `${scope}{${declarations(tokens(palette.light))}}.dark ${scope}{${declarations(tokens(palette.dark))}}`;
+  return `${scope}{${declarations({ ...tokens(palette.light), ...CLINIC_NEUTRALS.light })}}.dark ${scope}{${declarations({ ...tokens(palette.dark), ...CLINIC_NEUTRALS.dark })}}`;
 }
 
 /** Heading font and button radius, scoped (defaults when nothing is chosen). */

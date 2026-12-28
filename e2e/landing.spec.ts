@@ -9,9 +9,7 @@ import { TEST_ADMIN } from "./test-account";
 // The Zemana landing page at /, on a 360 px phone.
 test.use({ viewport: { width: 360, height: 800 } });
 
-const QUOTE_URL = `https://wa.me/5547991037244?text=${encodeURIComponent(
-  "Oi! Vi o site da Zemana e quero falar com vocês.",
-)}`;
+const WHATSAPP = /^https:\/\/wa\.me\/5547991037244\?text=/;
 
 // A fictitious client account, seeded straight into the e2e database.
 const CLIENT = {
@@ -39,25 +37,57 @@ test("landing replaces the placeholder", async ({ page }) => {
   await expect(page.locator("h1")).toBeVisible();
 });
 
-test("start buttons go to /comecar", async ({ page }) => {
+test("the dark theme darkens the page and swaps the screenshots", async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  await context.addCookies([{ name: "theme", value: "dark", url: baseURL! }]);
   await page.goto("/");
-  const start = page.getByRole("link", { name: "Começar por R$ 5" });
-  expect(await start.count()).toBeGreaterThanOrEqual(2);
-  for (const button of await start.all()) {
-    await expect(button).toHaveAttribute("href", "/comecar");
-    await expect(button).not.toHaveAttribute("target", "_blank");
-  }
+  await expect(page.locator("#como-funciona")).toHaveCSS(
+    "background-color",
+    "rgb(18, 10, 46)",
+  );
+  const shot = page.getByRole("tabpanel").getByRole("img").first();
+  await expect(shot).toHaveAttribute("src", /escuro/);
 });
 
-test("talk buttons open the WhatsApp with the message", async ({ page }) => {
+test("nothing leads to the self-signup, on standby", async ({ page }) => {
   await page.goto("/");
-  const buttons = page.getByRole("link", { name: "Falar com a gente" });
-  expect(await buttons.count()).toBeGreaterThanOrEqual(2);
-  for (const button of await buttons.all()) {
-    await expect(button).toHaveAttribute("href", QUOTE_URL);
+  await expect(page.locator('a[href*="comecar"]')).toHaveCount(0);
+});
+
+test("the calls to action open the WhatsApp with a message", async ({
+  page,
+}) => {
+  await page.goto("/");
+  for (const name of [
+    "Quero minha agenda pronta",
+    "Quero resolver isso",
+    "Começar pelo WhatsApp",
+    "Falar no WhatsApp",
+    "Quero o Ponto Final",
+  ]) {
+    const button = page.getByRole("link", { name }).first();
+    await expect(button).toHaveAttribute("href", WHATSAPP);
     await expect(button).toHaveAttribute("target", "_blank");
     await expect(button).toHaveAttribute("rel", /noopener/);
   }
+});
+
+test("the calculator follows the visitor's numbers into the message", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const total = page.getByTestId("loss-total");
+  await expect(total).toHaveText("R$ 960");
+  await page.getByLabel("Valor do seu atendimento").fill("200");
+  await page.getByLabel("Horários perdidos por semana").fill("5");
+  await expect(total).toHaveText("R$ 4.000");
+  const href = await page
+    .getByRole("link", { name: "Quero resolver isso" })
+    .getAttribute("href");
+  expect(new URL(href!).searchParams.get("text")).toContain("R$ 4.000 por mês");
 });
 
 test("header shows Entrar signed out and Suas clínicas for a signed-in client", async ({
@@ -117,7 +147,7 @@ test("footer links clients to /entrar", async ({ page }) => {
   await expect(
     page
       .getByRole("contentinfo")
-      .getByRole("link", { name: "Sou cliente, quero entrar" }),
+      .getByRole("link", { name: "Entrar na conta" }),
   ).toHaveAttribute("href", "/entrar");
 });
 
@@ -132,25 +162,26 @@ test("pricing shows the three plans with the new prices and plan WhatsApp", asyn
   page,
 }) => {
   await page.goto("/");
-  const section = page.getByRole("region", { name: "Sem letra miúda." });
+  const section = page.getByRole("region", { name: "Primeiro mês grátis." });
   await expect(section.getByTestId("plan-card")).toHaveCount(3);
   await expect(section.getByText("R$ 44,90", { exact: true })).toBeVisible();
   await expect(section.getByText("R$ 149,90", { exact: true })).toBeVisible();
   await expect(section.getByText("R$ 69,90", { exact: true })).toBeVisible();
   const cta = section.getByRole("link", { name: "Quero o Ponto Final" });
-  await expect(cta).toHaveAttribute("href", "/comecar?plano=ponto-final");
-  await expect(cta).not.toHaveAttribute("target", "_blank");
+  await expect(cta).toHaveAttribute("href", /plano%20Ponto%20Final/);
 });
 
 test("inside tabs switch the screenshot", async ({ page }) => {
   await page.goto("/");
-  const section = page.getByRole("region", { name: "Olha só como fica." });
+  const section = page.getByRole("region", {
+    name: "O dia inteiro numa tela.",
+  });
   const tabs = section.getByRole("tab");
   await expect(tabs).toHaveText([
     "Agenda",
-    "Orçamento",
+    "Financeiro",
     "Sua página",
-    "No celular",
+    "A cliente marcando",
   ]);
   await expect(tabs.first()).toHaveAttribute("aria-selected", "true");
   await tabs.first().focus();
@@ -181,7 +212,9 @@ test("inside gallery shows the first tab without JavaScript", async ({
   });
   const page = await context.newPage();
   await page.goto("/");
-  const section = page.getByRole("region", { name: "Olha só como fica." });
+  const section = page.getByRole("region", {
+    name: "O dia inteiro numa tela.",
+  });
   await section.scrollIntoViewIfNeeded();
   const panel = section.getByRole("tabpanel");
   await expect(panel).toHaveCount(1);
@@ -248,10 +281,10 @@ test("feature cards show without JavaScript", async ({ browser }) => {
   const page = await context.newPage();
   await page.goto("/");
   for (const title of [
-    "Agendamento pelo link",
-    "Agenda e fichas",
-    "Financeiro",
-    "Sua página",
+    "Tudo numa agenda só",
+    "Lembrete um dia antes",
+    "Sinal por Pix na hora de marcar",
+    "Caixa com entrada e saída",
   ]) {
     const heading = page.getByRole("heading", { level: 3, name: title });
     await heading.scrollIntoViewIfNeeded();
@@ -262,13 +295,13 @@ test("feature cards show without JavaScript", async ({ browser }) => {
   for (const card of await cards.all()) {
     await expect(card).toHaveCSS("opacity", "1");
   }
-  // The before/after story renders in the server HTML.
+  // The booking scenes render in the server HTML.
   for (const text of [
-    "Antes: caderno e rasura",
-    "Com a Zemana",
-    "Cliente marcou pelo link",
+    "A cliente escolhe o horário",
+    "Cai na sua agenda",
+    "O lembrete sai sozinho",
   ]) {
-    const scene = page.getByText(text, { exact: true });
+    const scene = page.getByRole("heading", { level: 3, name: text });
     await scene.scrollIntoViewIfNeeded();
     await expect(scene).toBeVisible();
   }
@@ -303,7 +336,7 @@ test("metadata names Zemana and shares the generated image", async ({
   );
   await expect(page.locator("meta[name=description]")).toHaveAttribute(
     "content",
-    /Planos a partir de R\$ \d+,\d{2} por mês, com o 1º mês por R\$ 5/,
+    /Planos a partir de R\$ \d+,\d{2} por mês, com o 1º mês grátis/,
   );
   const ogImage = await page
     .locator('meta[property="og:image"]')
@@ -315,34 +348,71 @@ test("metadata names Zemana and shares the generated image", async ({
   expect(response.headers()["content-type"]).toBe("image/png");
 });
 
-// The before/after story: paper calendar with problems, then the phone with
-// the Zemana, each with its labels.
-for (const reducedMotion of ["no-preference", "reduce"] as const) {
-  test(`story shows both scenes (${reducedMotion})`, async ({ browser }) => {
-    const context = await browser.newContext({
-      reducedMotion,
-      viewport: { width: 360, height: 800 },
-    });
-    const page = await context.newPage();
-    await page.goto("/");
-    const story = page.getByTestId("scroll-story");
-    for (const text of [
-      "Antes: caderno e rasura",
-      "Horário duplicado",
-      "Com a Zemana",
-      "Cliente marcou pelo link",
-    ]) {
-      const item = story.getByText(text, { exact: true });
-      await item.scrollIntoViewIfNeeded();
-      await expect(item).toBeVisible();
-    }
+test("rodapé tem marca, links e dados legais", async ({ page }) => {
+  await page.goto("/");
+  const footer = page.getByRole("contentinfo");
+  await expect(
+    footer.getByRole("link", { name: "Falar no WhatsApp" }),
+  ).toHaveAttribute("href", WHATSAPP);
+  await expect(
+    footer.getByRole("link", { name: "Buscar clínicas" }),
+  ).toHaveAttribute("href", "/clinicas");
+  await expect(
+    footer.getByRole("link", { name: "Meus horários" }),
+  ).toHaveAttribute("href", "/minhas-clinicas");
+  await expect(
+    footer.getByRole("link", { name: "@zemanagenda" }),
+  ).toHaveAttribute("href", "https://instagram.com/zemanagenda");
+  await expect(footer.getByText("CNPJ 70.329.136/0001-25")).toBeVisible();
+  await expect(footer.getByText("Central de ajuda")).toHaveCount(0);
+});
+
+test("the dot of the hero turns the clock back to the other ending", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const story = page.getByTestId("two-endings");
+  await expect(story).toContainText("17:00 ficou vazio");
+  await page.getByRole("button", { name: "E se fosse com a Zemana?" }).click();
+  await expect(story).toHaveAttribute("data-phase", "won");
+  await expect(story).toContainText("17:00 é da cliente nova");
+  await expect(
+    page.getByText(/marca manicure às 17:00 sozinha/),
+  ).toBeAttached();
+  await page.getByRole("button", { name: "Ver como é hoje" }).click();
+  await expect(story).toHaveAttribute("data-phase", "lost");
+});
+test("the dot of the footer tidies the mess, and back", async ({ page }) => {
+  await page.goto("/");
+  const footer = page.getByRole("contentinfo");
+  const mess = footer.getByTestId("footer-mess");
+  await mess.scrollIntoViewIfNeeded();
+  await expect(mess).toHaveAttribute("data-state", "mess");
+  await footer.getByRole("button", { name: "Pôr ponto final nisso" }).click();
+  await expect(mess).toHaveAttribute("data-state", "tidy");
+  await expect(
+    footer.getByRole("heading", { name: "Sua agenda com a Zemana." }),
+  ).toBeVisible();
+  await expect(
+    footer.getByRole("link", { name: "Quero a minha assim" }),
+  ).toHaveAttribute("href", WHATSAPP);
+  await footer.getByTestId("footer-dot").click();
+  await expect(mess).toHaveAttribute("data-state", "mess");
+});
+for (const path of ["/clinicas", "/privacidade", "/termos"]) {
+  test(`rodapé novo em ${path}`, async ({ page }) => {
+    await page.goto(path);
     await expect(
-      story.getByRole("img", { name: "Celular com a Zemana" }),
+      page
+        .getByRole("contentinfo")
+        .getByRole("link", { name: "Buscar clínicas" }),
     ).toBeVisible();
-    const width = await page.evaluate(
-      () => document.documentElement.scrollWidth,
-    );
-    expect(width).toBeLessThanOrEqual(360);
-    await context.close();
   });
 }
+test("rodapé sem rolagem lateral em 360 px", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.goto("/privacidade");
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(360);
+});

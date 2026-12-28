@@ -55,7 +55,7 @@ export default async function ExpensesPage({
         >
           ← Mês anterior
         </Link>
-        <p className="font-medium capitalize">
+        <p className="font-medium first-letter:uppercase">
           {month.label} · {money(total)}
         </p>
         <Link

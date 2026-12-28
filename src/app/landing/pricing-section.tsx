@@ -1,11 +1,11 @@
-import type { Route } from "next";
-import Link from "next/link";
-
 import { cn } from "@/lib/utils";
 
 import { RiseIn } from "./motion";
 import { COMPARISON, pricingFor, type ShownPlan } from "./pricing";
 import { displayClass, Sticker } from "./ui";
+
+const DARK_BUTTON =
+  "bg-[#2a0081] text-white focus-visible:ring-[#2a0081]/40 dark:bg-white dark:text-[#2a0081]";
 
 // Per-plan look: Vírgula is light, Ponto is white with a purple edge, Ponto
 // Final is purple with yellow.
@@ -14,21 +14,21 @@ const LOOK: Record<
   { card: string; name: string; tag: string; button: string; check: string }
 > = {
   virgula: {
-    card: "bg-[#f5f5f7] text-[#16151c]",
+    card: "bg-white text-[#16151c] dark:bg-[#1d1440] dark:text-white",
     name: "",
-    tag: "bg-white text-[#2a0081] ring-1 ring-[#e7e7ec]",
-    button: "bg-[#2a0081] text-white focus-visible:ring-[#2a0081]/40",
-    check: "bg-[#ece8f7] text-[#2a0081]",
+    tag: "bg-white text-[#2a0081] ring-1 ring-[#e7e7ec] dark:bg-[#2f2360] dark:text-white dark:ring-white/15",
+    button: DARK_BUTTON,
+    check: "bg-[#ece8f7] text-[#2a0081] dark:bg-white/15 dark:text-white",
   },
   ponto: {
-    card: "bg-white text-[#16151c] ring-2 ring-[#2a0081]",
-    name: "text-[#2a0081]",
-    tag: "bg-[#2a0081] text-white",
-    button: "bg-[#2a0081] text-white focus-visible:ring-[#2a0081]/40",
-    check: "bg-[#ece8f7] text-[#2a0081]",
+    card: "bg-white text-[#16151c] ring-2 ring-[#2a0081] dark:bg-[#1d1440] dark:text-white dark:ring-[#c9b6ff]",
+    name: "text-[#2a0081] dark:text-[#c9b6ff]",
+    tag: "bg-[#2a0081] text-white dark:bg-[#c9b6ff] dark:text-[#120a2e]",
+    button: DARK_BUTTON,
+    check: "bg-[#ece8f7] text-[#2a0081] dark:bg-white/15 dark:text-white",
   },
   "ponto-final": {
-    card: "bg-[#2a0081] text-white",
+    card: "bg-[#2a0081] text-white dark:bg-[#5b2ee0]",
     name: "text-[#f5c700]",
     tag: "bg-[#f5c700] text-[#2a0081]",
     button: "bg-[#f5c700] text-[#2a0081] focus-visible:ring-white/60",
@@ -39,37 +39,36 @@ const LOOK: Record<
 function Cell({ value }: { value: boolean | string }) {
   if (typeof value === "string") return <b>{value}</b>;
   return value ? (
-    <span className="font-bold text-[#1f9d55]">
+    <span className="font-bold text-[#1f9d55] dark:text-[#5ee08f]">
       ✓<span className="sr-only">Incluído</span>
     </span>
   ) : (
-    <span className="text-[#16151c]/30">
+    <span className="text-[#16151c]/30 dark:text-white/40">
       –<span className="sr-only">Não incluído</span>
     </span>
   );
 }
 
-// The plans and their prices (the same ones /comecar charges).
+// The plans and their prices (the same ones the signup charges).
 export function PricingSection() {
   const { plans } = pricingFor(new Date());
 
   return (
     <section
       aria-labelledby="landing-pricing"
-      className="relative bg-white text-[#16151c]"
+      className="relative bg-[#efe9ff] text-[#16151c] dark:bg-[#120a2e] dark:text-white"
     >
       <div className="mx-auto w-full max-w-6xl px-4 py-20 sm:px-6 lg:py-28">
         <Sticker>Preços</Sticker>
         <h2
           id="landing-pricing"
-          className={`${displayClass} mt-5 text-[clamp(2.75rem,10vw,4.75rem)]`}
+          className={`${displayClass} mt-5 text-[clamp(3rem,6.6vw,5.75rem)]`}
         >
-          Sem letra miúda.
+          Primeiro mês grátis.
         </h2>
-        <p className="mt-4 max-w-xl text-lg text-[#16151c]/70">
-          Pra quem atende com horário marcado: salão, barbearia, estética,
-          consultório, estúdio, aula particular. Sem fidelidade, cancele quando
-          quiser.
+        <p className="mt-4 max-w-xl text-lg leading-relaxed text-[#16151c]/75 dark:text-white/80">
+          Em qualquer plano. A partir do segundo mês vale a mensalidade, e você
+          cancela quando quiser.
         </p>
         <ul className="mt-12 grid gap-6 lg:grid-cols-3">
           {plans.map((plan, index) => {
@@ -129,15 +128,17 @@ export function PricingSection() {
                         </li>
                       ))}
                     </ul>
-                    <Link
-                      href={plan.ctaHref as Route}
+                    <a
+                      href={plan.ctaHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
                       className={cn(
                         "inline-flex min-h-14 items-center justify-center rounded-full px-7 font-heading text-lg font-bold transition-transform duration-200 outline-none hover:-translate-y-0.5 focus-visible:ring-4",
                         look.button,
                       )}
                     >
                       {plan.ctaLabel}
-                    </Link>
+                    </a>
                   </article>
                 </RiseIn>
               </li>
@@ -147,7 +148,7 @@ export function PricingSection() {
 
         {/* Native <details>: opens without JavaScript and with the keyboard. */}
         <details className="group mt-10">
-          <summary className="inline-flex min-h-12 cursor-pointer list-none items-center gap-2 rounded-full border-2 border-[#2a0081] px-6 font-heading font-bold text-[#2a0081] outline-none focus-visible:ring-4 focus-visible:ring-[#2a0081]/30 [&::-webkit-details-marker]:hidden">
+          <summary className="inline-flex min-h-12 cursor-pointer list-none items-center gap-2 rounded-full border-2 border-[#2a0081] px-6 font-heading font-bold text-[#2a0081] outline-none focus-visible:ring-4 focus-visible:ring-[#2a0081]/30 dark:border-[#c9b6ff] dark:text-[#c9b6ff] [&::-webkit-details-marker]:hidden">
             <span className="group-open:hidden">Conhecer as diferenças</span>
             <span className="hidden group-open:inline">Esconder a tabela</span>
             <span
@@ -157,10 +158,10 @@ export function PricingSection() {
               ↓
             </span>
           </summary>
-          <div className="mt-6 overflow-x-auto rounded-2xl border border-[#e7e7ec]">
+          <div className="mt-6 overflow-x-auto rounded-2xl border border-[#e7e7ec] bg-white dark:border-white/15 dark:bg-[#1d1440]">
             <table className="w-full min-w-[34rem] text-left text-sm">
               <caption className="sr-only">O que cada plano tem</caption>
-              <thead className="bg-[#f5f5f7] font-heading text-base">
+              <thead className="bg-[#f5f5f7] font-heading text-base dark:bg-[#2f2360]">
                 <tr>
                   <th scope="col" className="px-4 py-3">
                     Recurso
@@ -169,10 +170,10 @@ export function PricingSection() {
                     <th
                       key={plan.id}
                       scope="col"
-                      className="px-4 py-3 text-center text-[#2a0081]"
+                      className="px-4 py-3 text-center text-[#2a0081] dark:text-white"
                     >
                       {plan.name}
-                      <span className="block text-xs font-normal text-[#16151c]/60">
+                      <span className="block text-xs font-normal text-[#16151c]/60 dark:text-white/70">
                         {plan.price}/mês
                       </span>
                     </th>
@@ -181,7 +182,10 @@ export function PricingSection() {
               </thead>
               <tbody>
                 {COMPARISON.map((row) => (
-                  <tr key={row.feature} className="border-t border-[#e7e7ec]">
+                  <tr
+                    key={row.feature}
+                    className="border-t border-[#e7e7ec] dark:border-white/15"
+                  >
                     <th scope="row" className="px-4 py-3 font-medium">
                       {row.feature}
                     </th>
@@ -196,15 +200,6 @@ export function PricingSection() {
             </table>
           </div>
         </details>
-
-        <div className="mt-8 flex flex-wrap items-center gap-3">
-          <Sticker className="bg-[#f5f5f7] px-3 py-1.5">
-            1º mês por R$ 5
-          </Sticker>
-          <Sticker className="bg-[#f5f5f7] px-3 py-1.5">
-            Mensagem a mais no WhatsApp: R$ 0,17
-          </Sticker>
-        </div>
       </div>
     </section>
   );

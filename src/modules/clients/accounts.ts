@@ -38,7 +38,7 @@ const clientAccountSchema = z.object({
     .max(100, "O nome pode ter no máximo 100 caracteres."),
   email: emailSchema,
   password: passwordSchema,
-  clinicSlug: z.string().trim().toLowerCase().min(1),
+  clinicSlug: z.string().trim().toLowerCase().min(1).nullable(),
 });
 
 // Counts this attempt and says whether it is within the limit. The counter is
@@ -52,7 +52,8 @@ export async function createClientAccount(input: {
   name: string;
   email: string;
   password: string;
-  clinicSlug: string;
+  // Null: signed up on Zemana itself; she picks a clinic afterwards.
+  clinicSlug: string | null;
   // The visitor's address, for the signup limit; null when unknown (all
   // unknown addresses share one counter).
   ip: string | null;
@@ -76,16 +77,22 @@ export async function createClientAccount(input: {
   try {
     return await platformDb.transaction(
       async (tx): Promise<ClientAccountResult> => {
-        const [clinic] = await tx
-          .select({ id: clinics.id })
-          .from(clinics)
-          .where(and(eq(clinics.slug, clinicSlug), eq(clinics.isActive, true)))
-          .limit(1);
-        if (!clinic) {
-          return {
-            ok: false,
-            fieldErrors: { form: "Clínica não encontrada." },
-          };
+        let clinicId: string | null = null;
+        if (clinicSlug !== null) {
+          const [clinic] = await tx
+            .select({ id: clinics.id })
+            .from(clinics)
+            .where(
+              and(eq(clinics.slug, clinicSlug), eq(clinics.isActive, true)),
+            )
+            .limit(1);
+          if (!clinic) {
+            return {
+              ok: false,
+              fieldErrors: { form: "Clínica não encontrada." },
+            };
+          }
+          clinicId = clinic.id;
         }
         const [existing] = await tx
           .select({ id: users.id })
@@ -112,9 +119,9 @@ export async function createClientAccount(input: {
           providerId: "credential",
           password: passwordHash,
         });
-        // The clinic whose page she signed up on; ids only.
+        // The clinic whose page she signed up on, if any; ids only.
         await tx.insert(auditLogs).values({
-          clinicId: clinic.id,
+          clinicId,
           actorType: "patient",
           actorUserId: user.id,
           action: "client.created",

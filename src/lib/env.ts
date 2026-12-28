@@ -90,6 +90,9 @@ export const serverEnvSchema = z
     ZEMANA_ASAAS_WEBHOOK_TOKEN: optionalText(),
     // Key of the HMAC that hides the CPF/CNPJ.
     ZEMANA_BILLING_SECRET: optionalText(),
+    // "on" opens the self-signup (/comecar). On standby since 27/12/2026: new
+    // accounts are set up over WhatsApp.
+    ZEMANA_SIGNUP: optionalText(),
     // WhatsApp reminder the day before (docs/lembrete-whatsapp.md), through
     // the WhatsApp Cloud API of Meta, from the Zemana's own number. With
     // WHATSAPP_TOKEN and WHATSAPP_PHONE_NUMBER_ID the reminder goes out as the

@@ -1,100 +1,98 @@
-import { RiseIn } from "./motion";
-import { displayClass, Float3D, Sticker } from "./ui";
+import { cn } from "@/lib/utils";
 
-// Three steps, each with what the screen shows. Only what the system does
-// today: the clinic confirms and sends the ready-made WhatsApp message itself.
+import { ThemedShot } from "./themed-shot";
+import { displayClass } from "./ui";
+
+// The reminder in the client's WhatsApp, and the client's answer.
+function ReminderChat() {
+  return (
+    <div
+      aria-hidden="true"
+      className="w-full max-w-[27rem] text-[17px] text-[#1d1530] dark:text-white"
+    >
+      <p className="mr-10 rounded-[26px_26px_26px_6px] bg-white p-5 leading-snug shadow-[0_2px_6px_#2a00811a] dark:bg-[#2f2360]">
+        Oi, Júlia! Seu horário é amanhã, terça, às 14:00. Confirma?
+        <span className="mt-1 block text-right text-xs text-[#1d1530]/70 dark:text-white/70">
+          14:00
+        </span>
+      </p>
+      <p className="mt-4 ml-auto w-fit rounded-[26px_26px_6px_26px] bg-[#c8f2cd] px-5 py-4 leading-snug shadow-[0_2px_6px_#2a00811a] dark:bg-[#14532d]">
+        Confirmo! Até amanhã
+      </p>
+    </div>
+  );
+}
+
 const STEPS = [
   {
-    title: "Monte sua agenda",
-    text: "Cadastre seus serviços, preços e horários de atendimento. A gente ajuda pelo WhatsApp se precisar.",
-    icon: "pencil",
-    lines: [
-      { label: "Limpeza de pele", value: "R$ 120" },
-      { label: "Design de sobrancelha", value: "R$ 60", on: true },
-      { label: "Fisioterapia", value: "R$ 150" },
-    ],
+    title: "A cliente escolhe o horário",
+    text: "Seu link mostra só o que está livre, de dia ou de madrugada.",
+    tone: "bg-[#c9b6ff] text-[#2a0081] dark:bg-[#2f2360] dark:text-white",
+    scene: (
+      <div className="mb-[-2.5rem] max-h-[27rem] w-full max-w-[19rem] overflow-hidden rounded-t-[28px] border-x-[7px] border-t-[7px] border-[#120a2e] bg-white">
+        <ThemedShot
+          name="marcar-celular"
+          alt="Tela do celular em que a cliente escolhe o dia e o horário livre"
+          width={780}
+          height={1688}
+          sizes="304px"
+        />
+      </div>
+    ),
   },
   {
-    title: "Divulgue seu link",
-    text: "Coloque na bio do Instagram e no WhatsApp. A cliente escolhe o serviço e um horário livre, a qualquer hora.",
-    icon: "link",
-    lines: [
-      { label: "zemana.com/sua-clinica", value: "↗", on: true },
-      { label: "Ter 1 · 14:00", value: "livre" },
-      { label: "Ter 1 · 15:30", value: "livre" },
-    ],
+    title: "Cai na sua agenda",
+    text: "Você vê o pedido e confirma com um toque.",
+    tone: "bg-[#5b2ee0] text-white",
+    scene: (
+      <div className="w-full max-w-[20rem] overflow-hidden rounded-[18px] shadow-[0_24px_50px_#0b022b66]">
+        <ThemedShot
+          name="pedidos"
+          alt="Pedidos de horário na agenda, com os botões Confirmar e Recusar"
+          width={576}
+          height={840}
+          sizes="320px"
+        />
+      </div>
+    ),
   },
   {
-    title: "Confirme e atenda",
-    text: "O pedido cai na sua agenda. Você confirma com um toque e avisa as clientes pelo WhatsApp com a mensagem pronta.",
-    icon: "whatsapp",
-    lines: [
-      { label: "Júlia · amanhã, 14:00", value: "Confirmar", on: true },
-      { label: "Avisar clientes de amanhã", value: "3" },
-    ],
+    title: "O lembrete sai sozinho",
+    text: "Um dia antes, pelo WhatsApp. Ela confirma por ali.",
+    tone: "bg-[#efe9ff] text-[#2a0081] dark:bg-[#1d1440] dark:text-white",
+    scene: <ReminderChat />,
   },
 ];
 
-// Step 4: how it works, after the notebook story.
+// How a booking goes, in three steps. Only what the system does today.
 export function HowItWorks() {
   return (
     <section
+      id="como-funciona"
       aria-labelledby="landing-steps"
-      className="relative bg-[#f5f5f7] text-[#16151c]"
+      className="scroll-mt-(--site-header-h) bg-white text-[#1d1530] dark:bg-[#120a2e] dark:text-white"
     >
-      <div className="mx-auto w-full max-w-6xl px-4 py-20 sm:px-6 lg:py-28">
-        <Sticker>Como funciona</Sticker>
+      <div className="mx-auto w-full max-w-6xl px-4 pt-16 sm:px-6 lg:pt-24">
         <h2
           id="landing-steps"
-          className={`${displayClass} mt-5 max-w-3xl text-[clamp(2.75rem,10vw,4.75rem)]`}
+          className={`${displayClass} max-w-4xl text-[clamp(3rem,6.6vw,5.75rem)] text-[#2a0081] dark:text-white`}
         >
-          Três passos e sua agenda anda.
+          Ela marca enquanto você atende.
         </h2>
-        <ol className="mt-12 grid gap-5 md:grid-cols-3">
-          {STEPS.map((step, index) => (
-            <li key={step.title}>
-              <RiseIn delay={index * 0.08} className="h-full">
-                <article className="h-full rounded-2xl bg-white p-7 shadow-[0_1px_3px_rgba(16,16,24,0.08)]">
-                  <div className="flex items-start justify-between">
-                    <span
-                      aria-hidden="true"
-                      className={`${displayClass} text-6xl text-[#2a0081]`}
-                    >
-                      {String(index + 1).padStart(2, "0")}
-                    </span>
-                    <Float3D
-                      name={step.icon}
-                      size={88}
-                      delay={-index * 1.5}
-                      className="-mt-3 -mr-2 w-20"
-                    />
-                  </div>
-                  <h3 className="mt-3 font-heading text-2xl font-extrabold [font-stretch:80%]">
-                    {step.title}
-                  </h3>
-                  <p className="mt-2 leading-relaxed text-[#16151c]/70">
-                    {step.text}
-                  </p>
-                  <ul
-                    aria-hidden="true"
-                    className="mt-5 grid gap-1.5 rounded-2xl bg-[#f5f5f7] p-3 text-[13px]"
-                  >
-                    {step.lines.map((line) => (
-                      <li
-                        key={line.label}
-                        className={
-                          line.on
-                            ? "flex justify-between gap-3 rounded-xl bg-[#2a0081] px-3 py-2 font-bold text-white"
-                            : "flex justify-between gap-3 rounded-xl bg-white px-3 py-2"
-                        }
-                      >
-                        <span>{line.label}</span>
-                        <b>{line.value}</b>
-                      </li>
-                    ))}
-                  </ul>
-                </article>
-              </RiseIn>
+        <ol className="mt-10 grid gap-4 lg:grid-cols-3">
+          {STEPS.map(({ title, text, tone, scene }) => (
+            <li
+              key={title}
+              className={cn(
+                "flex flex-col overflow-hidden rounded-[2rem] p-6 sm:p-7",
+                tone,
+              )}
+            >
+              <h3 className={`${displayClass} text-[2.4rem]`}>{title}</h3>
+              <p className="mt-3 text-lg leading-snug">{text}</p>
+              <div className="flex flex-1 items-center justify-center pt-8">
+                {scene}
+              </div>
             </li>
           ))}
         </ol>

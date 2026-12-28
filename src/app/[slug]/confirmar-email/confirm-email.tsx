@@ -19,7 +19,8 @@ export function ConfirmEmail({
   // Her e-mail when she is signed in and still unconfirmed (to resend).
   email,
 }: {
-  slug: string;
+  // Null on Zemana's own page: she signed up without a clinic.
+  slug: string | null;
   token: string;
   email: string | null;
 }) {
@@ -48,11 +49,22 @@ export function ConfirmEmail({
   if (state === "done") {
     return (
       <>
-        <PageTitle description="Agora você já pode marcar seus horários.">
+        <PageTitle
+          description={
+            slug
+              ? "Agora você já pode marcar seus horários."
+              : "Agora é só escolher onde marcar."
+          }
+        >
           E-mail confirmado
         </PageTitle>
         <Button asChild size="lg">
-          <Link href={`/${slug}/marcar`}>Marcar horário</Link>
+          {slug ? (
+            <Link href={`/${slug}/marcar`}>Marcar horário</Link>
+          ) : (
+            // Signed in, it goes on to her clinics.
+            <Link href="/entrar">Continuar</Link>
+          )}
         </Button>
       </>
     );
@@ -67,7 +79,7 @@ export function ConfirmEmail({
         <ResendVerification slug={slug} email={email} />
       ) : (
         <Button asChild size="lg" variant="outline">
-          <Link href={`/${slug}/entrar`}>Entrar</Link>
+          <Link href={slug ? `/${slug}/entrar` : "/entrar"}>Entrar</Link>
         </Button>
       )}
     </>

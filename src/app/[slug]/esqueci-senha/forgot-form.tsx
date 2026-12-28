@@ -58,6 +58,7 @@ export function ForgotPasswordForm({ redirectTo }: { redirectTo: string }) {
         label="E-mail"
         type="email"
         autoComplete="email"
+        placeholder=" "
         error={errors.email?.message}
         registration={register("email")}
       />

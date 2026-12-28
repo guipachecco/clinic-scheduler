@@ -30,6 +30,9 @@ type ClinicPage = { slug: string; name: string };
 // The callbackURL the Zemana "Esqueci minha senha" page asks for.
 const ZEMANA_RESET_CALLBACK = "/nova-senha";
 
+// The callbackURL of a signup on Zemana itself (no clinic).
+export const ZEMANA_CONFIRM_CALLBACK = "/confirmar-email";
+
 // The callbackURL of the owner's "Esqueci a senha" page in the panel.
 const ADMIN_RESET_CALLBACK = "/admin/nova-senha";
 
@@ -71,12 +74,18 @@ export async function sendVerificationEmail({
   url,
   token,
 }: AuthEmailInput) {
-  const clinic = await clinicPageFromCallback(callbackOf(url));
+  const callback = callbackOf(url);
+  const clinic = await clinicPageFromCallback(callback);
   const encoded = encodeURIComponent(token);
-  // Without a clinic page: Better Auth's endpoint confirms and opens the home
-  // page.
-  const link = clinic
-    ? `${baseUrl()}/${clinic.slug}/confirmar-email?token=${encoded}`
+  // Neither a clinic page nor Zemana's own: Better Auth's endpoint confirms and
+  // opens the home page.
+  const page = clinic
+    ? `/${clinic.slug}/confirmar-email`
+    : callback === ZEMANA_CONFIRM_CALLBACK
+      ? ZEMANA_CONFIRM_CALLBACK
+      : null;
+  const link = page
+    ? `${baseUrl()}${page}?token=${encoded}`
     : `${baseUrl()}/api/auth/verify-email?token=${encoded}&callbackURL=%2F`;
   await sendEmail({
     to: user.email,

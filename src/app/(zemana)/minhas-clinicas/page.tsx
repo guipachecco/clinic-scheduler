@@ -1,7 +1,7 @@
 import { DateTime } from "luxon";
 import type { Metadata, Route } from "next";
 import Link from "next/link";
-import { redirect } from "next/navigation";
+import { redirect, unauthorized } from "next/navigation";
 
 import { Icon } from "@/app/[slug]/icons";
 import { ResendVerification } from "@/app/[slug]/resend-verification";
@@ -9,7 +9,11 @@ import { SignOutButton } from "@/app/[slug]/sign-out-button";
 import { whatsappUrl } from "@/app/[slug]/ui";
 import { Button } from "@/components/ui/button";
 import { getSession } from "@/modules/auth/session";
-import { listMyClinics, type MyClinic } from "@/modules/clients/my-clinics";
+import {
+  listMyClinics,
+  listPublicClinics,
+  type MyClinic,
+} from "@/modules/clients/my-clinics";
 import {
   clinicSearchText,
   orderMyClinics,
@@ -18,6 +22,7 @@ import {
 
 import { AuthShell } from "../auth-shell";
 import { ClinicCardHeader } from "../clinic-card";
+import { ClinicChoices } from "../clinicas/clinic-choices";
 
 import { ClinicList } from "./clinic-list";
 
@@ -148,10 +153,12 @@ function ClinicCard({ clinic }: { clinic: MyClinic }) {
 
 export default async function MyClinicsPage() {
   const session = await getSession();
-  if (!session) redirect("/entrar");
+  if (!session) unauthorized();
   if (session.user.role !== "client") redirect("/admin");
   // Only the id from the session reaches the database function.
   const clinics = orderMyClinics(await listMyClinics(session.user.id));
+  // A new account has no clinic yet: she picks one right here.
+  const choices = clinics.length === 0 ? await listPublicClinics() : [];
   const firstName = session.user.name.trim().split(/\s+/)[0] ?? "";
 
   return (
@@ -162,12 +169,16 @@ export default async function MyClinicsPage() {
             Olá, {firstName}
           </p>
         ) : null}
-        <h1 className="text-muted-foreground">Suas clínicas</h1>
+        <h1 className="text-muted-foreground">
+          {choices.length > 0
+            ? "Escolha onde você quer marcar seu horário."
+            : "Suas clínicas"}
+        </h1>
       </header>
       {!session.user.emailVerified ? (
         // Booking waits for the confirmation (the clinic's booking page asks
         // too); here she learns it right after signing up. The link opens the
-        // confirmation page of her first clinic.
+        // confirmation page of her first clinic, or Zemana's own.
         <section
           aria-labelledby="confirmar-email"
           className="grid gap-3 rounded-2xl border-2 border-highlight bg-card p-4"
@@ -182,24 +193,20 @@ export default async function MyClinicsPage() {
             Enviamos um link para {session.user.email}. Abra o link do e-mail
             para poder marcar horários. Se não encontrar, olhe também o spam.
           </p>
-          {clinics[0] ? (
-            <ResendVerification
-              slug={clinics[0].slug}
-              email={session.user.email}
-            />
-          ) : null}
+          <ResendVerification
+            slug={clinics[0]?.slug ?? null}
+            email={session.user.email}
+          />
         </section>
       ) : null}
       {clinics.length === 0 ? (
-        <div className="grid gap-3 rounded-2xl border bg-card p-5">
-          <p className="text-muted-foreground">
-            Você ainda não é cliente de nenhuma clínica. Escolha a sua para
-            começar.
+        choices.length > 0 ? (
+          <ClinicChoices clinics={choices} />
+        ) : (
+          <p className="rounded-2xl border bg-card p-5 text-muted-foreground">
+            Nenhuma clínica aceita cadastro online agora.
           </p>
-          <Button asChild size="lg">
-            <Link href="/clinicas">Escolher clínica</Link>
-          </Button>
-        </div>
+        )
       ) : (
         <>
           <ClinicList

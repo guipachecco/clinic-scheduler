@@ -1,92 +1,66 @@
-import { cn } from "@/lib/utils";
-
 import { RiseIn } from "./motion";
-import { displayClass, Float3D, Sticker } from "./ui";
+import { displayClass } from "./ui";
 
-// Only what the system already does: no automatic reminders, no app-store
-// app, no online payments.
-const FEATURES = [
+// Only what the system already does. What depends on the plan says so.
+const CHANGES = [
   {
-    title: "Agendamento pelo link",
-    text: "Você ganha um link só seu. A cliente escolhe o serviço e um horário livre, sem aquele vai e vem de mensagem.",
-    icon: "link",
-    span: "lg:col-span-2",
-    card: "bg-[#2a0081] text-white",
-    muted: "text-white/75",
+    before: "Horário no caderno, recado perdido no celular",
+    title: "Tudo numa agenda só",
+    text: "Com a ficha e o histórico de cada cliente.",
   },
   {
-    title: "Agenda e fichas",
-    text: "Todos os horários num calendário só, e a ficha de cada cliente com contato e histórico de atendimentos.",
-    icon: "calender",
-    span: "",
-    card: "bg-white text-[#16151c]",
-    muted: "text-[#16151c]/70",
+    before: "A cliente esquece e não aparece",
+    title: "Lembrete um dia antes",
+    text: "Chega no WhatsApp dela, e ela confirma por ali.",
   },
   {
-    title: "Financeiro",
-    text: "Anote o que entrou e o que saiu e acompanhe o caixa do seu negócio, sem planilha e sem caderninho.",
-    icon: "wallet",
-    span: "",
-    card: "bg-white text-[#16151c]",
-    muted: "text-[#16151c]/70",
+    before: "Marcou, sumiu e o horário ficou vazio",
+    title: "Sinal por Pix na hora de marcar",
+    text: "Nos planos Ponto e Ponto Final.",
   },
   {
-    title: "Sua página",
-    text: "Uma página caprichada com seus serviços, as avaliações das clientes e o cartão fidelidade.",
-    icon: "star",
-    span: "lg:col-span-2",
-    card: "bg-[#f5c700] text-[#2a0081]",
-    muted: "text-[#2a0081]/80",
+    before: "Fim do mês e você não sabe quanto entrou",
+    title: "Caixa com entrada e saída",
+    text: "Nos planos Ponto e Ponto Final.",
   },
 ];
 
-// Step 5: what Zemana does, as rounded blocks with a 3D icon each.
+// Today against with Zemana, line by line.
 export function Features() {
   return (
     <section
       aria-labelledby="landing-features"
-      className="relative bg-[#f5f5f7] text-[#16151c]"
+      className="bg-white text-[#1d1530] dark:bg-[#120a2e] dark:text-white"
     >
-      <div className="mx-auto w-full max-w-6xl px-4 py-20 sm:px-6 lg:py-28">
-        <Sticker>O que a Zemana faz</Sticker>
+      <div className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-6 lg:py-24">
         <h2
           id="landing-features"
-          className={`${displayClass} mt-5 max-w-3xl text-[clamp(2.75rem,10vw,4.75rem)]`}
+          className={`${displayClass} text-[clamp(3rem,6.6vw,5.75rem)] text-[#2a0081] dark:text-white`}
         >
-          Agenda, fichas, caixa e a sua página.
+          O que muda no seu dia.
         </h2>
-        <ul className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {FEATURES.map((feature, index) => (
-            <li key={feature.title} className={feature.span}>
+        <ul className="mt-10 grid gap-4">
+          {CHANGES.map(({ before, title, text }) => (
+            <li key={title}>
               <RiseIn
                 testId="feature-card"
-                delay={index * 0.08}
-                className="h-full"
+                className="grid overflow-hidden rounded-3xl md:grid-cols-[1fr_1.35fr]"
               >
-                <article
-                  className={cn(
-                    "group relative h-full overflow-hidden rounded-2xl p-7 shadow-[0_1px_3px_rgba(16,16,24,0.08)]",
-                    feature.card,
-                  )}
-                >
-                  <Float3D
-                    name={feature.icon}
-                    size={96}
-                    delay={-index}
-                    className="-mt-2 -ml-2 w-20"
-                  />
-                  <h3 className="mt-3 font-heading text-2xl leading-tight font-extrabold [font-stretch:80%] sm:text-[1.75rem]">
-                    {feature.title}
-                  </h3>
-                  <p
-                    className={cn(
-                      "mt-2 max-w-md text-base leading-relaxed",
-                      feature.muted,
-                    )}
+                <p className="flex flex-col justify-center bg-[#f1eff5] px-6 py-5 text-lg leading-snug md:px-8 dark:bg-[#1d1440]">
+                  <b className="mb-1 text-sm text-[#1d1530]/70 dark:text-white/70">
+                    Hoje
+                  </b>
+                  {before}
+                </p>
+                <div className="bg-[#5b2ee0] px-6 py-6 text-white md:px-8 md:py-8">
+                  <b className="text-sm text-[#f5c700]">Com a Zemana</b>
+                  <h3
+                    className={`${displayClass} mt-1 text-[2rem] md:text-[2.6rem]`}
                   >
-                    {feature.text}
-                  </p>
-                </article>
+                    {title}
+                  </h3>
+                  <p className="mt-2 text-lg leading-snug">{text}</p>
+                </div>
               </RiseIn>
             </li>
           ))}

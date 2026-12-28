@@ -8,12 +8,13 @@ import { authClient } from "@/lib/auth-client";
 import { authErrorMessage } from "@/modules/auth/error-messages";
 
 // Sends the confirmation e-mail again, through Better Auth's endpoint (rate
-// limited). The link opens this clinic's confirmation page.
+// limited). The link opens this clinic's confirmation page, or Zemana's own
+// without a clinic.
 export function ResendVerification({
   slug,
   email,
 }: {
-  slug: string;
+  slug: string | null;
   email: string;
 }) {
   const [state, setState] = useState<"idle" | "sending" | "sent">("idle");
@@ -24,7 +25,7 @@ export function ResendVerification({
     setError(null);
     const result = await authClient.sendVerificationEmail({
       email,
-      callbackURL: `/${slug}/confirmar-email`,
+      callbackURL: slug ? `/${slug}/confirmar-email` : "/confirmar-email",
     });
     if (result.error) {
       setError(authErrorMessage(result.error));

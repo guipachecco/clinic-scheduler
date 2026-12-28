@@ -69,7 +69,7 @@ export function DayStrip({
         <p
           data-testid="strip-month"
           aria-live="polite"
-          className="font-heading font-semibold capitalize"
+          className="font-heading font-semibold first-letter:uppercase"
         >
           {month}
         </p>

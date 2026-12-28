@@ -261,6 +261,28 @@
   color: color-mix(in srgb, currentColor 85%, var(--fc-event-bg-color));
 }
 
+/* A block shows only whole lines: the service text ends in "…" when the
+   block is too short for all of it (one hour fits two lines). */
+.agenda-calendar .fc .fc-timegrid-event {
+  container-type: size;
+}
+@container (max-height: 82px) {
+  .agenda-calendar
+    .fc-timegrid-event:not(.fc-timegrid-event-short)
+    .agenda-event-service {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+}
+@container (max-height: 62px) {
+  .agenda-calendar
+    .fc-timegrid-event:not(.fc-timegrid-event-short)
+    .agenda-event-service {
+    -webkit-line-clamp: 1;
+  }
+}
+
 /* Status colors. FullCalendar reads these variables on the event element. */
 
 .agenda-calendar .fc-status-requested {

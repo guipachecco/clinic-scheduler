@@ -9,7 +9,13 @@ export default function robots(): MetadataRoute.Robots {
     rules: {
       userAgent: "*",
       allow: "/",
-      disallow: ["/admin", "/api/", "/minhas-clinicas", "/nova-senha"],
+      disallow: [
+        "/admin",
+        "/api/",
+        "/minhas-clinicas",
+        "/nova-senha",
+        "/confirmar-email",
+      ],
     },
     sitemap: `${SITE_URL}/sitemap.xml`,
   };

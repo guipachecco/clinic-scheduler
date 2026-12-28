@@ -80,7 +80,9 @@ export default async function RemindersPage({
           ‹
         </Link>
         <p className="min-w-40 flex-1 text-center">
-          <span className="font-semibold capitalize">{label}</span>{" "}
+          <span className="inline-block font-semibold first-letter:uppercase">
+            {label}
+          </span>{" "}
           <span className="text-muted-foreground">
             {day.toFormat("dd/MM/yyyy")}
           </span>

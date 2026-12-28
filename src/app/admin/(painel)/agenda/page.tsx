@@ -8,7 +8,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { Button } from "@/components/ui/button";
-import { ACTIVE_APPOINTMENT_STATUSES } from "@/db/schema";
 import { latestUndoableImport } from "@/modules/agenda-import/undo";
 import {
   clinicHasAppointments,
@@ -37,9 +36,6 @@ import { UndoShortcut } from "./importar/done-step";
 import { Icon } from "./importar/icons";
 
 export const metadata: Metadata = { title: "Agenda" };
-
-const isActive = (status: string) =>
-  (ACTIVE_APPOINTMENT_STATUSES as readonly string[]).includes(status);
 
 // The day at a glance, above the calendar. Counts come from data the page
 // already loads (today's events without cancelled, and the open requests).
@@ -325,7 +321,7 @@ export default async function AgendaPage() {
           <AgendaSidePanel
             now={now}
             requested={requested}
-            today={todayEvents.filter((event) => isActive(event.status))}
+            today={todayEvents}
           />
         }
       />

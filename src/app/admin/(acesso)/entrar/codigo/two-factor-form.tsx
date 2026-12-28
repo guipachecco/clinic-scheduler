@@ -84,6 +84,7 @@ export function TwoFactorForm() {
         <Input
           id="code"
           autoComplete="one-time-code"
+          placeholder=" "
           inputMode={useBackupCode ? "text" : "numeric"}
           maxLength={useBackupCode ? 32 : 6}
           aria-invalid={Boolean(errors.code)}

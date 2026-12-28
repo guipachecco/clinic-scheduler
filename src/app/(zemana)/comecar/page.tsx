@@ -8,7 +8,7 @@ import {
   planFromParam,
   pricingFor,
 } from "@/app/landing/pricing";
-import { zemanaAsaasConfigured } from "@/modules/billing/zemana-asaas";
+import { signupOpen } from "@/modules/billing/zemana-asaas";
 
 import { AuthShell, authLinkClass } from "../auth-shell";
 
@@ -23,14 +23,14 @@ export default async function StartPage({
   searchParams: Promise<{ plano?: string | string[] }>;
 }) {
   const { plano } = await searchParams;
-  if (!zemanaAsaasConfigured()) {
+  if (!signupOpen()) {
     return (
       <AuthShell>
-        <PageTitle description="O cadastro está indisponível agora.">
-          Cadastro indisponível
+        <PageTitle description="Chama a gente no WhatsApp que a sua agenda sai pronta da conversa.">
+          A gente monta com você
         </PageTitle>
         <a href={QUOTE_URL} className={authLinkClass}>
-          Fale com a gente
+          Falar no WhatsApp
         </a>
       </AuthShell>
     );
