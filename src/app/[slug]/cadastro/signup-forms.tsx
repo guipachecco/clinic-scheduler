@@ -34,7 +34,7 @@ const legalLinkClass =
   "font-semibold text-primary-text underline underline-offset-4";
 
 // Under the buttons that create the account or the clinic record.
-function LegalNotice() {
+export function LegalNotice() {
   return (
     <p className="text-center text-xs text-muted-foreground">
       Ao continuar, você concorda com os{" "}
@@ -51,7 +51,7 @@ function LegalNotice() {
 }
 
 // Puts a Server Action's field errors on the form; returns the form-level one.
-function applyFieldErrors<T extends FieldValues>(
+export function applyFieldErrors<T extends FieldValues>(
   fieldErrors: Record<string, string>,
   fields: readonly string[],
   setError: UseFormSetError<T>,
@@ -68,7 +68,6 @@ function applyFieldErrors<T extends FieldValues>(
 // only a path of this clinic, else the booking page).
 export function SignupForm({ slug, next }: { slug: string; next: string }) {
   const router = useRouter();
-  const destination = safeNext(slug, next) ?? `/${slug}/marcar`;
   const [formError, setFormError] = useState<string | null>(null);
   const {
     register,
@@ -79,6 +78,7 @@ export function SignupForm({ slug, next }: { slug: string; next: string }) {
 
   async function onSubmit(values: SignupValues) {
     setFormError(null);
+    const destination = safeNext(slug, next) ?? `/${slug}/marcar`;
     let result;
     try {
       result = await signUp(slug, values);
@@ -132,6 +132,7 @@ export function SignupForm({ slug, next }: { slug: string; next: string }) {
         label="E-mail"
         type="email"
         autoComplete="email"
+        placeholder=" "
         error={errors.email?.message}
         registration={register("email")}
       />
@@ -140,6 +141,7 @@ export function SignupForm({ slug, next }: { slug: string; next: string }) {
         label="Senha"
         type="password"
         autoComplete="new-password"
+        placeholder=" "
         error={errors.password?.message}
         registration={register("password")}
       />

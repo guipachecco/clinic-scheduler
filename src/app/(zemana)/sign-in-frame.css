@@ -1,0 +1,49 @@
+/* The notes beside the sign-in form get in order as she fills it: a valid
+   e-mail straightens the first one, the password (or the 2FA code) the rest. */
+.si-stage {
+  --gap: 1rem;
+  container-type: inline-size;
+  height: 9.5rem;
+}
+.si-note {
+  --w: calc((100cqw - 2 * var(--gap)) / 3);
+  --tidy: 0;
+  width: var(--w);
+  transform: translate(calc(var(--x) * 1cqw), calc(var(--y) * 1rem))
+    rotate(var(--turn));
+  transition:
+    transform 0.7s cubic-bezier(0.3, 1.3, 0.5, 1),
+    background-color 0.4s,
+    color 0.4s;
+}
+.si-note:nth-child(3) {
+  transition-delay: 0.09s;
+}
+.si-mess,
+.si-tidy {
+  transition: opacity 0.3s;
+}
+.si-mess {
+  opacity: calc(1 - var(--tidy));
+}
+.si-tidy {
+  opacity: var(--tidy);
+}
+.sign-in:has(#email:valid:not(:placeholder-shown)) .si-note:first-child,
+.sign-in:has(#password:not(:placeholder-shown)) .si-note:nth-child(n + 2),
+.sign-in:has(#code:not(:placeholder-shown)) .si-note,
+.sign-in:not(:has(#email)):has(#password:not(:placeholder-shown)) .si-note,
+.sign-in:not(:has(#password)):has(#email:valid:not(:placeholder-shown))
+  .si-note {
+  --tidy: 1;
+  background-color: #fff;
+  color: #1d1530;
+  transform: translate(calc(var(--i) * (var(--w) + var(--gap))), 0.75rem);
+}
+@media (prefers-reduced-motion: reduce) {
+  .si-note,
+  .si-mess,
+  .si-tidy {
+    transition: none;
+  }
+}

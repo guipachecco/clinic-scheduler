@@ -233,6 +233,28 @@ test.afterAll(async () => {
   await withDb(cleanUp);
 });
 
+test("the notes get in order as she fills the form", async ({ page }) => {
+  await page.goto("/entrar");
+  const notes = page.locator(".si-note");
+  const tidy = () =>
+    notes.evaluateAll((all) =>
+      all.map((n) => getComputedStyle(n).getPropertyValue("--tidy")),
+    );
+  await expect(notes).toHaveCount(3);
+  expect(await tidy()).toEqual(["0", "0", "0"]);
+  await page.getByLabel("E-mail").fill("alguem@example.test");
+  expect(await tidy()).toEqual(["1", "0", "0"]);
+  await page.getByLabel("Senha", { exact: true }).fill("x");
+  expect(await tidy()).toEqual(["1", "1", "1"]);
+  // And the way to the other sign-in, both ways.
+  await page.getByRole("link", { name: "Sou profissional" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Entrar no painel" }),
+  ).toBeVisible();
+  await page.getByRole("link", { name: "Sou cliente" }).click();
+  await expect(page).toHaveURL(/\/entrar$/);
+});
+
 test("client signs in at /entrar and sees only her clinics", async ({
   page,
 }) => {
@@ -313,34 +335,39 @@ test("client without clinics sees the empty message", async ({ page }) => {
   await signInAt(page, people.empty.email, PASSWORD);
   await expect(page).toHaveURL(/\/minhas-clinicas$/);
   await expect(
-    page.getByText("Você ainda não é cliente de nenhuma clínica."),
+    page.getByRole("heading", { name: "Escolha onde você quer marcar" }),
   ).toBeVisible();
   await expect(
-    page.getByRole("link", { name: "Escolher clínica" }),
-  ).toHaveAttribute("href", "/clinicas");
+    page.getByRole("link", { name: /Zemana Entrar Clínica A/ }),
+  ).toBeVisible();
+  // Online booking off: not offered.
+  await expect(
+    page.getByRole("link", { name: /Zemana Entrar Clínica B/ }),
+  ).toHaveCount(0);
 });
 
-test("a new client signs up from /entrar through the clinic list", async ({
-  page,
-}) => {
+test("a new client signs up without leaving /entrar", async ({ page }) => {
   await page.goto("/entrar");
   await page.getByRole("link", { name: "Criar conta" }).click();
-  await expect(page).toHaveURL(/\/clinicas$/);
+  await expect(page).toHaveURL(/\/entrar\?conta=nova$/);
   await expect(
-    page.getByRole("heading", { name: "Escolha sua clínica" }),
+    page.getByRole("heading", { name: "Criar conta" }),
   ).toBeVisible();
-  // Online booking off: not in the list.
-  await expect(page.getByText("Zemana Entrar Clínica B")).toHaveCount(0);
 
-  await page.getByRole("link", { name: /Zemana Entrar Clínica A/ }).click();
-  await expect(page).toHaveURL(
-    new RegExp(`/${SLUGS.a}/cadastro\\?next=%2Fminhas-clinicas$`),
-  );
-  await page.getByLabel("Nome").fill(newcomer.name);
-  await page.getByLabel("Celular (WhatsApp)").fill("(11) 98765-8899");
+  await page.getByLabel("Nome", { exact: true }).fill(newcomer.name);
   await page.getByLabel("E-mail").fill(newcomer.email);
   await page.getByLabel("Senha", { exact: true }).fill(PASSWORD);
   await page.getByRole("button", { name: "Criar conta" }).click();
+
+  // A Zemana account, no clinic yet: she picks one from the list.
+  await expect(page).toHaveURL(/\/minhas-clinicas$/);
+  await expect(page.getByText("Olá, Nova")).toBeVisible();
+  await page.getByRole("link", { name: /Zemana Entrar Clínica A/ }).click();
+  await expect(
+    page.getByRole("heading", { name: "Complete seu cadastro" }),
+  ).toBeVisible();
+  await page.getByLabel("Celular (WhatsApp)").fill("(11) 98765-8899");
+  await page.getByRole("button", { name: "Continuar" }).click();
 
   await expect(page).toHaveURL(/\/minhas-clinicas$/);
   await expect(page.getByText("Olá, Nova")).toBeVisible();
@@ -356,6 +383,18 @@ test("a new client signs up from /entrar through the clinic list", async ({
   await expect(
     page.getByRole("button", { name: "Reenviar e-mail" }),
   ).toBeVisible();
+
+  // The e-mail opens Zemana's own confirmation page, no clinic in it.
+  const mail = (await readOutbox()).find((m) => m.to === newcomer.email)!;
+  const link = mail.text.match(/https?:\/\/\S+confirmar-email\S*/)![0];
+  expect(new URL(link).pathname).toBe("/confirmar-email");
+  await page.goto(link);
+  await expect(page.getByText("E-mail confirmado")).toBeVisible();
+  await page.getByRole("link", { name: "Continuar" }).click();
+  await expect(page).toHaveURL(/\/minhas-clinicas$/);
+  await expect(
+    page.getByRole("heading", { name: "Confirme seu e-mail" }),
+  ).toHaveCount(0);
 
   // Her clinic is no longer offered when she adds another one.
   await page.getByRole("link", { name: "Adicionar outra clínica" }).click();
@@ -380,7 +419,7 @@ test("two-factor panel account is sent to the panel", async ({ page }) => {
   await signInAt(page, people.panel.email, PASSWORD);
   await expect(page.getByText("Essa conta entra pelo painel.")).toBeVisible();
   await expect(
-    page.getByRole("link", { name: "É profissional? Entre no painel" }),
+    page.getByRole("link", { name: "Sou profissional" }),
   ).toHaveAttribute("href", "/admin/entrar");
   await expect(page).toHaveURL(/\/entrar$/);
 });

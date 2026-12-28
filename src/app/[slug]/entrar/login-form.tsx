@@ -46,8 +46,8 @@ export function ClientLoginForm({
     // A clinic owner signs in with the password alone: she now has a panel
     // session, so she goes straight to the panel.
     if (data && "user" in data && data.user.role !== "client") {
-      router.replace("/admin");
-      router.refresh();
+      // A full load: replace + refresh rendered the panel twice at once.
+      window.location.replace("/admin");
       return;
     }
     router.replace(next as Route);
@@ -61,6 +61,7 @@ export function ClientLoginForm({
         label="E-mail"
         type="email"
         autoComplete="username"
+        placeholder=" "
         error={errors.email?.message}
         registration={register("email")}
       />
@@ -69,6 +70,7 @@ export function ClientLoginForm({
         label="Senha"
         type="password"
         autoComplete="current-password"
+        placeholder=" "
         error={errors.password?.message}
         registration={register("password")}
       />

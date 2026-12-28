@@ -1,28 +1,18 @@
 import type { Metadata } from "next";
 
 import { ForgotPasswordForm } from "@/app/[slug]/esqueci-senha/forgot-form";
-import { PageTitle } from "@/app/[slug]/ui";
 
-import { AuthArt } from "../auth-art";
-import { AuthShell } from "../auth-shell";
+import { SignInFrame, SignInTitle } from "../sign-in-frame";
 
 export const metadata: Metadata = { title: "Esqueci minha senha" };
 
 export default function ZemanaForgotPasswordPage() {
   return (
-    <AuthShell
-      art={
-        <AuthArt
-          sticker="Acontece"
-          lines={["Esqueceu?", "A gente", "resolve."]}
-          note="Mandamos um link pro seu e-mail e você cria uma senha nova."
-        />
-      }
-    >
-      <PageTitle description="Enviamos um link para você criar uma nova senha.">
+    <SignInFrame notes="client" lines={["Esqueceu?", "A gente resolve."]}>
+      <SignInTitle description="Enviamos um link para você criar uma nova senha.">
         Esqueci minha senha
-      </PageTitle>
+      </SignInTitle>
       <ForgotPasswordForm redirectTo="/nova-senha" />
-    </AuthShell>
+    </SignInFrame>
   );
 }

@@ -54,6 +54,7 @@ export function LoginForm() {
           id="email"
           type="email"
           autoComplete="username"
+          placeholder=" "
           aria-invalid={Boolean(errors.email)}
           aria-describedby={errors.email ? "email-error" : undefined}
           {...register("email")}
@@ -65,6 +66,7 @@ export function LoginForm() {
         <PasswordInput
           id="password"
           autoComplete="current-password"
+          placeholder=" "
           aria-invalid={Boolean(errors.password)}
           aria-describedby={errors.password ? "password-error" : undefined}
           {...register("password")}

@@ -76,8 +76,7 @@ test("the end of the page can scroll out from under the notice", async ({
       page
         .getByRole("contentinfo")
         .getByRole("link", { name: "Termos de uso" }),
-    "/entrar": () =>
-      page.getByRole("link", { name: "É profissional? Entre no painel" }),
+    "/entrar": () => page.getByRole("link", { name: "Criar conta" }),
   };
   for (const path of ["/", "/entrar"] as const) {
     await page.goto(path);

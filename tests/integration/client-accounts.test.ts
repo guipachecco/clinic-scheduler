@@ -308,6 +308,27 @@ describe("sessions and e-mails", () => {
     expect(user?.emailVerified).toBe(true);
   });
 
+  it("an account without a clinic confirms on Zemana's own page", async () => {
+    const email = `sem-clinica${DOMAIN}`;
+    const client = await createClientAccount({
+      name: "Cliente de Teste",
+      email,
+      password: PASSWORD,
+      clinicSlug: null,
+      ip: nextIp(),
+    });
+    expect(client.ok).toBe(true);
+
+    await auth.api.sendVerificationEmail({
+      body: { email, callbackURL: "/confirmar-email" },
+    });
+    const [message] = await readOutbox();
+    expect(message!.subject).toBe("Confirme seu e-mail");
+    expect(message!.text).toContain(
+      `${env.BETTER_AUTH_URL}/confirmar-email?token=`,
+    );
+  });
+
   it("a callback that is not a clinic page never shapes the link", async () => {
     expect((await signup("estranho")).ok).toBe(true);
 

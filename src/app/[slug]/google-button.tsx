@@ -9,8 +9,15 @@ import { authClient } from "@/lib/auth-client";
 // "Entrar com Google" on a clinic's sign-in and signup pages. Back from Google
 // she lands on the signup page, which asks for her name and phone the first
 // time (her record in this clinic, with the terms notice) and otherwise sends
-// her on to `next`.
-export function GoogleButton({ slug, next }: { slug: string; next: string }) {
+// her on to `next`. On Zemana's own page (no slug) she lands on `next`, where
+// she picks a clinic.
+export function GoogleButton({
+  slug,
+  next,
+}: {
+  slug: string | null;
+  next: string;
+}) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const back = encodeURIComponent(next);
@@ -20,8 +27,10 @@ export function GoogleButton({ slug, next }: { slug: string; next: string }) {
     setError(null);
     const { error } = await authClient.signIn.social({
       provider: "google",
-      callbackURL: `/${slug}/cadastro?next=${back}`,
-      errorCallbackURL: `/${slug}/entrar?erro=google&next=${back}`,
+      callbackURL: slug ? `/${slug}/cadastro?next=${back}` : next,
+      errorCallbackURL: slug
+        ? `/${slug}/entrar?erro=google&next=${back}`
+        : "/entrar?erro=google",
     });
     // On success the browser is already leaving for Google.
     if (error) {

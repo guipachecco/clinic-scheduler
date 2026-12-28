@@ -69,6 +69,7 @@ export function NewPasswordForm({
     <form onSubmit={handleSubmit(onSubmit)} noValidate className="grid gap-4">
       <TextField
         id="password"
+        placeholder=" "
         label="Nova senha"
         type="password"
         autoComplete="new-password"

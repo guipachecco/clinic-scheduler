@@ -1,17 +1,15 @@
-import type { Metadata, Route } from "next";
+import type { Metadata } from "next";
 import Link from "next/link";
 
 import { SiteFooter } from "@/app/landing/site-footer";
 import { PageTitle } from "@/app/[slug]/ui";
 import { getSession } from "@/modules/auth/session";
 import { listMyClinics, listPublicClinics } from "@/modules/clients/my-clinics";
-import { clinicSearchText } from "@/modules/clients/my-clinics-list";
 import { MY_CLINICS_PATH } from "@/modules/clients/safe-next";
 
 import { AuthShell, authLinkClass } from "../auth-shell";
-import { ClinicCardHeader } from "../clinic-card";
 
-import { PublicClinicList } from "./public-clinic-list";
+import { ClinicChoices } from "./clinic-choices";
 
 export const metadata: Metadata = {
   title: "Clínicas",
@@ -37,7 +35,6 @@ export default async function ClinicsPage({
   ]);
   const taken = new Set(mine.map((clinic) => clinic.slug));
   const clinics = all.filter((clinic) => !taken.has(clinic.slug));
-  const next = encodeURIComponent(MY_CLINICS_PATH);
 
   return (
     <>
@@ -58,21 +55,9 @@ export default async function ClinicsPage({
               : "Nenhuma clínica aceita cadastro online agora."}
           </p>
         ) : (
-          <PublicClinicList
+          <ClinicChoices
+            clinics={clinics}
             initialQuery={typeof q === "string" ? q : ""}
-            entries={clinics.map((clinic) => ({
-              slug: clinic.slug,
-              searchText: clinicSearchText(clinic),
-              location: clinic.location,
-              card: (
-                <Link
-                  href={`/${clinic.slug}/cadastro?next=${next}` as Route}
-                  className="block rounded-2xl border bg-card p-2 pb-3 transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-                >
-                  <ClinicCardHeader clinic={clinic} address={clinic.address} />
-                </Link>
-              ),
-            }))}
           />
         )}
         <p className="text-center text-sm text-muted-foreground">
