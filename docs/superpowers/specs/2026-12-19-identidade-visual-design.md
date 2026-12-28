@@ -18,18 +18,21 @@ O objetivo: quem vê qualquer tela pensa "isso é a Zemana", e isso vale nos mí
 ## Metas, fora de escopo e o que seria fracasso
 
 **Metas (o projeto todo)**
+
 - Uma linguagem visual única e reconhecível: caixa com canto cortado, comprovante com picote, ponto amarelo, fotos reais e objetos 3D com luz.
 - Meio a meio nas páginas da clínica: a estrutura e os detalhes são da Zemana, e a cor de destaque é a que a dona escolheu no painel.
 - No computador, telas pensadas para o computador (duas colunas e grade), não a coluna do celular esticada.
 - Os dois temas, claro e escuro, com a cara da Zemana.
 
 **Fora de escopo nesta entrega (parte 1)**
+
 - A página inicial nova (parte 2).
 - A tela de marcar, Suas clínicas e Meus horários no computador (parte 3).
 - Funções novas que aparecem nos rascunhos: "Pôr na agenda", "Como chegar" com mapa, "Marcar de novo", os números de "horários pela Zemana" e a lista de horários já feitos (parte 4).
 - Mudar o painel da dona além do que a troca de cores já faz sozinha. A paleta nova vale no painel (decisão dele); antes de ir para o ar, ele confere prints do painel nos dois temas.
 
 **Seria fracasso, mesmo funcionando**
+
 - Parecer "site feito por IA" ou genérico, ou voltar a parecer qualquer app no escuro.
 - O amarelo da Zemana se confundir com a cor da clínica.
 - Texto ilegível em alguma combinação de tema e cor da clínica.
@@ -50,14 +53,14 @@ O roxo `#2A0081` e o amarelo `#F5C700` não mudam. Tinta `#1C1A22`, papel `#F7F5
 
 Tons novos:
 
-| Nome | Cor | Uso |
-|---|---|---|
-| Roxo vivo | `#5B2EE0` | luz, gradiente, link no claro |
-| Lilás | `#C9B6FF` | destaque no escuro, no lugar do azul-claro `#B7E7FC` |
-| Lavanda | `#EFE9FF` | fundos suaves e etiquetas, no lugar do cinza-lilás `#EEEBF0` |
-| Creme | `#FFF4C2` | avisos, "novo" |
-| Noite roxa | `#120A2E` | fundo do escuro, no lugar do preto `#0B0B10` |
-| Ameixa | `#1D1440` | caixas do escuro, no lugar do grafite `#16151C` |
+| Nome       | Cor       | Uso                                                          |
+| ---------- | --------- | ------------------------------------------------------------ |
+| Roxo vivo  | `#5B2EE0` | luz, gradiente, link no claro                                |
+| Lilás      | `#C9B6FF` | destaque no escuro, no lugar do azul-claro `#B7E7FC`         |
+| Lavanda    | `#EFE9FF` | fundos suaves e etiquetas, no lugar do cinza-lilás `#EEEBF0` |
+| Creme      | `#FFF4C2` | avisos, "novo"                                               |
+| Noite roxa | `#120A2E` | fundo do escuro, no lugar do preto `#0B0B10`                 |
+| Ameixa     | `#1D1440` | caixas do escuro, no lugar do grafite `#16151C`              |
 
 O amarelo é sempre da Zemana: marca o que está escolhido e é o ponto final dos títulos.
 
@@ -94,6 +97,7 @@ O amarelo é sempre da Zemana: marca o que está escolhido e é o ponto final do
 - **500:** fundo roxo escuro, "A gente tropeçou. Já estamos arrumando.", o aviso "Seus horários estão salvos." e "Tentar de novo".
 
 **Quando cada uma aparece (decisão dele):**
+
 - **403:** quem tem conta mas não tem o papel certo (por exemplo, uma cliente abrindo o painel) vê o 403 no lugar do `notFound()` de hoje.
 - **401:** na área da cliente, quem não entrou vê o 401 com o botão Entrar no lugar do `redirect` direto para o login.
 - **Painel:** quem não entrou continua indo direto para `/admin/entrar`.
@@ -103,7 +107,7 @@ O amarelo é sempre da Zemana: marca o que está escolhido e é o ponto final do
 - **Next 16.4.6.** Antes de usar qualquer API, ler `node_modules/next/dist/docs/` (está no AGENTS.md).
 - **Tema:** a classe `.dark` no `<html>` vem do cookie de tema. As cores ficam em `src/app/globals.css` (`:root`, `.dark` e `@theme inline`).
 - **Cor da clínica:** cada página da clínica aplica o visual da dona dentro do contêiner `.clinic-page` (`src/app/[slug]/page-theme.tsx`). A paleta nova não pode passar por cima da cor que a dona escolheu.
-- **Rodapé:** razão social e CNPJ ficam (verificação da Meta), e o crédito do 3dicons.co fica (licença CC BY 4.0). *Atualização 22/12/2026: os objetos agora são próprios (`scripts/objetos-3d`), os arquivos do 3dicons saíram e o crédito também.*
+- **Rodapé:** razão social e CNPJ ficam (verificação da Meta), e o crédito do 3dicons.co fica (licença CC BY 4.0). _Atualização 22/12/2026: os objetos agora são próprios (`scripts/objetos-3d`), os arquivos do 3dicons saíram e o crédito também._
 - **WhatsApp da Zemana:** é o que já está em `src/app/(zemana)/legal.tsx`.
 - **Ícones 3D:** os que já estão em `public/landing/3d/` e `public/landing/3d-clay/`. O `calendario-cor.webp` tem fundo branco, então nas cenas usa-se o `calender.webp`.
 - **Hoje, o 401 e o 403 não existem como páginas:**

@@ -36,6 +36,7 @@
 ### Task 1: Paleta nova
 
 **Files:**
+
 - Modify: `src/app/globals.css` (blocos `@theme`, `:root`, `.dark`)
 - Modify: `src/app/[slug]/page-theme.tsx` (`pageThemeCss`)
 - Create: `src/app/globals.test.ts`
@@ -43,6 +44,7 @@
 - Modify: `e2e/site.spec.ts:81`
 
 **Interfaces:**
+
 - Produces: utilitários Tailwind `bg-z-roxo`, `bg-z-roxo-vivo`, `bg-z-lilas`, `bg-z-lavanda`, `bg-z-creme`, `bg-z-noite`, `bg-z-ameixa`, `bg-z-amarelo` (e `text-`/`border-` iguais), fixos e iguais nos dois temas.
 
 - [ ] **Step 1: Instalar dependências.** Run: `npx pnpm@10.28.0 install`. Expected: termina sem erro.
@@ -51,22 +53,33 @@
 
 ```ts
 const PAIRS = [
-  ["foreground", "background"], ["foreground", "card"], ["foreground", "muted"],
-  ["muted-foreground", "background"], ["muted-foreground", "card"], ["muted-foreground", "muted"],
-  ["primary-text", "background"], ["primary-text", "card"],
-  ["primary-foreground", "primary"], ["secondary-foreground", "secondary"],
+  ["foreground", "background"],
+  ["foreground", "card"],
+  ["foreground", "muted"],
+  ["muted-foreground", "background"],
+  ["muted-foreground", "card"],
+  ["muted-foreground", "muted"],
+  ["primary-text", "background"],
+  ["primary-text", "card"],
+  ["primary-foreground", "primary"],
+  ["secondary-foreground", "secondary"],
 ] as const;
-test.each(["light", "dark"] as const)("tokens do tema %s passam AA", (theme) => {
-  const t = tokens(theme);
-  for (const [fg, bg] of PAIRS) expect(contrastRatio(t[fg], t[bg])).toBeGreaterThanOrEqual(4.5);
-});
+test.each(["light", "dark"] as const)(
+  "tokens do tema %s passam AA",
+  (theme) => {
+    const t = tokens(theme);
+    for (const [fg, bg] of PAIRS)
+      expect(contrastRatio(t[fg], t[bg])).toBeGreaterThanOrEqual(4.5);
+  },
+);
 test("escuro usa a noite roxa e o lilás", () => {
   const t = tokens("dark");
   expect(t.background).toBe("#120a2e");
   expect(t.card).toBe("#1d1440");
   expect(t.primary).toBe("#c9b6ff");
 });
-test("claro usa a lavanda", () => expect(tokens("light").muted).toBe("#efe9ff"));
+test("claro usa a lavanda", () =>
+  expect(tokens("light").muted).toBe("#efe9ff"));
 ```
 
 - [ ] **Step 3: Rodar e ver falhar.** Run: `npx pnpm@10.28.0 vitest run --project unit src/app/globals.test.ts`. Expected: FAIL no teste "escuro usa a noite roxa" (o fundo ainda é `#0b0b10`).
@@ -75,19 +88,20 @@ test("claro usa a lavanda", () => expect(tokens("light").muted).toBe("#efe9ff"))
   - `:root`: `--secondary`, `--muted` e `--accent` passam de `#eeebf0` para `#efe9ff`. `--status-cancelled` continua `#eeebf0`, porque as cores de status não mudam.
   - `.dark`:
 
-    | Token | Valor |
-    |---|---|
-    | `--background` | `#120a2e` |
-    | `--card`, `--popover` | `#1d1440` |
+    | Token                                                                                   | Valor     |
+    | --------------------------------------------------------------------------------------- | --------- |
+    | `--background`                                                                          | `#120a2e` |
+    | `--card`, `--popover`                                                                   | `#1d1440` |
     | `--primary`, `--primary-text`, `--secondary-foreground`, `--ring`, `--status-confirmed` | `#c9b6ff` |
-    | `--primary-pressed` | `#b39cff` |
-    | `--primary-foreground`, `--status-confirmed-foreground`, `--destructive-foreground` | `#120a2e` |
-    | `--secondary`, `--muted`, `--accent`, `--status-cancelled` | `#2a1f55` |
-    | `--muted-foreground`, `--status-cancelled-foreground` | `#b3abc9` |
-    | `--border` | `#31265e` |
-    | `--input` | `#54487f` |
+    | `--primary-pressed`                                                                     | `#b39cff` |
+    | `--primary-foreground`, `--status-confirmed-foreground`, `--destructive-foreground`     | `#120a2e` |
+    | `--secondary`, `--muted`, `--accent`, `--status-cancelled`                              | `#2a1f55` |
+    | `--muted-foreground`, `--status-cancelled-foreground`                                   | `#b3abc9` |
+    | `--border`                                                                              | `#31265e` |
+    | `--input`                                                                               | `#54487f` |
 
     Os demais tokens do `.dark` ficam como estão.
+
   - No bloco `@theme` (o que não é `inline`), acrescentar: `--color-z-roxo: #2a0081; --color-z-roxo-vivo: #5b2ee0; --color-z-lilas: #c9b6ff; --color-z-lavanda: #efe9ff; --color-z-creme: #fff4c2; --color-z-noite: #120a2e; --color-z-ameixa: #1d1440; --color-z-amarelo: #f5c700;`.
 
 - [ ] **Step 5: Rodar e ver passar.** Mesmo comando do Step 3. Expected: PASS.
@@ -96,16 +110,20 @@ test("claro usa a lavanda", () => expect(tokens("light").muted).toBe("#efe9ff"))
 
 ```ts
 test("clínica com cor própria mantém os neutros antigos", () => {
-  const css = pageThemeCss({ primaryColor: "#c2185b" } as ClinicTheme, ".clinic-page");
+  const css = pageThemeCss(
+    { primaryColor: "#c2185b" } as ClinicTheme,
+    ".clinic-page",
+  );
   expect(css).toContain(".dark .clinic-page{");
   expect(css).toMatch(/\.dark \.clinic-page\{[^}]*--background:#0b0b10;/);
   expect(css).toMatch(/\.dark \.clinic-page\{[^}]*--card:#16151c;/);
   expect(css).toMatch(/^\.clinic-page\{[^}]*--muted:#eeebf0;/);
 });
-test("sem cor própria, nada muda", () => expect(pageThemeCss({} as ClinicTheme, ".clinic-page")).toBe(""));
+test("sem cor própria, nada muda", () =>
+  expect(pageThemeCss({} as ClinicTheme, ".clinic-page")).toBe(""));
 ```
 
-  Run: `npx pnpm@10.28.0 vitest run --project unit "src/app/[slug]/page-theme.test.ts"`. Expected: FAIL no primeiro teste.
+Run: `npx pnpm@10.28.0 vitest run --project unit "src/app/[slug]/page-theme.test.ts"`. Expected: FAIL no primeiro teste.
 
 - [ ] **Step 7: Em `page-theme.tsx`, criar `const CLINIC_NEUTRALS`** com os valores antigos. Claro: `--secondary`, `--muted` e `--accent` em `#eeebf0`. Escuro:
   - `--background`: `#0b0b10`
@@ -128,24 +146,26 @@ test("sem cor própria, nada muda", () => expect(pageThemeCss({} as ClinicTheme,
 ### Task 2: Título com ponto e cena de erro
 
 **Files:**
+
 - Create: `src/components/z-title.tsx`
 - Create: `src/components/error-scene.tsx`
 - Create: `src/components/error-scene.module.css`
 - Test: `src/components/error-scene.test.tsx`
 
 **Interfaces:**
+
 - Produces:
   - `ZTitle({ as?: "h1" | "h2" | "h3"; className?: string; children: React.ReactNode })`: o título em Bricolage 800, `font-stretch: 78%`, com `<span aria-hidden="true" className="text-z-amarelo">.</span>` no fim. O ponto não entra no nome acessível.
   - `ErrorScene(props: ErrorSceneProps)`, com:
 
 ```ts
 type ErrorSceneProps = {
-  code: string;            // "Erro 404", "401 · Sem login", ...
-  title: string;           // sem o ponto final
+  code: string; // "Erro 404", "401 · Sem login", ...
+  title: string; // sem o ponto final
   text: string;
-  object: string;          // "/landing/3d/calender.webp"
+  object: string; // "/landing/3d/calender.webp"
   extras?: { src: string; className: string }[]; // objetos menores
-  chip?: { title: string; detail: string };      // aviso flutuante
+  chip?: { title: string; detail: string }; // aviso flutuante
   tone?: "light" | "dark"; // dark = fundo gradiente roxo do 500
   children?: React.ReactNode; // ações (busca, botões)
 };
@@ -155,16 +175,40 @@ type ErrorSceneProps = {
 
 ```tsx
 test("título é h1 sem o ponto no nome acessível", () => {
-  render(<ErrorScene code="Erro 404" title="Esse horário não está na agenda" text="x" object="/landing/3d/calender.webp" />);
-  expect(screen.getByRole("heading", { level: 1, name: "Esse horário não está na agenda" })).toBeVisible();
+  render(
+    <ErrorScene
+      code="Erro 404"
+      title="Esse horário não está na agenda"
+      text="x"
+      object="/landing/3d/calender.webp"
+    />,
+  );
+  expect(
+    screen.getByRole("heading", {
+      level: 1,
+      name: "Esse horário não está na agenda",
+    }),
+  ).toBeVisible();
   expect(screen.getByText("Erro 404")).toBeVisible();
 });
 test("objetos 3D são decorativos", () => {
-  const { container } = render(<ErrorScene code="c" title="t" text="x" object="/a.webp" extras={[{ src: "/b.webp", className: "" }]} />);
-  container.querySelectorAll("img").forEach((img) => expect(img.getAttribute("alt")).toBe(""));
+  const { container } = render(
+    <ErrorScene
+      code="c"
+      title="t"
+      text="x"
+      object="/a.webp"
+      extras={[{ src: "/b.webp", className: "" }]}
+    />,
+  );
+  container
+    .querySelectorAll("img")
+    .forEach((img) => expect(img.getAttribute("alt")).toBe(""));
 });
 test("tom escuro marca o contêiner", () => {
-  const { container } = render(<ErrorScene code="c" title="t" text="x" object="/a.webp" tone="dark" />);
+  const { container } = render(
+    <ErrorScene code="c" title="t" text="x" object="/a.webp" tone="dark" />,
+  );
   expect(container.firstElementChild).toHaveAttribute("data-tone", "dark");
 });
 ```
@@ -189,6 +233,7 @@ test("tom escuro marca o contêiner", () => {
 ### Task 3: Páginas 404 e 500, e a busca do 404
 
 **Files:**
+
 - Modify: `src/app/not-found.tsx`
 - Modify: `src/app/error.tsx`
 - Modify: `src/app/admin/(painel)/not-found.tsx`
@@ -197,6 +242,7 @@ test("tom escuro marca o contêiner", () => {
 - Test: `e2e/site.spec.ts` (novo teste)
 
 **Interfaces:**
+
 - Consumes: `ErrorScene`, `ZTitle` (Task 2); `LEGAL_CONTACT_URL` de `src/app/(zemana)/legal.tsx`.
 - Produces: `/clinicas?q=<texto>` abre a busca já preenchida com `<texto>`.
 
@@ -206,7 +252,12 @@ test("tom escuro marca o contêiner", () => {
 test("404 da Zemana busca a clínica pelo nome", async ({ page }) => {
   const response = await page.goto("/clinica-que-nao-existe");
   expect(response?.status()).toBe(404);
-  await expect(page.getByRole("heading", { level: 1, name: "Esse horário não está na agenda" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", {
+      level: 1,
+      name: "Esse horário não está na agenda",
+    }),
+  ).toBeVisible();
   await expect(page.getByText("Página não encontrada")).toBeVisible();
   await page.getByLabel("Nome da clínica ou cidade").fill("Karol");
   await page.getByRole("button", { name: "Buscar" }).click();
@@ -215,7 +266,7 @@ test("404 da Zemana busca a clínica pelo nome", async ({ page }) => {
 });
 ```
 
-  O aviso flutuante mantém o texto "Página não encontrada", então os testes atuais que procuram essa frase (`e2e/client-area.spec.ts`, linhas 696 a 708) continuam passando.
+O aviso flutuante mantém o texto "Página não encontrada", então os testes atuais que procuram essa frase (`e2e/client-area.spec.ts`, linhas 696 a 708) continuam passando.
 
 - [ ] **Step 2: Rodar e ver falhar.** Run: `npx pnpm@10.28.0 playwright test e2e/site.spec.ts -g "404 da Zemana"`. Expected: FAIL (o título não existe).
 
@@ -243,6 +294,7 @@ test("404 da Zemana busca a clínica pelo nome", async ({ page }) => {
 ### Task 4: Páginas 401 e 403
 
 **Files:**
+
 - Modify: `next.config.ts` (`experimental.authInterrupts: true`, ao lado de `serverActions`)
 - Create: `src/app/forbidden.tsx`
 - Create: `src/app/unauthorized.tsx`
@@ -256,6 +308,7 @@ test("404 da Zemana busca a clínica pelo nome", async ({ page }) => {
 - Modify: `e2e/client-area.spec.ts:368-372`, `e2e/zemana-entrar.spec.ts:423-428`
 
 **Interfaces:**
+
 - Consumes: `ErrorScene` (Task 2).
 - Produces:
   - `signInHref(pathname: string): string`
@@ -265,8 +318,12 @@ test("404 da Zemana busca a clínica pelo nome", async ({ page }) => {
 
 ```ts
 test("área da cliente numa clínica volta para a mesma página", () => {
-  expect(signInHref("/karol/meus-horarios")).toBe("/karol/entrar?next=%2Fkarol%2Fmeus-horarios");
-  expect(signInHref("/karol/perfil")).toBe("/karol/entrar?next=%2Fkarol%2Fperfil");
+  expect(signInHref("/karol/meus-horarios")).toBe(
+    "/karol/entrar?next=%2Fkarol%2Fmeus-horarios",
+  );
+  expect(signInHref("/karol/perfil")).toBe(
+    "/karol/entrar?next=%2Fkarol%2Fperfil",
+  );
 });
 test("minhas clínicas e qualquer outra vão para /entrar", () => {
   expect(signInHref("/minhas-clinicas")).toBe("/entrar");
@@ -280,22 +337,33 @@ test("minhas clínicas e qualquer outra vão para /entrar", () => {
 ```ts
 const response = await page.goto("/minhas-clinicas");
 expect(response?.status()).toBe(401);
-await expect(page.getByRole("heading", { level: 1, name: "Entre para ver seus horários" })).toBeVisible();
-await expect(page.getByRole("link", { name: "Entrar" })).toHaveAttribute("href", "/entrar");
+await expect(
+  page.getByRole("heading", { level: 1, name: "Entre para ver seus horários" }),
+).toBeVisible();
+await expect(page.getByRole("link", { name: "Entrar" })).toHaveAttribute(
+  "href",
+  "/entrar",
+);
 ```
 
-  - Em `e2e/client-area.spec.ts`, o teste "client session cannot open /admin..." troca os dois `getByText("Página não encontrada")` por `getByRole("heading", { level: 1, name: "Essa porta é só da equipe" })`. Ele também confere `expect((await client.goto("/admin"))?.status()).toBe(403)`. O `/admin/foto/<id>` continua 404.
-  - Em `e2e/client-area.spec.ts`, acrescentar:
+- Em `e2e/client-area.spec.ts`, o teste "client session cannot open /admin..." troca os dois `getByText("Página não encontrada")` por `getByRole("heading", { level: 1, name: "Essa porta é só da equipe" })`. Ele também confere `expect((await client.goto("/admin"))?.status()).toBe(403)`. O `/admin/foto/<id>` continua 404.
+- Em `e2e/client-area.spec.ts`, acrescentar:
 
 ```ts
-test("sem login, Meus horários mostra o 401 e volta para a página", async ({ browser }) => {
+test("sem login, Meus horários mostra o 401 e volta para a página", async ({
+  browser,
+}) => {
   const page = await (await browser.newContext()).newPage();
   const response = await page.goto(`/${A.slug}/meus-horarios`);
   expect(response?.status()).toBe(401);
   await expect(page.getByRole("link", { name: "Entrar" })).toHaveAttribute(
-    "href", `/${A.slug}/entrar?next=${encodeURIComponent(`/${A.slug}/meus-horarios`)}`);
+    "href",
+    `/${A.slug}/entrar?next=${encodeURIComponent(`/${A.slug}/meus-horarios`)}`,
+  );
 });
-test("dona da clínica numa página de cliente continua vendo 404", async ({ page }) => {
+test("dona da clínica numa página de cliente continua vendo 404", async ({
+  page,
+}) => {
   // entrar como TEST_ADMIN pelo helper do projeto e abrir /<A.slug>/meus-horarios
   // esperar status 404 e o texto "Página não encontrada"
 });
@@ -327,6 +395,7 @@ test("dona da clínica numa página de cliente continua vendo 404", async ({ pag
 ### Task 5: Rodapé "Retratos"
 
 **Files:**
+
 - Create: `public/landing/rodape/{unhas,barbearia,estetica,aulas,personal}.jpg`
 - Modify: `src/app/landing/site-footer.tsx` (reescrever `SiteFooter`)
 - Modify: `src/app/(zemana)/legal.tsx` (`LegalPage` mostra `<SiteFooter />` no fim)
@@ -335,6 +404,7 @@ test("dona da clínica numa página de cliente continua vendo 404", async ({ pag
 - Test: `e2e/landing.spec.ts` (novos testes)
 
 **Interfaces:**
+
 - Consumes: `ZTitle` (Task 2), tokens `z-*` (Task 1), `LEGAL_CONTACT_URL`.
 - Produces: `SiteFooter()`, sem props, com a mesma importação de hoje em `src/app/page.tsx`.
 
@@ -351,11 +421,23 @@ test("dona da clínica numa página de cliente continua vendo 404", async ({ pag
 test("rodapé tem marca, links e dados legais", async ({ page }) => {
   await page.goto("/");
   const footer = page.getByRole("contentinfo");
-  await expect(footer.getByRole("heading", { name: "Feito para quem atende com hora marcada" })).toBeVisible();
-  await expect(footer.getByRole("link", { name: "Começar por R$ 5" })).toHaveAttribute("href", "/comecar");
-  await expect(footer.getByRole("link", { name: "Buscar clínicas" })).toHaveAttribute("href", "/clinicas");
-  await expect(footer.getByRole("link", { name: "Meus horários" })).toHaveAttribute("href", "/minhas-clinicas");
-  await expect(footer.getByRole("link", { name: "@zemanagenda" })).toHaveAttribute("href", "https://instagram.com/zemanagenda");
+  await expect(
+    footer.getByRole("heading", {
+      name: "Feito para quem atende com hora marcada",
+    }),
+  ).toBeVisible();
+  await expect(
+    footer.getByRole("link", { name: "Começar por R$ 5" }),
+  ).toHaveAttribute("href", "/comecar");
+  await expect(
+    footer.getByRole("link", { name: "Buscar clínicas" }),
+  ).toHaveAttribute("href", "/clinicas");
+  await expect(
+    footer.getByRole("link", { name: "Meus horários" }),
+  ).toHaveAttribute("href", "/minhas-clinicas");
+  await expect(
+    footer.getByRole("link", { name: "@zemanagenda" }),
+  ).toHaveAttribute("href", "https://instagram.com/zemanagenda");
   await expect(footer.getByText("CNPJ 70.329.136/0001-25")).toBeVisible();
   await expect(footer.getByRole("link", { name: "3dicons.co" })).toBeVisible();
   await expect(footer.getByText("Central de ajuda")).toHaveCount(0);
@@ -363,17 +445,23 @@ test("rodapé tem marca, links e dados legais", async ({ page }) => {
 for (const path of ["/clinicas", "/privacidade", "/termos"]) {
   test(`rodapé novo em ${path}`, async ({ page }) => {
     await page.goto(path);
-    await expect(page.getByRole("contentinfo").getByRole("link", { name: "Buscar clínicas" })).toBeVisible();
+    await expect(
+      page
+        .getByRole("contentinfo")
+        .getByRole("link", { name: "Buscar clínicas" }),
+    ).toBeVisible();
   });
 }
 test("rodapé sem rolagem lateral em 360 px", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 640 });
   await page.goto("/privacidade");
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(360);
 });
 ```
 
-  Em `e2e/cookie-notice.spec.ts:70-80`, o link procurado em `/` passa a ser "Entrar no painel". Em `/entrar`, continua "É profissional? Entre no painel". Usar um mapa do caminho para o nome do link.
+Em `e2e/cookie-notice.spec.ts:70-80`, o link procurado em `/` passa a ser "Entrar no painel". Em `/entrar`, continua "É profissional? Entre no painel". Usar um mapa do caminho para o nome do link.
 
 - [ ] **Step 3: Rodar e ver falhar.** Run: `npx pnpm@10.28.0 playwright test e2e/landing.spec.ts e2e/cookie-notice.spec.ts e2e/seo.spec.ts`. Expected: os testes novos falham.
 

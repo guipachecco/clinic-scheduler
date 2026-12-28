@@ -25,9 +25,7 @@ export function ErrorScene({
   return (
     <section className="error-scene" data-tone={tone}>
       <div>
-        <span
-          className="error-scene-code font-heading font-extrabold [font-stretch:78%]"
-        >
+        <span className="error-scene-code font-heading font-extrabold [font-stretch:78%]">
           {code}
         </span>
         <ZTitle as="h1" className="error-scene-title">
