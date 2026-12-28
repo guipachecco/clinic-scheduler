@@ -26,7 +26,9 @@ export function PasswordForm({
   kind: ClinicAccountKind;
   accounts: ClinicAccount[];
 }) {
-  const [userId, setUserId] = useState(accounts[0]?.id ?? "");
+  // Never a default account: a choice made before hydration is lost, and saving
+  // would change the password of an account nobody picked.
+  const [userId, setUserId] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -75,6 +77,7 @@ export function PasswordForm({
           value={userId}
           onChange={(event) => setUserId(event.target.value)}
         >
+          <option value="">Escolha a conta</option>
           {accounts.map((account) => (
             <option key={account.id} value={account.id}>
               {account.name} · {account.email}
