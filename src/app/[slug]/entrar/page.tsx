@@ -10,6 +10,7 @@ import {
 
 import { FormError } from "@/components/form-message";
 import { GOOGLE_ENABLED } from "@/lib/auth";
+import { googleErrorMessage } from "@/modules/auth/social";
 
 import { GoogleButton, OrDivider } from "../google-button";
 import { PageTitle } from "../ui";
@@ -17,9 +18,6 @@ import { PageTitle } from "../ui";
 import { ClientLoginForm } from "./login-form";
 
 export const metadata: Metadata = { title: "Entrar" };
-
-const GOOGLE_FAILED =
-  "Não foi possível entrar com o Google. Se esse e-mail é do painel da clínica, entre com a senha.";
 
 export default async function ClientLoginPage({
   params,
@@ -40,8 +38,7 @@ export default async function ClientLoginPage({
       {GOOGLE_ENABLED && (
         <>
           <GoogleButton slug={clinic.slug} next={next} />
-          {/* Back from Google with an error (also: an e-mail of the panel). */}
-          <FormError message={query.erro === "google" ? GOOGLE_FAILED : null} />
+          <FormError message={googleErrorMessage(query)} />
           <OrDivider />
         </>
       )}
