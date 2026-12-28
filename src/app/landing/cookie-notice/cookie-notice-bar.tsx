@@ -168,7 +168,7 @@ export function CookieNoticeBar() {
       <section
         ref={scope}
         aria-label="Aviso de cookies"
-        className="fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-40 sm:right-auto sm:left-5 sm:w-[25rem]"
+        className="fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-40 sm:right-5 sm:left-auto sm:w-[25rem]"
       >
         <div className="cn-card relative flex gap-4 rounded-2xl bg-white p-4 pr-5 text-[#16151c] shadow-[0_1px_3px_rgba(16,16,24,0.08)] ring-1 ring-[#2a0081]/10">
           <div aria-hidden="true" className="relative size-16 shrink-0">

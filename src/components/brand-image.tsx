@@ -68,8 +68,8 @@ export function BrandImage({
       <Image
         src={onDark.src}
         alt="Zemana"
-        width={onDark.width}
-        height={onDark.height}
+        width={size}
+        height={Math.round((size * onDark.height) / onDark.width)}
         style={style}
         preload
         className={imageClass}
@@ -82,8 +82,8 @@ export function BrandImage({
       <Image
         src={light.src}
         alt="Zemana"
-        width={light.width}
-        height={light.height}
+        width={size}
+        height={Math.round((size * light.height) / light.width)}
         style={style}
         preload
         className={cn("dark:hidden", imageClass)}
@@ -91,8 +91,8 @@ export function BrandImage({
       <Image
         src={onDark.src}
         alt="Zemana"
-        width={onDark.width}
-        height={onDark.height}
+        width={size}
+        height={Math.round((size * onDark.height) / onDark.width)}
         style={style}
         className={cn("hidden dark:block", imageClass)}
       />

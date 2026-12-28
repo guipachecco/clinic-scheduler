@@ -5,6 +5,8 @@ import Link from "next/link";
 import { requireAdmin } from "@/modules/auth/session";
 import { getPatient } from "@/modules/patients/patients";
 import { listActiveProfessionals } from "@/modules/professionals/professionals";
+import { nextOpenTime } from "@/modules/schedule/next-open";
+import { getBusinessHours } from "@/modules/schedule/schedule";
 import { CLINIC_TIME_ZONE } from "@/modules/schedule/time";
 import { whatsappRemindersAvailable } from "@/modules/reminders/whatsapp";
 import { listActiveServices } from "@/modules/services/services";
@@ -16,8 +18,12 @@ export const metadata: Metadata = { title: "Novo agendamento" };
 const INICIO_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
 
 // `inicio` (a clinic wall-clock time, from a calendar click) when valid,
-// rounded down to the 5-minute step, else the next full hour.
-function startDefaults(inicio: string | string[] | undefined) {
+// rounded down to the 5-minute step, else the next full hour the clinic
+// is open.
+function startDefaults(
+  inicio: string | string[] | undefined,
+  week: Awaited<ReturnType<typeof getBusinessHours>>,
+) {
   if (typeof inicio === "string" && INICIO_PATTERN.test(inicio)) {
     const parsed = DateTime.fromISO(inicio, { zone: CLINIC_TIME_ZONE });
     if (parsed.isValid) {
@@ -29,10 +35,10 @@ function startDefaults(inicio: string | string[] | undefined) {
       };
     }
   }
-  const next = DateTime.now()
-    .setZone(CLINIC_TIME_ZONE)
-    .plus({ hours: 1 })
-    .startOf("hour");
+  const next = nextOpenTime(
+    DateTime.now().setZone(CLINIC_TIME_ZONE).plus({ hours: 1 }).startOf("hour"),
+    week,
+  );
   return {
     date: next.toFormat("yyyy-MM-dd"),
     startTime: next.toFormat("HH:mm"),
@@ -79,11 +85,13 @@ export default async function NewAppointmentPage({
   }>;
 }) {
   const { clinicId, clinic } = await requireAdmin();
-  const [{ inicio, paciente }, services, professionals] = await Promise.all([
-    searchParams,
-    listActiveServices(clinicId),
-    listActiveProfessionals(clinicId),
-  ]);
+  const [{ inicio, paciente }, services, professionals, week] =
+    await Promise.all([
+      searchParams,
+      listActiveServices(clinicId),
+      listActiveProfessionals(clinicId),
+      getBusinessHours(clinicId),
+    ]);
   const patient = await initialPatient(clinicId, paciente);
 
   return (
@@ -110,7 +118,7 @@ export default async function NewAppointmentPage({
           reminderAvailable={
             whatsappRemindersAvailable() && clinic.whatsappRemindersEnabled
           }
-          {...startDefaults(inicio)}
+          {...startDefaults(inicio, week)}
           initialPatient={patient}
         />
       )}

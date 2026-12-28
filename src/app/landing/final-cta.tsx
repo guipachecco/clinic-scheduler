@@ -1,47 +1,30 @@
-import { displayClass, Float3D, QuoteButton, Sticker, TalkButton } from "./ui";
+import { TurnedZ } from "./turned-z";
+import { displayClass, TalkButton } from "./ui";
 
-// Step 6: the last call to ask for a quote, in a purple block with 3D icons.
+// The last call: the slogan and one button.
 export function FinalCta() {
   return (
     <section
       aria-labelledby="landing-final"
-      className="relative bg-[#f5f5f7] px-4 pb-20 sm:px-6 lg:pb-28"
+      className="relative isolate overflow-hidden bg-[#f5c700] text-[#2a0081] dark:bg-[#2a0081] dark:text-white"
     >
-      <div className="relative mx-auto flex w-full max-w-6xl flex-col items-center overflow-hidden rounded-2xl bg-[#2a0081] px-6 py-16 text-center text-white sm:py-20 lg:py-24">
-        <Float3D
-          name="calender"
-          size={176}
-          className="absolute top-8 left-6 hidden w-36 sm:block lg:left-14 lg:w-44"
-        />
-        <Float3D
-          name="tick"
-          size={144}
-          delay={-2}
-          className="absolute top-12 right-6 hidden w-28 sm:block lg:right-16 lg:w-36"
-        />
-        <Float3D
-          name="whatsapp"
-          size={112}
-          delay={-3}
-          className="absolute right-24 bottom-8 hidden w-24 lg:block"
-        />
-        <Sticker className="relative text-[#f5c700]">Sem compromisso</Sticker>
+      <TurnedZ
+        dot="#5b2ee0"
+        className="-right-28 -bottom-40 w-[24rem] text-[#ffd84d] lg:top-10 lg:-right-10 lg:bottom-auto lg:w-[34rem] dark:text-[#3b0fa3]"
+      />
+      <div className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-6 lg:py-24">
         <h2
           id="landing-final"
-          className={`${displayClass} relative mt-6 text-[clamp(3rem,12vw,6rem)]`}
+          className={`${displayClass} max-w-4xl text-[clamp(3.6rem,9.5vw,8.5rem)] leading-[0.88] dark:text-[#f5c700]`}
         >
-          Bora organizar
-          <br />
-          sua agenda<span className="text-[#f5c700]">?</span>
+          Ponto final na sua bagunça.
         </h2>
-        <p className="relative mt-6 max-w-lg text-lg leading-relaxed text-white/85">
-          Comece em poucos minutos, com o primeiro mês por R$ 5. Ou chame a
-          gente no WhatsApp e conte como você atende.
+        <p className="mt-7 max-w-md text-xl leading-relaxed">
+          O primeiro mês é grátis. Se não servir, é só não continuar.
         </p>
-        <div className="relative mt-8 flex flex-wrap items-center gap-4">
-          <QuoteButton tone="yellow" />
-          <TalkButton tone="purple" className="bg-white text-[#2a0081]" />
-        </div>
+        <TalkButton tone="purple" className="mt-7 max-sm:w-full">
+          Quero minha agenda pronta
+        </TalkButton>
       </div>
     </section>
   );

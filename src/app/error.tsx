@@ -11,7 +11,7 @@ export default function ErrorPage({ retry }: { retry: () => void }) {
         code="500 · Erro nosso"
         title="A gente tropeçou. Já estamos arrumando"
         text="Seus horários estão salvos."
-        object="/landing/3d/clock.webp"
+        object="/landing/zemana-3d/clock.webp"
       >
         <Button className="mt-6" onClick={() => retry()}>
           Tentar de novo

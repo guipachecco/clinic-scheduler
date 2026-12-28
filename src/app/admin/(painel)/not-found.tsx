@@ -10,7 +10,7 @@ export default function NotFound() {
       code="Erro 404"
       title="Esse horário não está na agenda"
       text="O endereço pode ter mudado ou ter sido digitado errado."
-      object="/landing/3d/calender.webp"
+      object="/landing/zemana-3d/calender.webp"
       chip={{ title: "Página não encontrada", detail: "zemana.com.br" }}
     >
       <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm font-semibold">

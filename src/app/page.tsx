@@ -9,14 +9,16 @@ import { Faq } from "./landing/faq";
 import { Features } from "./landing/features";
 import { FinalCta } from "./landing/final-cta";
 import { Hero } from "./landing/hero";
+import { LossSection } from "./landing/loss-section";
 import { HowItWorks } from "./landing/how-it-works";
 import { InsideSection } from "./landing/inside-section";
 import { pricingFor } from "./landing/pricing";
 import { PricingSection } from "./landing/pricing-section";
 import { SiteFooter } from "./landing/site-footer";
 import { SiteHeader } from "./landing/site-header";
-import { ScrollStory } from "./landing/scroll-story";
 import { SourceTag } from "./landing/source-tag";
+import { StartSteps } from "./landing/start-steps";
+import { TalkBar } from "./landing/talk-bar";
 import { SITE_URL } from "./site-url";
 
 const TITLE = "Zemana — agenda online pra quem atende com horário marcado";
@@ -24,7 +26,7 @@ const TITLE = "Zemana — agenda online pra quem atende com horário marcado";
 // Built per request so the description always follows the current prices.
 function describe(now: Date): string {
   const { price } = pricingFor(now).plans[0];
-  return `Agendamento pelo link, agenda, fichas das clientes, financeiro e uma página com avaliações e fidelidade. Planos a partir de ${price} por mês, com o 1º mês por R$ 5.`;
+  return `Agendamento pelo link, agenda, fichas das clientes, financeiro e uma página com avaliações e fidelidade. Planos a partir de ${price} por mês, com o 1º mês grátis.`;
 }
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -86,13 +88,17 @@ export default function HomePage() {
       <SiteHeader />
       <main className="flex-1">
         <Hero />
-        <ScrollStory />
-        <HowItWorks />
-        <Features />
-        <InsideSection />
-        <PricingSection />
-        <Faq />
-        <FinalCta />
+        <div>
+          <LossSection />
+          <HowItWorks />
+          <Features />
+          <InsideSection />
+          <PricingSection />
+          <StartSteps />
+          <Faq />
+          <FinalCta />
+          <TalkBar />
+        </div>
       </main>
       <SiteFooter />
       <JsonLd data={jsonLd} />

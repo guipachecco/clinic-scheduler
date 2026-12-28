@@ -168,7 +168,9 @@ export function ConfirmSheet({
             {serviceName}
           </Row>
           <Row icon="calendar" label="Dia">
-            <span className="capitalize">{dayText}</span>
+            <span className="inline-block first-letter:uppercase">
+              {dayText}
+            </span>
           </Row>
           <Row icon="clock" label="Horário">
             {range(slot, minutes)}

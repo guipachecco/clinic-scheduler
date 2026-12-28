@@ -10,7 +10,7 @@ export default function Forbidden() {
         code="403 · Sem acesso"
         title="Essa porta é só da equipe"
         text="Sua conta não tem acesso a esta página."
-        object="/landing/3d/tick.webp"
+        object="/landing/zemana-3d/tick.webp"
       >
         <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm font-semibold">
           <Button asChild size="lg">

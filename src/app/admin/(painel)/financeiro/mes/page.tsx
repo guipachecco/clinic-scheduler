@@ -133,7 +133,7 @@ export default async function MonthSummaryPage({
         >
           ← Mês anterior
         </Link>
-        <p className="font-medium capitalize">{month.label}</p>
+        <p className="font-medium first-letter:uppercase">{month.label}</p>
         {isCurrent ? null : (
           <Link
             href={`/admin/financeiro/mes?mes=${month.next}` as Route}

@@ -6,13 +6,14 @@ import type {
   CalendarEvent,
   RequestedItem,
 } from "@/modules/appointments/appointments";
+import { STATUS_LABELS } from "@/modules/appointments/fields";
 import { CLINIC_TIME_ZONE } from "@/modules/schedule/time";
 
 import { RequestedList, type RequestedListItem } from "./requested-list";
 import { depositHoldLabel } from "./status-badge";
 
 // The summary beside the calendar: requests waiting for confirmation and
-// today's active appointments. Rendered from the page's server data.
+// today's appointments (without cancelled), as counted in the summary. Rendered from the page's server data.
 
 function local(iso: string) {
   return DateTime.fromISO(iso, { zone: CLINIC_TIME_ZONE }).setLocale("pt-BR");
@@ -152,7 +153,9 @@ export function AgendaSidePanel({
                           ).toLowerCase()
                         : pending
                           ? "aguardando"
-                          : `${minutesOf(event)} min`}
+                          : event.status === "confirmed"
+                            ? `${minutesOf(event)} min`
+                            : STATUS_LABELS[event.status].toLowerCase()}
                       {event.online ? " · Online" : ""}
                     </span>
                   </span>

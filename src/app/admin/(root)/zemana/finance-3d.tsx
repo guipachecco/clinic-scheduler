@@ -118,11 +118,11 @@ export function BalanceCard({
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -top-4 right-2 w-40 md:right-6 md:w-48"
+          className="pointer-events-none absolute top-2 right-2 w-40 md:right-6 md:w-44"
           style={{ transform: "translateZ(70px)" }}
         >
           <Image
-            src="/landing/3d/wallet.webp"
+            src="/landing/zemana-3d/wallet.webp"
             alt=""
             width={192}
             height={192}
@@ -130,14 +130,14 @@ export function BalanceCard({
             className="corte-float w-full drop-shadow-[0_24px_30px_rgb(0_0_0/0.45)]"
           />
           <Image
-            src="/landing/3d/dollar.webp"
+            src="/landing/zemana-3d/dollar.webp"
             alt=""
             width={80}
             height={80}
             className="corte-float absolute top-24 -left-8 w-16 drop-shadow-[0_14px_18px_rgb(0_0_0/0.4)] [animation-delay:-2s] md:w-20"
           />
           <Image
-            src="/landing/3d/money.webp"
+            src="/landing/zemana-3d/money.webp"
             alt=""
             width={96}
             height={96}

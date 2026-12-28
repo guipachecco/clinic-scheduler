@@ -13,14 +13,14 @@ export default function NotFound() {
         code="Erro 404"
         title="Esse horário não está na agenda"
         text="O endereço pode ter mudado ou ter sido digitado errado. Procure a clínica pelo nome:"
-        object="/landing/3d/calender.webp"
+        object="/landing/zemana-3d/calender.webp"
         extras={[
           {
-            src: "/landing/3d/clock.webp",
+            src: "/landing/zemana-3d/clock.webp",
             className: "left-[6%] top-[8%] w-[84px] md:w-[120px]",
           },
           {
-            src: "/landing/3d/link.webp",
+            src: "/landing/zemana-3d/link.webp",
             className: "right-[6%] top-[4%] w-[72px] md:w-[100px]",
           },
         ]}

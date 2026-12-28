@@ -7,7 +7,7 @@ const base = {
   code: "Erro 404",
   title: "Esse horário não está na agenda",
   text: "x",
-  object: "/landing/3d/calender.webp",
+  object: "/landing/zemana-3d/calender.webp",
 };
 
 describe("ErrorScene", () => {

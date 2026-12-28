@@ -1,13 +1,11 @@
 import Image from "next/image";
-import Link from "next/link";
 
 import { cn } from "@/lib/utils";
 
 import { QUOTE_URL } from "./quote-link";
 
-// Shared pieces of the landing page (2027 look: light paper, Zemana purple,
-// the yellow highlighter). The sections use the brand colours directly (not
-// theme tokens), so they look the same in the light and dark themes.
+// Shared pieces of the landing page. The sections use the brand colours
+// directly, each with its dark pair: night #120a2e and plum #1d1440.
 
 // Big condensed headline type (Bricolage Grotesque, narrow width).
 export const displayClass =
@@ -30,7 +28,7 @@ export function Sticker({
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded-md text-sm font-bold tracking-[0.06em] text-[#2a0081] uppercase",
+        "inline-flex items-center rounded-md text-sm font-bold tracking-[0.06em] text-[#2a0081] uppercase dark:text-[#c9b6ff]",
         className,
       )}
     >
@@ -40,6 +38,8 @@ export function Sticker({
 }
 
 // A 3D icon floating slowly (still under reduced motion). Decorative only.
+// The files come from scripts/objetos-3d; a name without one (whatsapp,
+// file-text) has to be modelled there before `keep` turns it on.
 export function Float3D({
   name,
   size,
@@ -57,7 +57,7 @@ export function Float3D({
   if (!keep) return null;
   return (
     <Image
-      src={`/landing/3d/${name}.webp`}
+      src={`/landing/zemana-3d/${name}.webp`}
       alt=""
       aria-hidden="true"
       width={size}
@@ -73,43 +73,29 @@ export function Float3D({
 
 const buttonTone = {
   purple:
-    "bg-[#2a0081] text-white shadow-[0_1px_3px_rgba(16,16,24,0.08)] focus-visible:ring-[#2a0081]/40",
+    "bg-[#2a0081] text-white shadow-[0_1px_3px_rgba(16,16,24,0.08)] focus-visible:ring-[#2a0081]/40 dark:bg-[#f5c700] dark:text-[#2a0081] dark:focus-visible:ring-white/60",
   yellow:
     "bg-[#f5c700] text-[#2a0081] shadow-[0_1px_3px_rgba(16,16,24,0.08)] focus-visible:ring-white/60",
 } as const;
 
 const buttonClass =
-  "inline-flex min-h-14 items-center justify-center gap-2.5 rounded-full px-7 font-heading text-lg font-bold transition-transform duration-200 outline-none hover:-translate-y-0.5 focus-visible:ring-4";
+  "inline-flex min-h-14 items-center justify-center gap-2.5 rounded-full px-7 font-heading text-lg font-bold transition-transform max-sm:px-4 duration-200 outline-none hover:-translate-y-0.5 focus-visible:ring-4";
 
-// Primary call to action: starts the self-signup (R$ 5 first month by Pix).
-export function QuoteButton({
-  tone = "yellow",
-  className,
-}: {
-  tone?: keyof typeof buttonTone;
-  className?: string;
-}) {
-  return (
-    <Link
-      href="/comecar"
-      className={cn(buttonClass, buttonTone[tone], className)}
-    >
-      Começar por R$ 5
-    </Link>
-  );
-}
-
-// Secondary: opens the owner's WhatsApp in a new tab.
+// The call to action: opens the owner's WhatsApp in a new tab.
 export function TalkButton({
-  tone = "purple",
+  tone = "yellow",
+  href = QUOTE_URL,
   className,
+  children = "Falar no WhatsApp",
 }: {
   tone?: keyof typeof buttonTone;
+  href?: string;
   className?: string;
+  children?: React.ReactNode;
 }) {
   return (
     <a
-      href={QUOTE_URL}
+      href={href}
       target="_blank"
       rel="noopener noreferrer"
       className={cn(buttonClass, buttonTone[tone], className)}
@@ -128,7 +114,7 @@ export function TalkButton({
         <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" />
         <path d="M8.5 12h.01M12 12h.01M15.5 12h.01" />
       </svg>
-      Falar com a gente
+      {children}
     </a>
   );
 }

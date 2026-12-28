@@ -262,7 +262,9 @@ export function BookingDone({
             {serviceName}
           </Detail>
           <Detail icon="calendar" label="Dia">
-            <span className="capitalize">{confirmation.dateLabel}</span>
+            <span className="inline-block first-letter:uppercase">
+              {confirmation.dateLabel}
+            </span>
           </Detail>
           <Detail icon="clock" label="Horário">
             {confirmation.timeLabel}

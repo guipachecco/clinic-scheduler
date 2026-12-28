@@ -73,7 +73,9 @@ test("the end of the page can scroll out from under the notice", async ({
   // "/": the last link of the footer's bottom row.
   const lastLink = {
     "/": () =>
-      page.getByRole("contentinfo").getByRole("link", { name: "3dicons.co" }),
+      page
+        .getByRole("contentinfo")
+        .getByRole("link", { name: "Termos de uso" }),
     "/entrar": () =>
       page.getByRole("link", { name: "É profissional? Entre no painel" }),
   };

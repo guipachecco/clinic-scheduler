@@ -103,7 +103,7 @@ O amarelo é sempre da Zemana: marca o que está escolhido e é o ponto final do
 - **Next 16.4.6.** Antes de usar qualquer API, ler `node_modules/next/dist/docs/` (está no AGENTS.md).
 - **Tema:** a classe `.dark` no `<html>` vem do cookie de tema. As cores ficam em `src/app/globals.css` (`:root`, `.dark` e `@theme inline`).
 - **Cor da clínica:** cada página da clínica aplica o visual da dona dentro do contêiner `.clinic-page` (`src/app/[slug]/page-theme.tsx`). A paleta nova não pode passar por cima da cor que a dona escolheu.
-- **Rodapé:** razão social e CNPJ ficam (verificação da Meta), e o crédito do 3dicons.co fica (licença CC BY 4.0).
+- **Rodapé:** razão social e CNPJ ficam (verificação da Meta), e o crédito do 3dicons.co fica (licença CC BY 4.0). *Atualização 22/12/2026: os objetos agora são próprios (`scripts/objetos-3d`), os arquivos do 3dicons saíram e o crédito também.*
 - **WhatsApp da Zemana:** é o que já está em `src/app/(zemana)/legal.tsx`.
 - **Ícones 3D:** os que já estão em `public/landing/3d/` e `public/landing/3d-clay/`. O `calendario-cor.webp` tem fundo branco, então nas cenas usa-se o `calender.webp`.
 - **Hoje, o 401 e o 403 não existem como páginas:**

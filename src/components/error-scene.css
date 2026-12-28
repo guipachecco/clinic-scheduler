@@ -9,7 +9,7 @@
   padding: 40px 20px;
   background:
     radial-gradient(
-      700px 460px at 70% 50%,
+      700px 380px at 70% 50%,
       color-mix(in srgb, var(--primary) 12%, transparent),
       transparent 70%
     ),
