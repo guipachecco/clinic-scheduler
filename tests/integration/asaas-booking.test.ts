@@ -413,7 +413,7 @@ describe("online booking with a Pix deposit", () => {
       appointmentId: string;
       deposit: { expiresAt: Date };
     };
-    expect(ok.deposit.expiresAt.getTime()).toBe(NOW.getTime() + 30 * MINUTE);
+    expect(ok.deposit.expiresAt.getTime()).toBe(NOW.getTime() + 5 * MINUTE);
     expect(await appointment(ok.appointmentId)).toMatchObject({
       status: "requested",
       confirmedAt: null,
@@ -501,7 +501,7 @@ describe("online booking with a Pix deposit", () => {
     ).toEqual({ ok: false, reason: "taken" });
   });
 
-  it("after 30 minutes the slot is free again and the charge is deleted", async () => {
+  it("after 5 minutes the slot is free again and the charge is deleted", async () => {
     const asaas = fakeAsaas();
     const result = await bookOnline(
       ctx("ana"),
@@ -514,12 +514,12 @@ describe("online booking with a Pix deposit", () => {
     expect(
       await sweepExpiredDeposits(
         clinicId,
-        new Date(NOW.getTime() + 29 * MINUTE),
+        new Date(NOW.getTime() + 4 * MINUTE),
         asaas.fetchImpl,
       ),
     ).toBe(0);
 
-    vi.setSystemTime(new Date(NOW.getTime() + 31 * MINUTE));
+    vi.setSystemTime(new Date(NOW.getTime() + 6 * MINUTE));
     expect(
       await sweepExpiredDeposits(clinicId, new Date(), asaas.fetchImpl),
     ).toBe(1);
@@ -614,7 +614,7 @@ describe("online booking with a Pix deposit", () => {
     expect(
       await sweepExpiredDeposits(
         clinicId,
-        new Date(NOW.getTime() + 31 * MINUTE),
+        new Date(NOW.getTime() + 6 * MINUTE),
         asaas.fetchImpl,
       ),
     ).toBe(1);

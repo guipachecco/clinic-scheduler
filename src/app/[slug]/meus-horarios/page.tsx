@@ -18,7 +18,7 @@ import { requireClient } from "@/modules/clients/session";
 import { hasModule } from "@/modules/clinics/modules";
 
 import { Icon } from "../icons";
-import { PixCode } from "../marcar/pix-step";
+import { PixCode, PixTimerRefresh } from "../marcar/pix-step";
 import { clinicName, PageTitle, whatsappUrl } from "../ui";
 
 export const metadata: Metadata = { title: "Meus horários" };
@@ -205,6 +205,7 @@ function AppointmentList({
                   }).toFormat("HH:mm")}{" "}
                   para garantir o horário.
                 </p>
+                <PixTimerRefresh msLeft={deposit.msLeft} />
                 <PixCode
                   payload={deposit.pixPayload}
                   qrImageBase64={deposit.qrImageBase64}

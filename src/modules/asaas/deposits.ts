@@ -69,6 +69,8 @@ export type DepositView = {
   status: DepositStatus;
   amountCents: number;
   expiresAt: Date;
+  // Counted by the server: her phone's clock may be minutes off.
+  msLeft: number;
   pixPayload: string | null;
   qrImageBase64: string | null;
 };
@@ -341,6 +343,7 @@ function view(
     status: lapsed ? "expired" : row.status,
     amountCents: row.amountCents,
     expiresAt: row.expiresAt,
+    msLeft: Math.max(0, row.expiresAt.getTime() - Date.now()),
     pixPayload: qr?.payload ?? null,
     qrImageBase64: qr?.encodedImage ?? null,
   };
@@ -585,7 +588,7 @@ export async function startDeposit(
   const qr = await readQr(clinicId, chargeId, fetchImpl);
   if (!qr) {
     // Without the QR and its "copia e cola" she cannot pay: holding the slot
-    // for 30 minutes would only block it. The charge goes too, so nothing at
+    // until it expires would only block it. The charge goes too, so nothing at
     // Asaas can be paid for a booking that was undone.
     await closeFailed(clinicId, deposit.id, now);
     await cancelChargeQuietly(clinicId, chargeId, fetchImpl);
