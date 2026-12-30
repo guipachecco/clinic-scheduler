@@ -49,6 +49,7 @@ export function ReceiptForm({
   label = "Receber",
   startOpen = false,
   afterSaveHref,
+  onSaved,
 }: {
   appointmentId?: string;
   defaultAmountCents?: number | null;
@@ -58,6 +59,8 @@ export function ReceiptForm({
   startOpen?: boolean;
   // Where to go once saved (the cash book, for "Nova entrada").
   afterSaveHref?: Route;
+  // Outside the appointment's page (the agenda's panel): reload its data too.
+  onSaved?: () => void;
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(startOpen);
@@ -101,6 +104,7 @@ export function ReceiptForm({
         return;
       }
       setOpen(startOpen);
+      onSaved?.();
       router.refresh();
       return;
     }

@@ -53,9 +53,11 @@ test.describe("importar agenda do celular", () => {
 
   test("imports a calendar file, fixes a row and undoes it", async () => {
     await page.goto("/admin/agenda");
+    await page.getByRole("button", { name: /^Opções da agenda/ }).click();
     await expect(
-      page.getByRole("link", { name: "Importar do celular" }),
-    ).toBeVisible();
+      page.getByRole("menuitem", { name: "Importar do celular" }),
+    ).toHaveAttribute("href", "/admin/agenda/importar");
+    await page.keyboard.press("Escape");
     await page
       .getByRole("link", { name: "Importar agenda do celular" })
       .click();
