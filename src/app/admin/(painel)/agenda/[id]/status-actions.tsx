@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { FieldError, FormError } from "@/components/form-message";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import {
@@ -47,6 +48,8 @@ export function StatusActions({
   allowedTransitions,
   depositPending = false,
   depositCancel,
+  inPanel = false,
+  onChanged,
 }: {
   id: string;
   allowedTransitions: Status[];
@@ -56,6 +59,10 @@ export function StatusActions({
   // is whether the patient's cancellation still gets the deposit back (more
   // than 24h before); the clinic's always does.
   depositCancel?: { amount: string; patientRefunds: boolean };
+  // The agenda's narrow panel: full-width buttons, cancelling as a quiet one.
+  inPanel?: boolean;
+  // Outside the appointment's page (the agenda's panel): reload its data too.
+  onChanged?: () => void;
 }) {
   const router = useRouter();
   const [cancelling, setCancelling] = useState(false);
@@ -126,7 +133,10 @@ export function StatusActions({
       else setFormError(result.formError ?? byFieldError ?? STATUS_ERROR);
       setRefundFailed(Boolean(result.refundFailed));
       // Paid meanwhile: the refreshed page asks who called it off.
-      if (result.stale) router.refresh();
+      if (result.stale) {
+        onChanged?.();
+        router.refresh();
+      }
       return;
     }
     focusMessage.current = true;
@@ -141,15 +151,22 @@ export function StatusActions({
           : "Agendamento cancelado."
         : "Status atualizado.",
     );
+    onChanged?.();
     router.refresh();
   }
 
   const buttons = allowedTransitions.filter(
     (to): to is Exclude<Status, "requested"> => to !== "requested",
   );
+  // In the panel, cancelling comes after everything else.
+  if (inPanel) {
+    buttons.sort(
+      (a, b) => Number(a === "cancelled") - Number(b === "cancelled"),
+    );
+  }
 
   return (
-    <div className="grid gap-4">
+    <div className={cn("grid", inPanel ? "gap-2" : "gap-4")}>
       {depositPending && buttons.includes("confirmed") ? (
         <p className="text-sm text-muted-foreground">
           Ao confirmar, a cobrança do sinal por Pix é cancelada no Asaas e
@@ -157,12 +174,26 @@ export function StatusActions({
         </p>
       ) : null}
       {buttons.length > 0 ? (
-        <div className="flex flex-wrap gap-3">
+        <div className={cn("flex flex-wrap", inPanel ? "gap-2" : "gap-3")}>
           {buttons.map((to) => (
             <Button
               key={to}
               type="button"
-              variant={to === "cancelled" ? "outline" : "default"}
+              variant={
+                to === "cancelled"
+                  ? inPanel
+                    ? "ghost"
+                    : "outline"
+                  : inPanel && to !== "confirmed"
+                    ? "outline"
+                    : "default"
+              }
+              className={cn(
+                inPanel && "flex-1 px-2 text-sm",
+                inPanel &&
+                  to === "cancelled" &&
+                  "basis-full text-destructive hover:bg-destructive/10 hover:text-destructive",
+              )}
               disabled={pending || (to === "cancelled" && cancelling)}
               onClick={() => {
                 if (to === "cancelled") {
@@ -298,7 +329,10 @@ export function StatusActions({
         ref={messageRef}
         tabIndex={-1}
         role="status"
-        className="min-h-5 text-sm outline-none"
+        className={cn(
+          "text-sm outline-none",
+          inPanel ? "empty:sr-only" : "min-h-5",
+        )}
       >
         {message}
       </p>

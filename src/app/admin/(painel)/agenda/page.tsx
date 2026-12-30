@@ -1,9 +1,3 @@
-import {
-  CalendarDays,
-  CircleCheck,
-  CircleCheckBig,
-  Hourglass,
-} from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -11,7 +5,6 @@ import { Button } from "@/components/ui/button";
 import { latestUndoableImport } from "@/modules/agenda-import/undo";
 import {
   clinicHasAppointments,
-  listAppointmentsInRange,
   listRequestedFrom,
 } from "@/modules/appointments/appointments";
 import {
@@ -26,83 +19,16 @@ import {
   getBusinessHours,
   getSlotStepMinutes,
 } from "@/modules/schedule/schedule";
-import { localDayRange, todayLocal } from "@/modules/schedule/time";
 import { listActiveServices } from "@/modules/services/services";
 
 import { AgendaCalendar } from "./agenda-calendar";
-import { AgendaSidePanel } from "./agenda-side-panel";
 import { gridRange, toBusinessHours } from "./grid-range";
 import { UndoShortcut } from "./importar/done-step";
 import { Icon } from "./importar/icons";
+import { toRequestedListItems } from "./requested-items";
+import { RequestsButton } from "./requests-button";
 
 export const metadata: Metadata = { title: "Agenda" };
-
-// The day at a glance, above the calendar. Counts come from data the page
-// already loads (today's events without cancelled, and the open requests).
-function AgendaSummary({
-  today,
-  waiting,
-}: {
-  today: { status: string }[];
-  waiting: number;
-}) {
-  const count = (status: string) =>
-    today.filter((event) => event.status === status).length;
-  const cards = [
-    {
-      label: "Hoje",
-      value: today.length,
-      hint: "atendimentos no dia",
-      icon: CalendarDays,
-    },
-    {
-      label: "Confirmados",
-      value: count("confirmed"),
-      hint: "de hoje",
-      icon: CircleCheck,
-    },
-    {
-      label: "Aguardando você",
-      value: waiting,
-      hint: "pedidos para confirmar",
-      icon: Hourglass,
-    },
-    {
-      label: "Concluídos",
-      value: count("completed"),
-      hint: "atendidos hoje",
-      icon: CircleCheckBig,
-    },
-  ];
-  return (
-    <ul
-      aria-label="Resumo do dia"
-      className="grid grid-cols-2 gap-3 lg:grid-cols-4"
-    >
-      {cards.map(({ label, value, hint, icon: CardIcon }, i) => (
-        <li
-          key={label}
-          style={{ "--i": i } as React.CSSProperties}
-          className={`corte-card corte-rise grid gap-1 rounded-2xl border bg-card p-4 ${i === 0 ? "corte-lead" : ""}`}
-        >
-          <span
-            data-hint
-            className="flex items-center justify-between pr-4 text-sm font-medium text-muted-foreground"
-          >
-            {label}
-            <CardIcon aria-hidden="true" className="size-[18px]" />
-          </span>
-          <span className="font-heading text-[28px] leading-none font-extrabold [font-stretch:78%]">
-            {value}
-          </span>
-          <span data-hint className="text-xs text-muted-foreground">
-            {hint}
-          </span>
-        </li>
-      ))}
-    </ul>
-  );
-}
 
 // Only while the clinic has no appointment at all: bring the phone's agenda.
 function ImportHighlight() {
@@ -184,8 +110,6 @@ export default async function AgendaPage() {
   const session = await requireAdmin();
   const { clinicId } = session;
   const now = new Date();
-  const today = todayLocal();
-  const { startsAt, endsAt } = localDayRange(today, today);
   // Expired Pix holds free their slots before the agenda is read.
   await sweepBeforePanel(clinicId);
   const [
@@ -193,7 +117,6 @@ export default async function AgendaPage() {
     slotStepMinutes,
     services,
     requested,
-    todayEvents,
     professionals,
     hasAppointments,
     undoable,
@@ -202,11 +125,6 @@ export default async function AgendaPage() {
     getSlotStepMinutes(clinicId),
     listActiveServices(clinicId),
     listRequestedFrom(clinicId, now),
-    listAppointmentsInRange(
-      clinicId,
-      { from: startsAt, to: endsAt, includeCancelled: false },
-      now,
-    ),
     listActiveProfessionals(clinicId),
     clinicHasAppointments(clinicId),
     latestUndoableImport(clinicId, now),
@@ -288,23 +206,14 @@ export default async function AgendaPage() {
         businessHours={toBusinessHours(days)}
         canCreate={hasServices}
         showProfessional={professionals.length > 1}
-        headerAction={
-          <Button asChild variant="outline">
-            <Link href="/admin/agenda/importar">
-              <Icon name="phone" size={18} className="size-[18px]" />
-              Importar do celular
-            </Link>
-          </Button>
-        }
-        summary={
-          <>
-            {hasAppointments ? null : <ImportHighlight />}
-            <AgendaSummary today={todayEvents} waiting={requested.length} />
-          </>
+        importHref="/admin/agenda/importar"
+        requests={
+          <RequestsButton items={toRequestedListItems(requested, now)} />
         }
         notice={
-          asaasNotice || servicesNotice || undoable ? (
+          !hasAppointments || asaasNotice || servicesNotice || undoable ? (
             <div className="grid gap-3">
+              {hasAppointments ? null : <ImportHighlight />}
               {undoable ? (
                 <UndoShortcut
                   importId={undoable.id}
@@ -316,13 +225,6 @@ export default async function AgendaPage() {
               {servicesNotice}
             </div>
           ) : null
-        }
-        aside={
-          <AgendaSidePanel
-            now={now}
-            requested={requested}
-            today={todayEvents}
-          />
         }
       />
     </div>

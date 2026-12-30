@@ -229,6 +229,13 @@
   }
 }
 
+/* The agenda's appointment panel, from the right on a computer. */
+@keyframes sheet-side {
+  from {
+    transform: translateX(100%);
+  }
+}
+
 @keyframes sheet-fade {
   from {
     opacity: 0;

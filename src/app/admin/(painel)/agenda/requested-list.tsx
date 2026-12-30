@@ -8,7 +8,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 
 import { changeStatusAction } from "./actions";
-import { useAgendaRefresh } from "./agenda-refresh";
+import { useAgenda } from "./agenda-refresh";
 
 export type RequestedListItem = {
   id: string;
@@ -23,7 +23,7 @@ const STATUS_ERROR = "Não foi possível mudar o status. Tente novamente.";
 // Recusar asks once more before cancelling.
 export function RequestedList({ items }: { items: RequestedListItem[] }) {
   const router = useRouter();
-  const refreshCalendar = useAgendaRefresh();
+  const { refresh: refreshCalendar, open } = useAgenda();
   const [refusing, setRefusing] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState("");
@@ -91,7 +91,20 @@ export function RequestedList({ items }: { items: RequestedListItem[] }) {
                   </div>
                   <Link
                     href={`/admin/agenda/${item.id}` as Route}
-                    className="shrink-0 rounded-md px-1 text-sm font-semibold text-primary underline-offset-4 outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                    onClick={(event) => {
+                      // A new tab (ctrl, cmd, shift) still gets the page.
+                      if (
+                        !open ||
+                        event.ctrlKey ||
+                        event.metaKey ||
+                        event.shiftKey
+                      ) {
+                        return;
+                      }
+                      event.preventDefault();
+                      open(item.id);
+                    }}
+                    className="-my-2 -mr-2 inline-flex min-h-11 shrink-0 items-center rounded-md px-3 text-sm font-semibold text-primary underline-offset-4 outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50"
                   >
                     Ver
                     <span className="sr-only">

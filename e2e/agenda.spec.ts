@@ -76,9 +76,15 @@ function calendar() {
   return page.getByRole("region", { name: "Agenda" });
 }
 
-// The view switcher above the calendar.
-function views() {
-  return page.getByRole("group", { name: "Visualização" });
+// The menu above the calendar, named after the view in use.
+function options() {
+  return page.getByRole("button", { name: /^Opções da agenda/ });
+}
+
+async function pickView(label: string) {
+  await options().click();
+  await page.getByRole("menuitemradio", { name: label, exact: true }).click();
+  await expect(options()).toContainText(label);
 }
 
 async function setServiceActive(active: boolean) {
@@ -114,14 +120,20 @@ test.describe("agenda", () => {
     await expect(
       page.getByRole("button", { name: "Hoje", exact: true }),
     ).toBeVisible();
-    for (const label of ["Dia", "Mês", "Lista"]) {
-      await expect(
-        views().getByRole("button", { name: label, exact: true }),
-      ).toBeVisible();
-    }
+    await options().click();
+    await expect(page.getByRole("menuitemradio")).toHaveText([
+      "Dia",
+      "Semana",
+      "Mês",
+      "Lista",
+    ]);
     await expect(
-      views().getByRole("button", { name: "Semana", exact: true }),
-    ).toHaveAttribute("aria-pressed", "true");
+      page.getByRole("menuitemradio", { name: "Semana" }),
+    ).toBeChecked();
+    await expect(
+      page.getByRole("menuitem", { name: "Avisar clientes de amanhã" }),
+    ).toHaveAttribute("href", "/admin/agenda/avisos");
+    await page.keyboard.press("Escape");
     await expect(calendar().locator(".fc-timegrid")).toBeVisible();
   });
 
@@ -134,14 +146,11 @@ test.describe("agenda", () => {
       await expect(event).toHaveClass(/fc-status-confirmed/);
       await expect(event).toHaveClass(/fc-event-draggable/);
       await expect(event).toHaveClass(/fc-event-resizable/);
-      await expect(
-        page.getByRole("complementary", { name: "Resumo da agenda" }),
-      ).toContainText("Fixture");
     });
     await page.goto("/admin/agenda");
   });
 
-  test("Confirmar and Recusar answer requests from the side panel", async () => {
+  test("Confirmar and Recusar answer requests above the calendar", async () => {
     const PATIENT_ID = "00000000-0000-4000-8000-0000000000a3";
     const CONFIRM_ID = "00000000-0000-4000-8000-0000000000a4";
     const REFUSE_ID = "00000000-0000-4000-8000-0000000000a5";
@@ -179,7 +188,8 @@ test.describe("agenda", () => {
       await expect(nav.getByRole("link", { name: "Agenda" })).toContainText(
         "2 aguardando confirmação",
       );
-      const panel = page.getByRole("region", {
+      await page.getByRole("button", { name: "2 pedidos" }).click();
+      const panel = page.getByRole("dialog", {
         name: "Aguardando confirmação",
       });
       const items = panel.getByRole("listitem");
@@ -208,6 +218,9 @@ test.describe("agenda", () => {
       await expect(nav.getByRole("link", { name: "Agenda" })).not.toContainText(
         "aguardando",
       );
+      // Nothing waiting: once closed, the button is gone.
+      await page.keyboard.press("Escape");
+      await expect(page.getByRole("button", { name: /pedido/ })).toHaveCount(0);
 
       const { rows } = await client.query(
         `SELECT id, status, cancellation_reason FROM appointments
@@ -233,10 +246,7 @@ test.describe("agenda", () => {
   });
 
   test("the list view shows the empty text", async () => {
-    await views().getByRole("button", { name: "Lista", exact: true }).click();
-    await expect(
-      views().getByRole("button", { name: "Lista", exact: true }),
-    ).toHaveAttribute("aria-pressed", "true");
+    await pickView("Lista");
     await expect(calendar().getByText("Nenhum atendimento")).toBeVisible();
   });
 
@@ -282,18 +292,14 @@ test.describe("agenda", () => {
       await expect(page.getByText("Não foi possível carregar")).toHaveCount(0);
     };
 
-    const month = views().getByRole("button", { name: "Mês", exact: true });
     const thisMonth = today.startOf("month");
-    await expectMonthLoad(thisMonth, () => month.click());
-    await expect(month).toHaveAttribute("aria-pressed", "true");
+    await expectMonthLoad(thisMonth, () => pickView("Mês"));
     await expectMonthLoad(thisMonth.plus({ months: 1 }), () =>
       page.getByRole("button", { name: "Próximo mês" }).click(),
     );
     await page.unroute("**/admin/agenda");
 
-    const day = views().getByRole("button", { name: "Dia", exact: true });
-    await day.click();
-    await expect(day).toHaveAttribute("aria-pressed", "true");
+    await pickView("Dia");
     await expect(calendar().locator(".fc-timegrid")).toBeVisible();
     await expect(page.getByText("Não foi possível carregar")).toHaveCount(0);
   });
@@ -302,12 +308,12 @@ test.describe("agenda", () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/admin/agenda");
     await expect(calendar().locator(".fc-timegrid")).toBeVisible();
+    await options().click();
+    await expect(page.getByRole("menuitemradio")).toHaveText(["Dia", "Lista"]);
     await expect(
-      views().getByRole("button", { name: "Dia", exact: true }),
-    ).toHaveAttribute("aria-pressed", "true");
-    await expect(
-      views().getByRole("button", { name: "Semana", exact: true }),
-    ).toHaveCount(0);
+      page.getByRole("menuitemradio", { name: "Dia" }),
+    ).toBeChecked();
+    await page.keyboard.press("Escape");
     await page.setViewportSize({ width: 1280, height: 720 });
   });
 
@@ -592,6 +598,41 @@ test.describe("agenda", () => {
       await expect(page.getByText("12:00–12:50")).toBeVisible();
     });
 
+    test("a click opens the panel, which moves it without leaving the agenda", async () => {
+      await showTargetWeek();
+      await firstEvent().click();
+      const panel = page.getByRole("dialog", { name: PATIENT.name });
+      await expect(panel.getByText("12:00–12:50")).toBeVisible();
+      await expect(page).toHaveURL(/\/admin\/agenda$/);
+      await expect(
+        panel.getByRole("link", { name: "WhatsApp" }),
+      ).toHaveAttribute("href", /phone=5548999990042/);
+
+      const move = async (time: string) => {
+        await panel.getByRole("button", { name: "Remarcar" }).click();
+        await panel.getByLabel("Horário", { exact: true }).fill(time);
+        await panel
+          .getByRole("button", { name: "Salvar novo horário" })
+          .click();
+      };
+      await move("14:00");
+      await expect(panel.getByText("14:00–14:50")).toBeVisible();
+      // The page behind the panel is hidden from assistive tech while it is open.
+      await page.keyboard.press("Escape");
+      await expect(firstEvent()).toContainText("14:00");
+      await firstEvent().click();
+
+      // Outside business hours it asks first, as a drag does.
+      await move("12:00");
+      await expect(panel.getByText("Fora do expediente.")).toBeVisible();
+      await panel.getByRole("button", { name: "Remarcar mesmo assim" }).click();
+      await expect(panel.getByText("12:00–12:50")).toBeVisible();
+
+      await page.keyboard.press("Escape");
+      await expect(panel).toHaveCount(0);
+      await expect(firstEvent()).toContainText("12:00");
+    });
+
     test("a drop on another appointment is refused and goes back", async () => {
       await sql(
         `INSERT INTO patients (id, clinic_id, name, name_normalized, phone)
@@ -643,7 +684,10 @@ test.describe("agenda", () => {
 
       await showTargetWeek();
       await expect(firstEvent()).toHaveCount(0);
-      await page.getByLabel("Mostrar cancelados").check();
+      await options().click();
+      await page
+        .getByRole("menuitemcheckbox", { name: "Mostrar cancelados" })
+        .click();
       await expect(firstEvent()).toBeVisible();
       await expect(firstEvent()).toHaveClass(/fc-status-cancelled/);
     });

@@ -34,13 +34,25 @@ import {
   type ReactNode,
 } from "react";
 
+import { Icon } from "@/components/icon";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { STATUS_LABELS, type Status } from "@/modules/appointments/fields";
 import type { Warning } from "@/modules/appointments/rules";
 import { CLINIC_TIME_ZONE } from "@/modules/schedule/time";
 
 import { loadCalendarAction, rescheduleAction } from "./actions";
-import { AgendaRefreshContext } from "./agenda-refresh";
+import { AgendaContext } from "./agenda-refresh";
+import { AppointmentPanel } from "./appointment-panel";
 import { depositHoldLabel } from "./status-badge";
 
 export type BusinessHoursInterval = {
@@ -116,12 +128,16 @@ const DAY_MONTH = "d 'de' LLLL";
 const DAY_MONTH_YEAR = "d 'de' LLLL 'de' yyyy";
 
 // "1 a 7 de novembro de 2026", "26 de outubro a 1 de novembro de 2026",
-// "novembro de 2026" or "terça-feira, 3 de novembro de 2026". `end` is
+// "novembro de 2026" or "terça-feira, 3 de novembro" (plus another year). `end` is
 // exclusive, as FullCalendar gives it.
 function formatRange(view: ViewName, start: Date, end: Date): string {
   const first = inClinicZone(start);
   if (view === "dayGridMonth") return first.toFormat("LLLL 'de' yyyy");
-  if (view === "timeGridDay") return first.toFormat(`cccc, ${DAY_MONTH_YEAR}`);
+  if (view === "timeGridDay") {
+    // This year goes without saying: the date fits one line on a phone.
+    const thisYear = first.hasSame(inClinicZone(new Date()), "year");
+    return first.toFormat(`cccc, ${thisYear ? DAY_MONTH : DAY_MONTH_YEAR}`);
+  }
   const last = inClinicZone(end).minus({ days: 1 });
   const lastText = last.toFormat(DAY_MONTH_YEAR);
   if (!first.hasSame(last, "year")) {
@@ -157,9 +173,10 @@ function renderDayHeader(arg: DayHeaderContentArg) {
   );
 }
 
-// Name on the first line, "service · status" on the second (plus "Online"
-// for a booking made through the clinic link). The hidden time
-// and separator keep the text starting like the title for screen readers.
+// Name on the first line, the service on the second. The color tells the
+// status; completed and missed also get a mark, and the status and "Online"
+// stay in the text for screen readers. The hidden time and separator keep the
+// text starting like the title.
 // A block is a hatched card: "Bloqueado" over its title.
 function renderEvent(arg: EventContentArg) {
   if (arg.view.type.startsWith("list")) return true;
@@ -199,13 +216,39 @@ function renderEvent(arg: EventContentArg) {
   return (
     <span className="agenda-event">
       {arg.timeText ? <span className="sr-only">{arg.timeText} </span> : null}
-      <strong className="agenda-event-name">{patientLabel}</strong>
+      <strong className="agenda-event-name">
+        {patientLabel}
+        {status === "completed" || status === "no_show" ? (
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="3.2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+            className="agenda-event-mark"
+          >
+            <path
+              d={
+                status === "completed"
+                  ? "m5 13 4.5 4.5L19 7"
+                  : "M6 6l12 12M18 6 6 18"
+              }
+            />
+          </svg>
+        ) : null}
+      </strong>
       <span className="sr-only"> · </span>
       <span className="agenda-event-service">
         {serviceLabel}
         {professionalName ? ` · ${professionalName}` : ""}
-        {statusText}
-        {online ? " · Online" : ""}
+        {depositMinutesLeft !== undefined ? (
+          statusText
+        ) : (
+          <span className="sr-only">{statusText}</span>
+        )}
+        {online ? <span className="sr-only"> · Online</span> : null}
       </span>
     </span>
   );
@@ -251,10 +294,9 @@ export function AgendaCalendar({
   businessHours,
   canCreate,
   showProfessional = false,
-  headerAction,
-  summary,
+  importHref,
+  requests,
   notice,
-  aside,
   readOnly,
 }: {
   slotMinTime: string;
@@ -264,12 +306,11 @@ export function AgendaCalendar({
   canCreate: boolean;
   // More than one active professional: each event names hers.
   showProfessional?: boolean;
-  // A secondary button next to "Novo agendamento".
-  headerAction?: ReactNode;
-  // The day's counts, shown under the header.
-  summary?: ReactNode;
+  // "Importar do celular", in the options menu.
+  importHref?: Route;
+  // The button for the requests waiting for an answer.
+  requests?: ReactNode;
   notice?: ReactNode;
-  aside?: ReactNode;
   // Just the grid, opened on that date, with nothing to drag or click.
   // highlightImportId marks the events that import created.
   readOnly?: { initialDate: string; highlightImportId?: string };
@@ -283,6 +324,8 @@ export function AgendaCalendar({
   const [busy, setBusyState] = useState(false);
   const [view, setView] = useState<ViewName | null>(null);
   const [rangeTitle, setRangeTitle] = useState("");
+  // The appointment open in the side panel.
+  const [openId, setOpenId] = useState<string | null>(null);
   // Mirrors of busy/pending for FullCalendar callbacks, updated in the same
   // handler as the state so a second drop right after the first sees them.
   const busyRef = useRef(false);
@@ -482,7 +525,7 @@ export function AgendaCalendar({
   function handleEventClick(info: EventClickArg) {
     info.jsEvent.preventDefault();
     if (info.event.display === "background") return;
-    router.push(`/admin/agenda/${info.event.id}` as Route);
+    setOpenId(info.event.id);
   }
 
   function api() {
@@ -538,18 +581,21 @@ export function AgendaCalendar({
   }
 
   return (
-    <div className="grid gap-5">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div className="grid gap-0.5">
-          <h1 className="font-heading text-[32px] leading-tight font-extrabold [font-stretch:78%] md:text-[44px] md:leading-none">
+    <div className="grid gap-3 md:gap-4">
+      {/* Phone: title and buttons on one line, the arrows and requests below. */}
+      <header className="flex flex-wrap items-center gap-x-2.5 gap-y-3">
+        <div className="mr-auto grid min-w-0 flex-1 md:flex-none">
+          <h1 className="font-heading text-[28px] leading-none font-extrabold [font-stretch:78%] md:text-[36px]">
             Agenda
             <span aria-hidden="true" className="corte-dot">
               .
             </span>
           </h1>
-          <p className="min-h-[1.45em] text-muted-foreground">{rangeTitle}</p>
+          <p className="min-h-[1.45em] text-sm text-muted-foreground">
+            {rangeTitle}
+          </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="order-last flex w-full items-center justify-between gap-2.5 md:order-none md:w-auto">
           <div className="flex gap-1">
             <Button
               type="button"
@@ -583,62 +629,85 @@ export function AgendaCalendar({
               <ChevronIcon direction="right" />
             </Button>
           </div>
-          <div
-            role="group"
-            aria-label="Visualização"
-            className="flex h-11 gap-1 rounded-xl bg-muted p-1"
-          >
-            {visibleViews.map((item) => {
-              const active = view === item.name;
-              return (
-                <button
-                  key={item.name}
-                  type="button"
-                  aria-pressed={active}
-                  disabled={!ready}
-                  onClick={() => api()?.changeView(item.name)}
-                  className={
-                    active
-                      ? "h-9 rounded-lg bg-card px-3.5 text-sm font-bold text-primary shadow-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
-                      : "h-9 rounded-lg px-3.5 text-sm font-semibold text-muted-foreground outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
-                  }
-                >
-                  {item.label}
-                </button>
-              );
-            })}
-          </div>
-          {headerAction}
+          <AgendaContext value={{ refresh: refetch, open: setOpenId }}>
+            {requests}
+          </AgendaContext>
+        </div>
+        <div className="flex items-center gap-2">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                type="button"
+                variant="outline"
+                className="gap-1.5 bg-card px-4"
+                disabled={!ready}
+              >
+                <span className="sr-only">Opções da agenda: </span>
+                {VIEWS.find((item) => item.name === view)?.label ?? "Exibir"}
+                <Icon name="chevronRight" className="size-4 rotate-90" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent
+              align="end"
+              className="min-w-56 rounded-xl p-1.5"
+            >
+              <DropdownMenuRadioGroup
+                aria-label="Visualização"
+                value={view ?? undefined}
+                onValueChange={(name) => api()?.changeView(name)}
+              >
+                {visibleViews.map((item) => (
+                  <DropdownMenuRadioItem
+                    key={item.name}
+                    value={item.name}
+                    className="min-h-11 rounded-lg"
+                  >
+                    {item.label}
+                  </DropdownMenuRadioItem>
+                ))}
+              </DropdownMenuRadioGroup>
+              <DropdownMenuSeparator />
+              {/* The day before is when reminders go out: the queue opens on
+                  tomorrow. */}
+              <DropdownMenuItem asChild className="min-h-11 rounded-lg pl-8">
+                <Link href="/admin/agenda/avisos">
+                  Avisar clientes de amanhã
+                </Link>
+              </DropdownMenuItem>
+              {importHref ? (
+                <DropdownMenuItem asChild className="min-h-11 rounded-lg pl-8">
+                  <Link href={importHref}>Importar do celular</Link>
+                </DropdownMenuItem>
+              ) : null}
+              <DropdownMenuCheckboxItem
+                className="min-h-11 rounded-lg"
+                checked={includeCancelled}
+                onCheckedChange={(checked) => {
+                  // The new source reloads every event from the server, which
+                  // also drops an undecided move.
+                  if (pendingRef.current) setMessage("Remarcação desfeita.");
+                  setPending(null);
+                  setIncludeCancelled(checked);
+                }}
+              >
+                Mostrar cancelados
+              </DropdownMenuCheckboxItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
           {canCreate ? (
             <Button asChild>
               <Link href={"/admin/agenda/novo" as Route}>
                 <PlusIcon />
-                Novo agendamento
+                <span>
+                  Novo<span className="max-md:sr-only"> agendamento</span>
+                </span>
               </Link>
             </Button>
           ) : null}
         </div>
       </header>
 
-      {summary}
-
       {notice}
-
-      <label className="-my-2 flex h-11 w-fit items-center gap-2 text-sm text-muted-foreground">
-        <input
-          type="checkbox"
-          className="size-4 accent-primary"
-          checked={includeCancelled}
-          onChange={(event) => {
-            // The new source reloads every event from the server, which
-            // also drops an undecided move.
-            if (pendingRef.current) setMessage("Remarcação desfeita.");
-            setPending(null);
-            setIncludeCancelled(event.target.checked);
-          }}
-        />
-        Mostrar cancelados
-      </label>
 
       {pending ? (
         <div className="grid gap-3 rounded-lg border border-status-requested-border bg-status-requested p-4 text-status-requested-foreground">
@@ -672,74 +741,76 @@ export function AgendaCalendar({
         {message}
       </p>
 
-      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_18rem]">
-        <section aria-label="Agenda" className={sectionClass}>
-          {isDesktop === null ? (
-            <div
-              aria-hidden="true"
-              className="h-[480px] animate-pulse rounded-2xl bg-muted"
-            />
-          ) : (
-            <FullCalendar
-              // Switching between phone and desktop rebuilds the calendar
-              // with the matching default view and drag settings.
-              key={isDesktop ? "desktop" : "phone"}
-              ref={calendarRef}
-              plugins={[
-                dayGridPlugin,
-                timeGridPlugin,
-                listPlugin,
-                interactionPlugin,
-                luxonPlugin,
-              ]}
-              locale={ptBrLocale}
-              timeZone={CLINIC_TIME_ZONE}
-              firstDay={1}
-              initialView={isDesktop ? "timeGridWeek" : "timeGridDay"}
-              // The header and toolbar above drive the calendar.
-              headerToolbar={false}
-              footerToolbar={false}
-              height="auto"
-              allDaySlot={false}
-              noEventsText="Nenhum atendimento neste período."
-              nowIndicator
-              slotMinTime={slotMinTime}
-              slotMaxTime={slotMaxTime}
-              slotDuration={slotStep}
-              snapDuration={slotStep}
-              slotLabelFormat={TIME_FORMAT}
-              eventTimeFormat={TIME_FORMAT}
-              dayHeaderContent={renderDayHeader}
-              eventContent={renderEvent}
-              // Filled blocks in the month view too, not dots.
-              eventDisplay="block"
-              // Up to a 30-minute appointment: name and service on one line.
-              eventShortHeight={40}
-              businessHours={businessHours}
-              editable={isDesktop && !busy && pending === null}
-              eventAllow={allowMove}
-              datesSet={handleDatesSet}
-              events={loadEvents}
-              dateClick={handleDateClick}
-              eventClick={handleEventClick}
-              eventDrop={handleMove}
-              eventResize={handleMove}
-            />
-          )}
-          <ul aria-label="Legenda" className="agenda-legend">
-            {LEGEND.map((item) => (
-              <li key={item.status}>
-                <span
-                  aria-hidden="true"
-                  className={`fc-status-${item.status}`}
-                />
-                {item.label}
-              </li>
-            ))}
-          </ul>
-        </section>
-        <AgendaRefreshContext value={refetch}>{aside}</AgendaRefreshContext>
-      </div>
+      <section aria-label="Agenda" className={sectionClass}>
+        {isDesktop === null ? (
+          <div
+            aria-hidden="true"
+            className="h-[480px] animate-pulse rounded-2xl bg-muted"
+          />
+        ) : (
+          <FullCalendar
+            // Switching between phone and desktop rebuilds the calendar
+            // with the matching default view and drag settings.
+            key={isDesktop ? "desktop" : "phone"}
+            ref={calendarRef}
+            plugins={[
+              dayGridPlugin,
+              timeGridPlugin,
+              listPlugin,
+              interactionPlugin,
+              luxonPlugin,
+            ]}
+            locale={ptBrLocale}
+            timeZone={CLINIC_TIME_ZONE}
+            firstDay={1}
+            initialView={isDesktop ? "timeGridWeek" : "timeGridDay"}
+            // The header and toolbar above drive the calendar.
+            headerToolbar={false}
+            footerToolbar={false}
+            height="auto"
+            allDaySlot={false}
+            noEventsText="Nenhum atendimento neste período."
+            nowIndicator
+            slotMinTime={slotMinTime}
+            slotMaxTime={slotMaxTime}
+            slotDuration={slotStep}
+            snapDuration={slotStep}
+            slotLabelFormat={TIME_FORMAT}
+            eventTimeFormat={TIME_FORMAT}
+            dayHeaderContent={renderDayHeader}
+            eventContent={renderEvent}
+            // Filled blocks in the month view too, not dots.
+            eventDisplay="block"
+            // Up to a 30-minute appointment: the compact block.
+            eventShortHeight={40}
+            businessHours={businessHours}
+            editable={isDesktop && !busy && pending === null}
+            eventAllow={allowMove}
+            datesSet={handleDatesSet}
+            events={loadEvents}
+            dateClick={handleDateClick}
+            eventClick={handleEventClick}
+            eventDrop={handleMove}
+            eventResize={handleMove}
+          />
+        )}
+        <ul aria-label="Legenda" className="agenda-legend">
+          {LEGEND.map((item) => (
+            <li key={item.status}>
+              <span aria-hidden="true" className={`fc-status-${item.status}`} />
+              {item.label}
+            </li>
+          ))}
+        </ul>
+      </section>
+      {openId ? (
+        <AppointmentPanel
+          key={openId}
+          id={openId}
+          onClose={() => setOpenId(null)}
+          onChanged={refetch}
+        />
+      ) : null}
     </div>
   );
 }

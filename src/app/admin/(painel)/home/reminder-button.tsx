@@ -1,5 +1,7 @@
 "use client";
 
+import type { ReactNode } from "react";
+
 import { markRemindedAction } from "../agenda/avisos/actions";
 
 // The "WhatsApp" shortcut of the "Próxima" card: opens the conversation with
@@ -9,11 +11,13 @@ export function ReminderButton({
   href,
   appointmentId,
   mark,
+  icon,
   className,
 }: {
   href: string;
   appointmentId: string;
   mark: boolean;
+  icon?: ReactNode;
   className: string;
 }) {
   return (
@@ -27,6 +31,7 @@ export function ReminderButton({
         if (mark) void markRemindedAction(appointmentId).catch(() => {});
       }}
     >
+      {icon}
       WhatsApp
     </a>
   );

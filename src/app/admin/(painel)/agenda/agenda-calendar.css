@@ -228,6 +228,15 @@
   flex-shrink: 0;
 }
 
+/* Completed and missed: a small mark after the name, never color alone. */
+.agenda-calendar .agenda-event-mark {
+  display: inline-block;
+  width: 0.75rem;
+  height: 0.75rem;
+  margin-left: 0.25rem;
+  vertical-align: -0.0625rem;
+}
+
 /* Short appointments: name and service on one line. */
 
 .agenda-calendar .fc .fc-timegrid-event-short .fc-event-main {
@@ -280,6 +289,16 @@
     .fc-timegrid-event:not(.fc-timegrid-event-short)
     .agenda-event-service {
     -webkit-line-clamp: 1;
+  }
+}
+
+/* Half an hour is tall enough for two tight lines. */
+@container (min-height: 30px) {
+  .agenda-calendar .fc-timegrid-event-short .agenda-event {
+    flex-direction: column;
+    gap: 0;
+    font-size: 0.75rem;
+    line-height: 1.2;
   }
 }
 
