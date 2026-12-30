@@ -36,6 +36,7 @@ export default async function NewPatientPage({
       </h1>
       <PatientForm
         mode="create"
+        person={vocabulary(clinic.businessType).person}
         voltar={backToAgenda ? "agenda" : undefined}
         inicio={slot}
       />

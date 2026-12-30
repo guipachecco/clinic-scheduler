@@ -49,9 +49,11 @@ const EMPTY: PatientFormInput = {
 
 const SAVE_ERROR = "Não foi possível salvar. Tente novamente.";
 
-type Props =
+// `person`: how this business calls her ("paciente", "cliente").
+type Props = { person: string } & (
   | { mode: "create"; voltar?: "agenda"; inicio?: string }
-  | { mode: "edit"; id: string; defaults: PatientFormInput };
+  | { mode: "edit"; id: string; defaults: PatientFormInput }
+);
 
 type PatientFormApi = UseFormReturn<
   PatientFormInput,
@@ -198,7 +200,7 @@ export function PatientForm(props: Props) {
   }
 
   const idle =
-    props.mode === "edit" ? "Salvar alterações" : "Cadastrar paciente";
+    props.mode === "edit" ? "Salvar alterações" : `Cadastrar ${props.person}`;
   const referralError = errors.referralSource?.message;
   const notesError = errors.notes?.message;
 
@@ -336,7 +338,7 @@ export function PatientForm(props: Props) {
       {existingId ? (
         <div role="alert" className="grid gap-1 text-sm">
           <p className="text-destructive">
-            Já existe um paciente com estes dados.
+            Já existe um {props.person} com estes dados.
           </p>
           <Link
             href={`/admin/pacientes/${existingId}` as Route}
@@ -405,7 +407,13 @@ export function PatientForm(props: Props) {
           {isSubmitting ? "Salvando..." : idle}
         </Button>
         <Button asChild variant="outline">
-          <Link href="/admin/pacientes">Voltar à lista</Link>
+          {props.mode === "edit" ? (
+            <Link href={`/admin/pacientes/${props.id}` as Route}>
+              Voltar à ficha
+            </Link>
+          ) : (
+            <Link href="/admin/pacientes">Voltar à lista</Link>
+          )}
         </Button>
       </div>
     </form>

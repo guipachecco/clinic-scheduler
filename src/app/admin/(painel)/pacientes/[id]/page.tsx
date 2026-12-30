@@ -2,33 +2,24 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { Avatar, clientPhotoSrc } from "@/components/avatar";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { availableTemplates } from "@/modules/anamnesis/template";
+import { listPatientAppointments } from "@/modules/appointments/appointments";
 import { moduleActive, requireAdmin } from "@/modules/auth/session";
-import {
-  ageOn,
-  formatStoredCpf,
-  formatStoredPhone,
-  isMinor,
-  todayInClinic,
-  type PatientFormInput,
-} from "@/modules/patients/fields";
+import { getPatientLoyalty } from "@/modules/clinic-page/panel";
+import { listSales } from "@/modules/finance/sales";
 import { listPendingLinks } from "@/modules/patients/links";
 import { getPatient } from "@/modules/patients/patients";
 
-import { formatDate } from "../format";
-import { PatientForm } from "../patient-form";
 import { PendingLinkNotice } from "../pending-link-notice";
 
 import { Anamneses } from "./anamneses";
-import { AnonymizeForm } from "./anonymize-form";
 import { AppointmentHistory } from "./appointment-history";
 import { Evolucoes } from "./evolucoes";
 import { HealthAlerts } from "./health-alerts";
 import { PatientFinance } from "./patient-finance";
-import { PatientLoyalty } from "./patient-loyalty";
+import { LoyaltyPrize } from "./patient-loyalty";
+import { ProfileCard } from "./profile-card";
 import { Timeline, timelineFilterOf } from "./timeline";
 
 // No patient data in the title: it would reach the browser history.
@@ -51,6 +42,10 @@ export default async function PatientPage({
   const { id } = await params;
   const patient = await getPatient(clinicId, id);
   if (!patient) notFound();
+  const [{ upcoming, past }, sales] = await Promise.all([
+    listPatientAppointments(clinicId, patient.id),
+    financeOn ? listSales(clinicId, { patientId: patient.id }) : [],
+  ]);
 
   if (patient.anonymizedAt) {
     const anonymizedOn = new Intl.DateTimeFormat("pt-BR", {
@@ -72,9 +67,13 @@ export default async function PatientPage({
           O histórico de agendamentos é mantido.
           {hasAnamnesis ? " As anamneses foram apagadas." : null}
         </p>
-        <AppointmentHistory patientId={patient.id} canSchedule={false} />
+        <AppointmentHistory upcoming={upcoming} past={past} />
         {financeOn ? (
-          <PatientFinance patientId={patient.id} canQuote={false} />
+          <PatientFinance
+            patientId={patient.id}
+            sales={sales}
+            canQuote={false}
+          />
         ) : null}
         <Button asChild variant="outline" className="w-fit">
           <Link href="/admin/pacientes">Voltar à lista</Link>
@@ -86,111 +85,60 @@ export default async function PatientPage({
   const pendingLinks = (await listPendingLinks(clinicId)).filter(
     (link) => link.existingId === patient.id,
   );
-  const today = todayInClinic();
-  const defaults: PatientFormInput = {
-    name: patient.name,
-    nickname: patient.nickname ?? "",
-    cpf: formatStoredCpf(patient.cpf),
-    rg: patient.rg ?? "",
-    phone: formatStoredPhone(patient.phone),
-    landlinePhone: formatStoredPhone(patient.landlinePhone),
-    email: patient.email ?? "",
-    birthDate: patient.birthDate ?? "",
-    gender: patient.gender ?? "",
-    referralSource: patient.referralSource ?? "",
-    referredBy: patient.referredBy ?? "",
-    notes: patient.notes ?? "",
-    noReturnContact: patient.noReturnContact,
-  };
+  const loyalty = loyaltyOn
+    ? await getPatientLoyalty(clinicId, patient.id)
+    : null;
 
   return (
-    <div className="grid max-w-3xl gap-8">
-      <header className="grid gap-3">
-        <div className="flex items-center gap-4">
-          <Avatar
-            name={patient.name}
-            seed={patient.id}
-            src={patient.photoId ? clientPhotoSrc(patient.photoId) : null}
-            className="size-14 text-lg"
+    <div className="grid items-start gap-6 lg:grid-cols-[19rem_minmax(0,1fr)] lg:gap-8">
+      <div className="lg:sticky lg:top-8">
+        <ProfileCard
+          patient={patient}
+          lastVisit={
+            past.find((item) => item.status === "completed")?.startsAt ?? null
+          }
+          owedCents={
+            financeOn
+              ? sales.reduce((sum, sale) => sum + sale.outstandingCents, 0)
+              : null
+          }
+          loyalty={loyalty?.enabled ? loyalty : null}
+        />
+      </div>
+
+      <div className="grid min-w-0 gap-8">
+        {loyalty?.enabled && loyalty.prize ? (
+          <LoyaltyPrize patientId={patient.id} reward={loyalty.reward} />
+        ) : null}
+        {patient.notes ? (
+          <p className="rounded-2xl bg-status-requested p-4 text-sm break-words whitespace-pre-line text-status-requested-foreground">
+            <span className="font-semibold">Observações: </span>
+            {patient.notes}
+          </p>
+        ) : null}
+        <HealthAlerts patientId={patient.id} />
+
+        {pendingLinks.map((link) => (
+          <PendingLinkNotice
+            key={link.provisionalId}
+            link={link}
+            showExisting={false}
           />
-          <div className="grid min-w-0 gap-0.5">
-            <h1 className="font-heading text-2xl font-bold tracking-tight break-words md:text-3xl">
-              {patient.name}
-            </h1>
-            {patient.nickname ? (
-              <p className="text-muted-foreground">
-                Apelido: {patient.nickname}
-              </p>
-            ) : null}
-          </div>
-        </div>
-        {patient.phone ? null : <Badge variant="secondary">sem telefone</Badge>}
-        {patient.birthDate ? (
-          <p className="flex flex-wrap items-center gap-2 text-muted-foreground">
-            <span>
-              {ageOn(patient.birthDate, today)} anos (
-              {formatDate(patient.birthDate)})
-            </span>
-            {isMinor(patient.birthDate, today) ? (
-              <span className="rounded-full bg-highlight px-3 py-1 text-sm font-semibold text-highlight-foreground">
-                Menor de idade
-              </span>
-            ) : null}
-          </p>
-        ) : (
-          <p
-            role="status"
-            className="w-fit rounded-lg bg-highlight px-3 py-2 text-sm font-semibold text-highlight-foreground"
-          >
-            Cadastro incompleto: falta a data de nascimento.
-          </p>
-        )}
-      </header>
+        ))}
 
-      <HealthAlerts patientId={patient.id} />
-
-      {pendingLinks.map((link) => (
-        <PendingLinkNotice
-          key={link.provisionalId}
-          link={link}
-          showExisting={false}
-        />
-      ))}
-
-      <section
-        aria-labelledby="dados"
-        className="grid gap-4 rounded-2xl border bg-card p-5 shadow-sm md:p-6"
-      >
-        <h2 id="dados" className="font-heading text-lg font-bold">
-          Dados do cadastro
-        </h2>
-        <PatientForm mode="edit" id={patient.id} defaults={defaults} />
-      </section>
-
-      {hasAnamnesis ? <Anamneses patientId={patient.id} /> : null}
-      {clinicalOn ? <Evolucoes patientId={patient.id} /> : null}
-      {clinicalOn ? (
-        <Timeline
-          patientId={patient.id}
-          filter={timelineFilterOf((await searchParams).linha)}
-        />
-      ) : null}
-      <AppointmentHistory patientId={patient.id} canSchedule />
-      {financeOn ? <PatientFinance patientId={patient.id} canQuote /> : null}
-      {loyaltyOn ? <PatientLoyalty patientId={patient.id} /> : null}
-
-      <details className="rounded-2xl border border-dashed p-4 md:p-6">
-        <summary className="flex h-11 cursor-pointer items-center rounded-md text-sm font-medium text-muted-foreground outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
-          Anonimizar paciente (LGPD)
-        </summary>
-        <div className="mt-4 grid gap-4">
-          <p className="text-sm text-muted-foreground">
-            Use somente quando o próprio paciente pedir a exclusão dos seus
-            dados (pedido do titular, LGPD).
-          </p>
-          <AnonymizeForm id={patient.id} />
-        </div>
-      </details>
+        {hasAnamnesis ? <Anamneses patientId={patient.id} /> : null}
+        {clinicalOn ? <Evolucoes patientId={patient.id} /> : null}
+        {clinicalOn ? (
+          <Timeline
+            patientId={patient.id}
+            filter={timelineFilterOf((await searchParams).linha)}
+          />
+        ) : null}
+        <AppointmentHistory upcoming={upcoming} past={past} />
+        {financeOn ? (
+          <PatientFinance patientId={patient.id} sales={sales} canQuote />
+        ) : null}
+      </div>
     </div>
   );
 }

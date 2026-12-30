@@ -91,13 +91,18 @@ test.describe("pacientes", () => {
 
   test("edits the nickname", async () => {
     await page.goto(patientUrl);
+    await expect(page.getByText("Prefere contato à tarde.")).toBeVisible();
+    await page.getByRole("link", { name: "Editar cadastro" }).click();
+    await expect(page).toHaveURL(`${patientUrl}/editar`);
     await page.getByLabel("Apelido").fill("Pacu");
     await page.getByRole("button", { name: "Salvar alterações" }).click();
-    await expect(page.getByText("Apelido: Pacu")).toBeVisible();
     await expect(page.getByText("Alterações salvas.")).toBeVisible();
     await expect(page.getByText("Não foi possível salvar")).not.toBeVisible();
     await page.reload();
     await expect(page.getByLabel("Apelido")).toHaveValue("Pacu");
+    await page.getByRole("link", { name: "Voltar à ficha" }).click();
+    await expect(page).toHaveURL(patientUrl);
+    await expect(page.getByText("Apelido: Pacu")).toBeVisible();
   });
 
   test("a duplicate WhatsApp and name links to the existing record", async () => {
@@ -139,6 +144,13 @@ test.describe("pacientes", () => {
 
   test("the record shows stored values formatted", async () => {
     await page.goto(patientUrl);
+    await expect(page.getByText(PATIENT.phone)).toBeVisible();
+    await expect(page.getByRole("link", { name: "WhatsApp" })).toHaveAttribute(
+      "href",
+      `https://wa.me/55${PATIENT.phone.replace(/\D/g, "")}`,
+    );
+    await expect(page.getByText("Nenhum horário marcado.")).toBeVisible();
+    await page.goto(`${patientUrl}/editar`);
     await expect(page.getByLabel("WhatsApp")).toHaveValue(PATIENT.phone);
   });
 
@@ -170,14 +182,14 @@ test.describe("pacientes", () => {
   });
 
   test("anonymizing is optional, tucked in a closed section", async () => {
-    await page.goto(patientUrl);
+    await page.goto(`${patientUrl}/editar`);
     const summary = page.getByText("Anonimizar paciente (LGPD)");
     await expect(summary).toBeVisible();
     await expect(page.getByLabel(/Digite ANONIMIZAR/)).toBeHidden();
   });
 
   test("anonymizing needs the exact confirmation word and keeps the record", async () => {
-    await page.goto(patientUrl);
+    await page.goto(`${patientUrl}/editar`);
     await page.getByText("Anonimizar paciente (LGPD)").click();
     const button = page.getByRole("button", { name: "Anonimizar paciente" });
     await expect(button).toBeDisabled();
@@ -201,11 +213,17 @@ test.describe("pacientes", () => {
     await expect(page.getByText("Anonimizar paciente (LGPD)")).toHaveCount(0);
 
     await page.goto("/admin/pacientes");
-    await expect(page.getByLabel("Mostrar anonimizados")).not.toBeChecked();
+    const anonymized = page.getByRole("menuitemcheckbox", {
+      name: "Mostrar anonimizados",
+    });
+    await page.getByRole("button", { name: "Filtrar" }).click();
+    await expect(anonymized).not.toBeChecked();
+    await page.keyboard.press("Escape");
     await expect(
       page.getByRole("link", { name: /Paciente anonimizado/ }),
     ).toHaveCount(0);
-    await page.getByLabel("Mostrar anonimizados").check();
+    await page.getByRole("button", { name: "Filtrar" }).click();
+    await anonymized.click();
     const row = page.getByRole("link", { name: /Paciente anonimizado/ });
     await expect(row).toBeVisible();
     await expect(row.getByText("Anonimizado", { exact: true })).toBeVisible();

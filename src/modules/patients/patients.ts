@@ -81,6 +81,9 @@ export type PatientListItem = {
   birthDate: string | null;
   anonymizedAt: Date | null;
   photoId: string | null;
+  // Her next booking and her latest completed visit.
+  nextAt: Date | null;
+  lastAt: Date | null;
 };
 
 // nameNormalized carries the sort-key value (see SORT_KEY), which for an
@@ -429,8 +432,9 @@ export async function searchPatients(
     );
   }
 
-  const rows = await inClinic(clinicId, (tx) =>
-    tx
+  const now = new Date();
+  const { rows, visits } = await inClinic(clinicId, async (tx) => {
+    const rows = await tx
       .select({
         id: patients.id,
         name: patients.name,
@@ -445,8 +449,34 @@ export async function searchPatients(
       .leftJoin(userPhotos, eq(userPhotos.userId, patients.userId))
       .where(and(...conditions))
       .orderBy(asc(SORT_KEY), asc(patients.id))
-      .limit(PAGE_SIZE + 1),
-  );
+      .limit(PAGE_SIZE + 1);
+    if (rows.length === 0) return { rows, visits: [] };
+    const visits = await tx
+      .select({
+        patientId: appointments.patientId,
+        nextAt:
+          sql<Date | null>`min(${appointments.startsAt}) filter (where ${gte(appointments.startsAt, now)} and ${inArray(appointments.status, ["requested", "confirmed"])})`.mapWith(
+            appointments.startsAt,
+          ),
+        lastAt:
+          sql<Date | null>`max(${appointments.startsAt}) filter (where ${lt(appointments.startsAt, now)} and ${eq(appointments.status, "completed")})`.mapWith(
+            appointments.startsAt,
+          ),
+      })
+      .from(appointments)
+      .where(
+        and(
+          eq(appointments.clinicId, clinicId),
+          inArray(
+            appointments.patientId,
+            rows.map((row) => row.id),
+          ),
+        ),
+      )
+      .groupBy(appointments.patientId);
+    return { rows, visits };
+  });
+  const visitsOf = new Map(visits.map((row) => [row.patientId, row]));
 
   const page = rows.slice(0, PAGE_SIZE);
   const last = page[page.length - 1];
@@ -460,6 +490,8 @@ export async function searchPatients(
       birthDate: row.birthDate,
       anonymizedAt: row.anonymizedAt,
       photoId: row.photoId,
+      nextAt: visitsOf.get(row.id)?.nextAt ?? null,
+      lastAt: visitsOf.get(row.id)?.lastAt ?? null,
     })),
     ...(hasMore && last
       ? { next: { nameNormalized: last.sortKey, id: last.id } }

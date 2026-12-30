@@ -104,7 +104,8 @@ test("lists the return, calls her on WhatsApp and shows the value", async ({
     .route("https://api.whatsapp.com/**", (route) => route.abort());
   await signInToPanel(page, TEST_ADMIN_RETURNS);
   await page.goto("/admin/pacientes");
-  await page.getByRole("link", { name: "Retornos" }).click();
+  await page.getByRole("button", { name: "Filtrar" }).click();
+  await page.getByRole("menuitem", { name: "Retornos" }).click();
   await expect(page).toHaveURL(/\/admin\/pacientes\/retornos$/);
 
   await expect(
@@ -141,7 +142,7 @@ test("lists the return, calls her on WhatsApp and shows the value", async ({
 
 test("no contact takes her out of the list", async ({ page }) => {
   await signInToPanel(page, TEST_ADMIN_RETURNS);
-  await page.goto(`/admin/pacientes/${DUE_ID}`);
+  await page.goto(`/admin/pacientes/${DUE_ID}/editar`);
   await page.getByLabel("Não quer receber contato de retorno").check();
   await page.getByRole("button", { name: "Salvar alterações" }).click();
   await expect(page.getByText("Alterações salvas.")).toBeVisible();
@@ -156,8 +157,9 @@ test("no contact takes her out of the list", async ({ page }) => {
 test("without the clinical module there is no Retornos", async ({ page }) => {
   await signInToPanel(page, TEST_ADMIN_PATIENTS);
   await page.goto("/admin/pacientes");
-  await expect(page.getByRole("link", { name: "Sumidas" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Retornos" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Filtrar" }).click();
+  await expect(page.getByRole("menuitem", { name: "Sumidas" })).toBeVisible();
+  await expect(page.getByRole("menuitem", { name: "Retornos" })).toHaveCount(0);
   const response = await page.goto("/admin/pacientes/retornos");
   expect(response?.status()).toBe(404);
 });
