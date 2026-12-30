@@ -1,46 +1,83 @@
 import Link from "next/link";
 
+import { Icon } from "@/components/icon";
 import { cn } from "@/lib/utils";
-import type { DayItem, FreeInterval } from "@/modules/dashboard/day";
-import { CLINIC_TIME_ZONE } from "@/modules/schedule/time";
+import type { DayItem } from "@/modules/dashboard/day";
 
 import { StatusBadge } from "../agenda/status-badge";
 
-// The day wording for each status.
-const LABELS: Record<DayItem["status"], string> = {
-  requested: "Pedido",
-  confirmed: "Confirmado",
-  completed: "Concluído",
-  no_show: "Faltou",
-  cancelled: "Desmarcado",
-};
+function Row({
+  item,
+  time,
+  isNext = false,
+}: {
+  item: DayItem;
+  time: string;
+  isNext?: boolean;
+}) {
+  const done = item.status === "completed";
+  const cancelled = item.status === "cancelled";
+  return (
+    <li className="relative">
+      <Link
+        href={`/admin/agenda/${item.id}`}
+        className="flex min-h-16 items-center gap-3 rounded-2xl py-2 pr-3 transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+      >
+        <span
+          className={cn(
+            "w-13 shrink-0 text-right font-heading font-extrabold tabular-nums",
+            (done || cancelled) && "text-muted-foreground",
+          )}
+        >
+          {time}
+        </span>
+        <span
+          aria-hidden="true"
+          className={cn(
+            "relative z-10 grid size-6 shrink-0 place-content-center rounded-full border-2 border-input bg-background [&_svg]:size-3.5 [&_svg]:stroke-[3]",
+            done && "border-primary bg-primary text-primary-foreground",
+            isNext && "border-highlight bg-highlight",
+          )}
+        >
+          {done ? <Icon name="check" /> : null}
+        </span>
+        <span className="grid min-w-0 flex-1">
+          <span
+            className={cn(
+              "truncate font-semibold",
+              done && "text-muted-foreground",
+              cancelled && "text-muted-foreground line-through",
+            )}
+          >
+            {item.patientName}
+            {done ? <span className="sr-only"> (concluído)</span> : null}
+          </span>
+          <span className="truncate text-sm text-muted-foreground">
+            {item.serviceName}
+          </span>
+        </span>
+        {item.status === "requested" || item.status === "no_show" ? (
+          <StatusBadge
+            status={item.status}
+            label={item.status === "requested" ? "Pedido" : "Faltou"}
+            className="shrink-0 px-2.5 py-0.5 text-xs"
+          />
+        ) : null}
+      </Link>
+    </li>
+  );
+}
 
-type Row =
-  | { at: number; item: DayItem; gap?: undefined }
-  | { at: number; gap: FreeInterval; item?: undefined };
-
-// The ordered list of a day's appointments, shared by Início and the phone
-// agenda. Each row opens the appointment; cancelled ones are dimmed. With
-// `free` and `date`, dashed free-interval rows are interleaved in time order.
+// Início's timeline of today. Each row opens the appointment; the cancelled
+// ones stay folded under the list.
 export function DayList({
   items,
-  free = [],
-  date,
-  highlightId = null,
-  zone = CLINIC_TIME_ZONE,
-  label = "Atendimentos de hoje",
+  nextId,
+  zone,
 }: {
   items: DayItem[];
-  // Free intervals shown between the appointments. Each links to a new
-  // appointment on `date` (yyyy-MM-dd) at its start; ignored without `date`.
-  free?: FreeInterval[];
-  date?: string;
-  // Kept for callers that already pass it; times are shown in the clinic zone.
-  now?: Date;
-  highlightId?: string | null;
-  // Clinic time zone for the times shown.
-  zone?: string;
-  label?: string;
+  nextId: string | null;
+  zone: string;
 }) {
   const time = new Intl.DateTimeFormat("pt-BR", {
     timeZone: zone,
@@ -48,66 +85,43 @@ export function DayList({
     minute: "2-digit",
     hourCycle: "h23",
   });
-  const rows: Row[] = [
-    ...items.map((item): Row => ({ at: item.startsAt.getTime(), item })),
-    ...(date ? free : []).map((gap): Row => ({ at: gap.start.getTime(), gap })),
-  ].sort((a, b) => a.at - b.at);
-
+  const active = items.filter((item) => item.status !== "cancelled");
+  const cancelled = items.filter((item) => item.status === "cancelled");
   return (
-    <ol aria-label={label} className="grid gap-2">
-      {rows.map(({ item, gap }) =>
-        gap ? (
-          <li key={`free-${gap.start.getTime()}`}>
-            <Link
-              href={`/admin/agenda/novo?inicio=${date}T${time.format(gap.start)}`}
-              className="flex min-h-12 items-center rounded-xl border border-dashed bg-card/60 px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-            >
-              Livre das {time.format(gap.start)} às {time.format(gap.end)} ·
-              tocar para agendar
-            </Link>
-          </li>
-        ) : (
-          <li key={item.id}>
-            <Link
-              href={`/admin/agenda/${item.id}`}
-              className={cn(
-                "flex min-h-14 items-center gap-3 rounded-xl border bg-card px-3 py-2.5 shadow-xs transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
-                item.id === highlightId && "border-2 border-brand",
-                item.status === "cancelled" && "opacity-60",
-              )}
-            >
-              <span className="w-12 shrink-0 text-sm font-extrabold text-brand tabular-nums dark:text-foreground">
-                {time.format(item.startsAt)}
-              </span>
-              <span className="grid min-w-0 flex-1">
-                <span
-                  className={cn(
-                    "truncate text-sm font-semibold",
-                    item.status === "cancelled" && "line-through",
-                  )}
-                >
-                  {item.patientName}
-                </span>
-                <span className="truncate text-xs text-muted-foreground">
-                  {item.serviceName} · {item.durationMinutes} min
-                </span>
-              </span>
-              <span className="flex shrink-0 flex-col items-end gap-1">
-                <StatusBadge
-                  status={item.status}
-                  label={LABELS[item.status]}
-                  className="px-2.5 py-0.5 text-xs"
-                />
-                {item.online ? (
-                  <span className="rounded-full bg-highlight px-2 py-0.5 text-[11px] font-bold text-highlight-foreground">
-                    Site
-                  </span>
-                ) : null}
-              </span>
-            </Link>
-          </li>
-        ),
-      )}
-    </ol>
+    <div className="grid gap-2">
+      {active.length > 0 ? (
+        <ol
+          aria-label="Atendimentos de hoje"
+          className="relative before:absolute before:inset-y-8 before:left-[75px] before:w-0.5 before:bg-border"
+        >
+          {active.map((item) => (
+            <Row
+              key={item.id}
+              item={item}
+              time={time.format(item.startsAt)}
+              isNext={item.id === nextId}
+            />
+          ))}
+        </ol>
+      ) : null}
+      {cancelled.length > 0 ? (
+        <details>
+          <summary className="inline-flex min-h-11 cursor-pointer items-center rounded-lg text-sm font-semibold text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
+            {cancelled.length === 1
+              ? "1 desmarcado"
+              : `${cancelled.length} desmarcados`}
+          </summary>
+          <ul aria-label="Desmarcados de hoje">
+            {cancelled.map((item) => (
+              <Row
+                key={item.id}
+                item={item}
+                time={time.format(item.startsAt)}
+              />
+            ))}
+          </ul>
+        </details>
+      ) : null}
+    </div>
   );
 }

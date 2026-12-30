@@ -774,6 +774,7 @@ describe("cash", () => {
     expect(summary).toMatchObject({
       receivedTodayCents: 15000,
       receivedMonthCents: 15000,
+      receivedMonthByDay: { [TODAY]: 15000 },
       spentMonthCents: 8000,
       balanceMonthCents: 7000,
       overdueCount: 1,

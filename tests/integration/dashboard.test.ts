@@ -13,8 +13,8 @@ import {
 } from "@/db/schema";
 import {
   getDayAgenda,
+  getDayCounts,
   getPanelHome,
-  getWeekMarks,
 } from "@/modules/dashboard/dashboard";
 import { daySummary } from "@/modules/dashboard/day";
 
@@ -326,21 +326,30 @@ describe("getDayAgenda", () => {
   });
 });
 
-describe("getWeekMarks", () => {
-  it("marks only days with non-cancelled appointments", async () => {
-    expect(await getWeekMarks(clinicId, "2026-11-10", 4)).toEqual([
+describe("getDayCounts", () => {
+  it("counts each day, leaving cancelled appointments out", async () => {
+    const days = await getDayCounts(clinicId, "2026-11-10", 4);
+    expect(days.map((d) => d.date)).toEqual([
       "2026-11-10",
       "2026-11-11",
+      "2026-11-12",
       "2026-11-13",
     ]);
+    expect(days.map((d) => d.count > 0)).toEqual([true, true, false, true]);
+    // The same number the day's own summary shows, no-shows aside.
+    const agenda = await getDayAgenda(clinicId, "2026-11-10");
+    expect(days[0]!.count).toBe(
+      agenda.items.filter((i) => i.status !== "cancelled").length,
+    );
   });
 
-  it("never marks another clinic's days", async () => {
-    expect(await getWeekMarks(otherId, "2026-11-12", 3)).toEqual([]);
-    expect(await getWeekMarks(otherId, "2026-11-10", 3)).toEqual([
-      "2026-11-10",
-      "2026-11-11",
-    ]);
+  it("never counts another clinic's days", async () => {
+    const busy = async (from: string) =>
+      (await getDayCounts(otherId, from, 3))
+        .filter((d) => d.count > 0)
+        .map((d) => d.date);
+    expect(await busy("2026-11-12")).toEqual([]);
+    expect(await busy("2026-11-10")).toEqual(["2026-11-10", "2026-11-11"]);
   });
 });
 

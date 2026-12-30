@@ -36,10 +36,13 @@ export function HomeHeader({
         </span>
       )}
       <div className="min-w-0 flex-1">
-        <h1 className="font-heading text-xl leading-tight font-bold tracking-tight">
+        <h1 className="font-heading text-2xl leading-none font-extrabold tracking-tight break-words [font-stretch:78%] md:text-[44px]">
           {greeting}, {firstName}
+          <span aria-hidden="true" className="corte-dot">
+            .
+          </span>
         </h1>
-        <p className="text-sm text-muted-foreground">{dateLabel}</p>
+        <p className="mt-1 text-sm text-muted-foreground">{dateLabel}</p>
       </div>
       {alerts > 0 ? (
         <Link

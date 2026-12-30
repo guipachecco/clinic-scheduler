@@ -7,7 +7,7 @@ import { QUOTE_STATUS_LABELS } from "@/modules/finance/fields";
 import { listQuotes, type QuoteStatus } from "@/modules/finance/quotes";
 import { todayLocal } from "@/modules/schedule/time";
 
-import { FinanceTabs, formatDay, money, PageTitle } from "../ui";
+import { FinanceTabs, formatDay, money, PageTitle, QuotesOrSales } from "../ui";
 
 export const metadata: Metadata = { title: "Orçamentos" };
 
@@ -31,13 +31,14 @@ export default async function QuotesPage({
   const quotes = await listQuotes(clinicId, { today, status: filter });
 
   return (
-    <div className="grid gap-6">
+    <div className="grid max-w-5xl gap-6">
       <PageTitle title="Orçamentos">
         <Button asChild>
           <Link href="/admin/financeiro/orcamentos/novo">Novo orçamento</Link>
         </Button>
       </PageTitle>
       <FinanceTabs current="/admin/financeiro/orcamentos" />
+      <QuotesOrSales current="quotes" />
 
       <nav aria-label="Filtrar por status" className="flex flex-wrap gap-2">
         {FILTERS.map((f) => (

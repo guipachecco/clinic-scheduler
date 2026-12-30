@@ -29,7 +29,7 @@ import {
   type FreeInterval,
 } from "./day";
 
-// Data for the owner's panel: one day's agenda, the week's marks and the
+// Data for the owner's panel: one day's agenda, the week's counts and the
 // home summary. Every function takes the clinicId from the session.
 
 const MINUTE = 60_000;
@@ -181,12 +181,12 @@ export async function getDayAgenda(
   };
 }
 
-// Local dates in [from, from + days) with at least one non-cancelled appointment.
-export async function getWeekMarks(
+// Appointments (cancelled left out) of each local date in [from, from + days).
+export async function getDayCounts(
   clinicId: string,
   from: string,
   days: number,
-): Promise<string[]> {
+): Promise<{ date: string; count: number }[]> {
   const zone = await getClinicTimezone(clinicId);
   const last = DateTime.fromISO(from, { zone })
     .plus({ days: days - 1 })
@@ -206,10 +206,17 @@ export async function getWeekMarks(
         ),
       ),
   );
-  const marks = new Set(
-    rows.map((r) => DateTime.fromJSDate(r.startsAt, { zone }).toISODate()!),
-  );
-  return [...marks].sort();
+  const counts = new Map<string, number>();
+  for (const row of rows) {
+    const date = DateTime.fromJSDate(row.startsAt, { zone }).toISODate()!;
+    counts.set(date, (counts.get(date) ?? 0) + 1);
+  }
+  return Array.from({ length: days }, (_, index) => {
+    const date = DateTime.fromISO(from, { zone })
+      .plus({ days: index })
+      .toISODate()!;
+    return { date, count: counts.get(date) ?? 0 };
+  });
 }
 
 export async function getPanelHome(
@@ -223,6 +230,7 @@ export async function getPanelHome(
   alerts: number;
   birthdays: number;
   pendingLinks: Awaited<ReturnType<typeof listPendingLinks>>;
+  week: { date: string; count: number }[];
 }> {
   const zone = await getClinicTimezone(clinicId);
   const date = DateTime.fromJSDate(now, { zone }).toISODate()!;
@@ -244,10 +252,11 @@ export async function getPanelHome(
     nextDayFirst = row ? toItem(row) : null;
   }
 
-  const [links, requested, birthdays] = await Promise.all([
+  const [links, requested, birthdays, week] = await Promise.all([
     listPendingLinks(clinicId),
     countRequestedFrom(clinicId, now),
     listBirthdays(clinicId, now),
+    getDayCounts(clinicId, date, 7),
   ]);
 
   return {
@@ -258,5 +267,6 @@ export async function getPanelHome(
     alerts: links.length + requested,
     birthdays: birthdays.items.length,
     pendingLinks: links,
+    week,
   };
 }

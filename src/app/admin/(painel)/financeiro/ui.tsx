@@ -1,7 +1,7 @@
 import type { Route } from "next";
 import Link from "next/link";
 
-import { Icon, type IconName } from "@/components/icon";
+import { Icon } from "@/components/icon";
 import { PageHeader } from "@/components/page-header";
 import { cn } from "@/lib/utils";
 import { asaasEnabled } from "@/modules/asaas/accounts";
@@ -27,11 +27,9 @@ export function formatDay(date: string | null): string {
 
 const TABS = [
   { href: "/admin/financeiro", label: "Resumo" },
-  { href: "/admin/financeiro/mes", label: "Resumo do mês" },
-  { href: "/admin/financeiro/orcamentos", label: "Orçamentos" },
-  { href: "/admin/financeiro/vendas", label: "Vendas" },
-  { href: "/admin/financeiro/receber", label: "A receber" },
   { href: "/admin/financeiro/caixa", label: "Caixa" },
+  { href: "/admin/financeiro/receber", label: "A receber" },
+  { href: "/admin/financeiro/orcamentos", label: "Orçamentos" },
   { href: "/admin/financeiro/despesas", label: "Despesas" },
   { href: "/admin/financeiro/mercado-pago", label: "Mercado Pago" },
   { href: "/admin/financeiro/sinal-pix", label: "Sinal por Pix" },
@@ -40,7 +38,6 @@ const TABS = [
 // Off with the sales module: creating quotes and the lists built on them.
 const SALES_TABS: readonly string[] = [
   "/admin/financeiro/orcamentos",
-  "/admin/financeiro/vendas",
   "/admin/financeiro/receber",
 ];
 
@@ -67,7 +64,7 @@ export async function FinanceTabs({
               href={tab.href as Route}
               aria-current={tab.href === current ? "page" : undefined}
               className={cn(
-                "inline-flex h-10 items-center rounded-lg px-3 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                "inline-flex h-10 items-center rounded-lg px-2 text-[13px] font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring sm:px-3 sm:text-sm",
                 tab.href === current
                   ? "bg-primary text-primary-foreground"
                   : "bg-muted text-foreground hover:bg-muted/70",
@@ -132,85 +129,178 @@ export function PageTitle({
   return <PageHeader title={title}>{children}</PageHeader>;
 }
 
-const ICON_TONES = {
-  blue: "bg-primary text-primary-foreground",
-  pink: "bg-brand-accent text-brand-accent-foreground",
-  muted: "bg-muted text-muted-foreground",
-  alert: "bg-destructive text-destructive-foreground",
-} as const;
-
-export function Stat({
-  label,
-  value,
-  hint,
-  tone = "default",
-  icon,
-  iconTone = "muted",
-}: {
-  label: string;
-  value: string;
-  hint?: string;
-  tone?: "default" | "alert";
-  icon?: IconName;
-  iconTone?: keyof typeof ICON_TONES;
-}) {
-  return (
-    <div className="grid content-start gap-1 rounded-2xl border bg-card p-5 shadow-sm md:p-6">
-      {icon ? (
-        <span
-          className={cn(
-            "mb-2 inline-flex size-9 items-center justify-center rounded-xl",
-            ICON_TONES[tone === "alert" ? "alert" : iconTone],
-          )}
-        >
-          <Icon name={icon} className="size-5" />
-        </span>
-      ) : null}
-      <p className="text-sm text-muted-foreground">{label}</p>
-      <p
-        className={cn(
-          "font-heading text-2xl font-bold tabular-nums",
-          tone === "alert" && "text-destructive",
-        )}
-      >
-        {value}
-      </p>
-      {hint ? <p className="text-sm text-muted-foreground">{hint}</p> : null}
-    </div>
-  );
-}
-
-// The figure a screen is about, in Zemana yellow (the month's balance).
-export function HighlightStat({
+// The figure a screen is about: the month's result, with what makes it up.
+export function MoneyHero({
   label,
   value,
   details,
+  children,
 }: {
   label: string;
   value: string;
-  details?: { label: string; value: string }[];
+  details: { label: string; value: string }[];
+  children?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-highlight p-5 text-highlight-foreground">
-      <div className="grid gap-1">
-        <p className="text-sm font-semibold">{label}</p>
-        <p className="font-heading text-3xl font-extrabold tabular-nums md:text-4xl">
-          {value}
-        </p>
-      </div>
-      {details && details.length > 0 ? (
-        <dl className="grid gap-1 text-sm font-semibold sm:text-right">
+    <div
+      className={cn(
+        "corte-hero grid gap-6 rounded-3xl p-5 md:p-7",
+        children && "lg:grid-cols-2 lg:gap-10",
+      )}
+    >
+      <div className="grid content-between gap-6">
+        <div className="grid gap-2">
+          <p className="font-semibold text-white/75">{label}</p>
+          <p className="font-heading text-5xl leading-none font-extrabold tracking-tight text-highlight [font-stretch:78%] tabular-nums md:text-6xl">
+            {value}
+          </p>
+        </div>
+        <dl className="flex flex-wrap gap-x-8 gap-y-3">
           {details.map((detail) => (
-            <div key={detail.label} className="flex gap-2 sm:justify-end">
-              <dt>{detail.label}</dt>
-              <dd className="tabular-nums">{detail.value}</dd>
+            <div key={detail.label}>
+              <dt className="text-sm text-white/75">{detail.label}</dt>
+              <dd className="font-heading text-lg font-bold tabular-nums">
+                {detail.value}
+              </dd>
             </div>
           ))}
         </dl>
-      ) : null}
+      </div>
+      {children}
     </div>
   );
 }
+
+// One line of money. With an `action` the line opens to show it, so reversing
+// or cancelling is never one stray tap away.
+export function EntryRow({
+  title,
+  subtitle,
+  amount,
+  tone = "default",
+  action,
+}: {
+  title: React.ReactNode;
+  subtitle: string;
+  amount: string;
+  tone?: "default" | "out" | "cancelled";
+  action?: React.ReactNode;
+}) {
+  const line = (
+    <>
+      <span className="grid min-w-0 flex-1">
+        <span
+          className={cn(
+            "font-medium break-words",
+            tone === "cancelled" && "text-muted-foreground line-through",
+          )}
+        >
+          {title}
+        </span>
+        <span className="text-sm break-words text-muted-foreground">
+          {subtitle}
+        </span>
+      </span>
+      <span
+        className={cn(
+          "shrink-0 font-semibold tabular-nums",
+          tone === "out" && "text-destructive",
+          tone === "cancelled" && "text-muted-foreground line-through",
+        )}
+      >
+        {amount}
+      </span>
+    </>
+  );
+  const lineClass = "flex min-h-14 items-center gap-3 py-2";
+  if (!action) return <div className={cn(lineClass, "pr-8")}>{line}</div>;
+  return (
+    <details className="group/row">
+      <summary
+        className={cn(
+          lineClass,
+          "cursor-pointer list-none rounded-lg outline-none hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden",
+        )}
+      >
+        {line}
+        <Icon
+          name="chevronRight"
+          className="size-5 shrink-0 text-muted-foreground transition-transform group-open/row:rotate-90"
+        />
+      </summary>
+      <div className="flex justify-end pb-3">{action}</div>
+    </details>
+  );
+}
+
+// "‹ Janeiro de 2027 ›". No way forward from `lastMonth`.
+export function MonthNav({
+  path,
+  month,
+  lastMonth,
+}: {
+  path: string;
+  month: ReturnType<typeof monthRange>;
+  lastMonth?: string;
+}) {
+  const arrow =
+    "inline-flex size-11 items-center justify-center rounded-lg outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-5";
+  return (
+    <nav
+      aria-label="Mês"
+      className="flex w-full items-center justify-between rounded-xl border bg-card sm:w-72"
+    >
+      <Link
+        href={`${path}?mes=${month.prev}` as Route}
+        aria-label="Mês anterior"
+        className={arrow}
+      >
+        <Icon name="chevronRight" className="rotate-180" />
+      </Link>
+      <p className="font-semibold first-letter:uppercase">{month.label}</p>
+      {month.month === lastMonth ? (
+        <span className="size-11" />
+      ) : (
+        <Link
+          href={`${path}?mes=${month.next}` as Route}
+          aria-label="Próximo mês"
+          className={arrow}
+        >
+          <Icon name="chevronRight" />
+        </Link>
+      )}
+    </nav>
+  );
+}
+
+// Quotes and the sales they became: one tab, two lists.
+export function QuotesOrSales({ current }: { current: "quotes" | "sales" }) {
+  return (
+    <nav
+      aria-label="Orçamentos e vendas"
+      className="flex w-full rounded-xl bg-muted p-1 sm:w-72"
+    >
+      {(
+        [
+          ["quotes", "/admin/financeiro/orcamentos", "Orçamentos"],
+          ["sales", "/admin/financeiro/vendas", "Vendas"],
+        ] as const
+      ).map(([key, href, label]) => (
+        <Link
+          key={key}
+          href={href}
+          aria-current={key === current ? "page" : undefined}
+          className="inline-flex h-10 flex-1 items-center justify-center rounded-lg text-sm font-semibold text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring aria-[current=page]:bg-card aria-[current=page]:text-foreground aria-[current=page]:shadow-sm"
+        >
+          {label}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+// Noon, so the calendar leaf shows the same day in the clinic's zone.
+export const dayDate = (date: string) => new Date(`${date}T12:00:00-03:00`);
 
 // Month boundaries for a "YYYY-MM" string (or the month of `today`).
 export function monthRange(month: string | undefined, today: string) {

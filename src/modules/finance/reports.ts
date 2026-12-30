@@ -48,6 +48,10 @@ export type Receivable = {
 
 const tz = CLINIC_TIME_ZONE;
 
+// Money in and its reversals; the rest are expenses and their cancellations.
+export const isIncome = (entry: Pick<CashEntry, "kind">) =>
+  entry.kind !== "expense" && entry.kind !== "expense_cancellation";
+
 // Cash entries with a date in [from, to), ordered by date.
 export async function listCash(
   clinicId: string,
@@ -202,6 +206,8 @@ export type FinanceSummary = {
   receivedTodayCents: number;
   receivedMonthCents: number;
   receivedMonthByMethod: { methodName: string; amountCents: number }[];
+  // Net money in of each day with entries, for the chart.
+  receivedMonthByDay: Record<string, number>;
   spentMonthCents: number;
   balanceMonthCents: number;
   overdueCount: number;
@@ -219,15 +225,11 @@ export async function financeSummary(
     listCash(clinicId, input.month),
     listReceivables(clinicId, input.today),
   ]);
-  const incoming = cash.filter(
-    (entry) =>
-      entry.kind === "payment" ||
-      entry.kind === "reversal" ||
-      entry.kind === "receipt" ||
-      entry.kind === "receipt_reversal",
-  );
+  const incoming = cash.filter(isIncome);
   const byMethod = new Map<string, number>();
+  const byDay: Record<string, number> = {};
   for (const entry of incoming) {
+    byDay[entry.date] = (byDay[entry.date] ?? 0) + entry.amountCents;
     byMethod.set(
       entry.methodName,
       (byMethod.get(entry.methodName) ?? 0) + entry.amountCents,
@@ -255,6 +257,7 @@ export async function financeSummary(
     receivedMonthByMethod: [...byMethod.entries()].map(
       ([methodName, amountCents]) => ({ methodName, amountCents }),
     ),
+    receivedMonthByDay: byDay,
     spentMonthCents,
     balanceMonthCents: receivedMonthCents - spentMonthCents,
     overdueCount: overdue.length,

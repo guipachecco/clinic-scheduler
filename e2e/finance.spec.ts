@@ -90,6 +90,9 @@ test.describe("financeiro", () => {
       page.getByRole("heading", { name: "Financeiro", level: 1 }),
     ).toBeVisible();
     await expect(page.getByText("Entrou hoje")).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Para receber" }),
+    ).toBeVisible();
   });
 
   test("creates a quote with the service price filled in", async () => {
@@ -161,6 +164,7 @@ test.describe("financeiro", () => {
 
   test("records an expense", async () => {
     await page.goto("/admin/financeiro/despesas");
+    await page.getByText("Nova despesa").click();
     await page.getByLabel("Valor").fill("80,00");
     await page
       .getByLabel("Descrição (opcional)")
@@ -209,6 +213,9 @@ test.describe("financeiro", () => {
       .getByRole("listitem")
       .filter({ hasText: `${SERVICE} · ${PATIENT}` });
     await expect(row).toContainText("+ R$ 120,00");
+    // Hidden until the line is opened.
+    await expect(row.getByRole("button", { name: "Estornar" })).toBeHidden();
+    await row.getByText("+ R$ 120,00").click();
     await row.getByRole("button", { name: "Estornar" }).click();
     const reverse = page.getByRole("alertdialog", {
       name: "Estornar este recebimento?",
@@ -243,7 +250,12 @@ test.describe("financeiro", () => {
 
   test("the financial pages do not scroll sideways on a phone", async () => {
     await page.setViewportSize({ width: 360, height: 800 });
-    for (const path of ["/admin/financeiro", "/admin/financeiro/caixa"]) {
+    for (const path of [
+      "/admin/financeiro",
+      "/admin/financeiro/caixa",
+      "/admin/financeiro/receber",
+      "/admin/financeiro/despesas",
+    ]) {
       await page.goto(path);
       const width = await page.evaluate(
         () => document.documentElement.scrollWidth,

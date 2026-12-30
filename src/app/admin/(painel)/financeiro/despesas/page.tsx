@@ -1,6 +1,8 @@
-import type { Metadata, Route } from "next";
-import Link from "next/link";
+import type { Metadata } from "next";
 
+import { Icon } from "@/components/icon";
+import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { requireModule } from "@/modules/auth/session";
 import {
   listExpenseCategories,
@@ -9,7 +11,16 @@ import {
 import { listPaymentMethods } from "@/modules/finance/sales";
 import { todayLocal } from "@/modules/schedule/time";
 
-import { FinanceTabs, formatDay, money, monthRange, PageTitle } from "../ui";
+import { DateBlock } from "../../date-block";
+import {
+  dayDate,
+  EntryRow,
+  FinanceTabs,
+  money,
+  MonthNav,
+  monthRange,
+  PageTitle,
+} from "../ui";
 
 import { CancelExpenseButton, ExpenseForm } from "./expense-forms";
 
@@ -34,70 +45,65 @@ export default async function ExpensesPage({
     .reduce((sum, e) => sum + e.amountCents, 0);
 
   return (
-    <div className="grid gap-6">
+    <div className="grid max-w-5xl gap-6">
       <PageTitle title="Despesas" />
       <FinanceTabs current="/admin/financeiro/despesas" />
 
-      <section
-        aria-labelledby="nova-despesa"
-        className="grid gap-3 rounded-2xl border bg-card p-5 shadow-sm md:p-6"
-      >
-        <h2 id="nova-despesa" className="font-heading text-lg font-bold">
+      <details className="group rounded-2xl open:border open:bg-card open:p-5 md:open:p-6">
+        <summary
+          className={cn(
+            buttonVariants(),
+            "cursor-pointer list-none [&::-webkit-details-marker]:hidden",
+          )}
+        >
+          <Icon name="plus" />
           Nova despesa
-        </h2>
-        <ExpenseForm categories={categories} methods={methods} today={today} />
-      </section>
+        </summary>
+        <div className="pt-5">
+          <ExpenseForm
+            categories={categories}
+            methods={methods}
+            today={today}
+          />
+        </div>
+      </details>
 
-      <nav aria-label="Mês" className="flex flex-wrap items-center gap-3">
-        <Link
-          href={`/admin/financeiro/despesas?mes=${month.prev}` as Route}
-          className="rounded-lg border px-3 py-2 text-sm"
-        >
-          ← Mês anterior
-        </Link>
-        <p className="font-medium first-letter:uppercase">
-          {month.label} · {money(total)}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <MonthNav path="/admin/financeiro/despesas" month={month} />
+        <p className="text-muted-foreground">
+          Saiu no mês{" "}
+          <span className="font-heading text-xl font-extrabold text-foreground tabular-nums">
+            {money(total)}
+          </span>
         </p>
-        <Link
-          href={`/admin/financeiro/despesas?mes=${month.next}` as Route}
-          className="rounded-lg border px-3 py-2 text-sm"
-        >
-          Próximo mês →
-        </Link>
-      </nav>
+      </div>
 
       {expenses.length === 0 ? (
         <p className="text-muted-foreground">Nenhuma despesa neste mês.</p>
       ) : (
-        <ul className="grid gap-2">
+        <ul className="divide-y rounded-2xl border bg-card px-3 sm:px-4">
           {expenses.map((e) => (
-            <li
-              key={e.id}
-              className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border bg-card px-4 py-3"
-            >
-              <span
-                className={
-                  e.cancelledAt
-                    ? "min-w-0 break-words text-muted-foreground line-through"
-                    : "min-w-0 break-words"
-                }
-              >
-                {formatDay(e.spentOn)} · {e.categoryName}
-                {e.description ? ` · ${e.description}` : ""}{" "}
-                <span className="text-muted-foreground">· {e.methodName}</span>
-              </span>
-              <span className="flex flex-wrap items-center gap-2">
-                <span className="font-semibold tabular-nums">
-                  {money(e.amountCents)}
-                </span>
-                {e.cancelledAt ? (
-                  <span className="text-sm text-muted-foreground">
-                    Cancelada: {e.cancellationReason}
-                  </span>
-                ) : (
-                  <CancelExpenseButton id={e.id} />
-                )}
-              </span>
+            <li key={e.id} className="flex items-start gap-3 py-2">
+              <DateBlock date={dayDate(e.spentOn)} className="mt-1" />
+              <div className="min-w-0 flex-1">
+                <EntryRow
+                  title={e.description || e.categoryName}
+                  subtitle={[
+                    e.description ? e.categoryName : null,
+                    e.methodName,
+                    e.cancelledAt ? `Cancelada: ${e.cancellationReason}` : null,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                  amount={money(e.amountCents)}
+                  tone={e.cancelledAt ? "cancelled" : "default"}
+                  action={
+                    e.cancelledAt ? undefined : (
+                      <CancelExpenseButton id={e.id} />
+                    )
+                  }
+                />
+              </div>
             </li>
           ))}
         </ul>
