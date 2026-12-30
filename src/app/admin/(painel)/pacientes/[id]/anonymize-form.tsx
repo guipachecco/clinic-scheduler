@@ -12,7 +12,7 @@ import { anonymizePatientAction } from "../actions";
 
 const CONFIRMATION = "ANONIMIZAR";
 
-export function AnonymizeForm({ id }: { id: string }) {
+export function AnonymizeForm({ id, person }: { id: string; person: string }) {
   const router = useRouter();
   const [typed, setTyped] = useState("");
   const [pending, setPending] = useState(false);
@@ -59,7 +59,7 @@ export function AnonymizeForm({ id }: { id: string }) {
         disabled={typed !== CONFIRMATION || pending}
         className="sm:w-fit"
       >
-        {pending ? "Anonimizando..." : "Anonimizar paciente"}
+        {pending ? "Anonimizando..." : `Anonimizar ${person}`}
       </Button>
     </form>
   );

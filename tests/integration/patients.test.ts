@@ -426,6 +426,8 @@ describe("searchPatients", () => {
       birthDate: "1990-05-10",
       anonymizedAt: null,
       photoId: null,
+      nextAt: null,
+      lastAt: null,
     });
   });
 
@@ -434,6 +436,23 @@ describe("searchPatients", () => {
     expect(
       (await searchPatients(CLINIC, { term: "zeze" })).items.map((i) => i.id),
     ).toEqual([id]);
+  });
+
+  it("brings the next booking and the latest completed visit", async () => {
+    const day = 24 * 60 * 60_000;
+    const at = (days: number) => new Date(Date.now() + days * day);
+    const id = await created();
+    await addAppointment(id, at(-20), "completed");
+    const last = at(-10);
+    await addAppointment(id, last, "completed");
+    await addAppointment(id, at(-5), "cancelled");
+    await addAppointment(id, at(3), "cancelled");
+    const next = at(6);
+    await addAppointment(id, next, "requested");
+    await addAppointment(id, at(9), "confirmed");
+    const { items } = await searchPatients(CLINIC, { term: "" });
+    expect(items).toHaveLength(1);
+    expect(items[0]).toMatchObject({ id, nextAt: next, lastAt: last });
   });
 
   it("finds a nickname with repeated inner spaces", async () => {

@@ -699,7 +699,14 @@ test.describe("agenda", () => {
       await expect(
         section.getByRole("link", { name: /Cancelado/ }),
       ).toHaveAttribute("href", new URL(appointmentUrl).pathname);
-      await section.getByRole("link", { name: "Novo agendamento" }).click();
+      // Cancelled: it comes first in time, but another one is her next.
+      const next = page.getByRole("link", { name: /Próximo horário/ });
+      await expect(next).toBeVisible();
+      await expect(next).not.toHaveAttribute(
+        "href",
+        new URL(appointmentUrl).pathname,
+      );
+      await page.getByRole("link", { name: "Agendar", exact: true }).click();
       await expect(page).toHaveURL(/\/admin\/agenda\/novo\?paciente=/);
       await expect(
         page.getByText(`Paciente: ${PATIENT.name}`, { exact: true }),

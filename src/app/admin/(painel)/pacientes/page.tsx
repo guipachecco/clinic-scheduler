@@ -31,24 +31,13 @@ export default async function PatientsPage() {
   const { items, next } = await searchPatients(clinicId, { term: "" });
 
   return (
-    <div className="grid max-w-5xl gap-6">
+    <div className="grid gap-5">
       <PageHeader
         title={words.People}
         eyebrow={
           items.length > 0 ? countLabel(items.length, !!next, words) : null
         }
       >
-        <Button asChild variant="outline">
-          <Link href="/admin/pacientes/aniversariantes">Aniversariantes</Link>
-        </Button>
-        <Button asChild variant="outline">
-          <Link href="/admin/pacientes/sumidas">Sumidas</Link>
-        </Button>
-        {hasModule(clinic, "clinical") ? (
-          <Button asChild variant="outline">
-            <Link href="/admin/pacientes/retornos">Retornos</Link>
-          </Button>
-        ) : null}
         <Button asChild>
           <Link href="/admin/pacientes/novo">
             <Icon name="plus" />
@@ -56,7 +45,12 @@ export default async function PatientsPage() {
           </Link>
         </Button>
       </PageHeader>
-      <PatientSearch initialItems={items} initialNext={next} />
+      <PatientSearch
+        initialItems={items}
+        initialNext={next}
+        person={words.person}
+        returns={hasModule(clinic, "clinical")}
+      />
     </div>
   );
 }

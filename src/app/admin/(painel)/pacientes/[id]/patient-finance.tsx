@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { requireAdmin, salesActive } from "@/modules/auth/session";
 import { QUOTE_STATUS_LABELS } from "@/modules/finance/fields";
 import { listQuotes } from "@/modules/finance/quotes";
-import { listSales } from "@/modules/finance/sales";
+import type { SaleListItem } from "@/modules/finance/sales";
 import { todayLocal } from "@/modules/schedule/time";
 
 import { money } from "../../financeiro/ui";
@@ -13,18 +13,19 @@ import { money } from "../../financeiro/ui";
 // The patient's quotes and sales, with what is still owed.
 export async function PatientFinance({
   patientId,
+  sales,
   canQuote,
 }: {
   patientId: string;
+  sales: SaleListItem[];
   canQuote: boolean;
 }) {
   const ctx = await requireAdmin();
   const { clinicId } = ctx;
   const salesOn = salesActive(ctx);
-  const [quotes, sales] = await Promise.all([
-    salesOn ? listQuotes(clinicId, { today: todayLocal(), patientId }) : [],
-    listSales(clinicId, { patientId }),
-  ]);
+  const quotes = salesOn
+    ? await listQuotes(clinicId, { today: todayLocal(), patientId })
+    : [];
   const owed = sales.reduce((sum, sale) => sum + sale.outstandingCents, 0);
   const openQuotes = quotes.filter(
     (q) => q.status === "draft" || q.status === "sent",
@@ -48,10 +49,12 @@ export async function PatientFinance({
           </Button>
         ) : null}
       </div>
-      <p>
-        Falta pagar:{" "}
-        <span className="font-semibold tabular-nums">{money(owed)}</span>
-      </p>
+      {owed > 0 ? (
+        <p>
+          Falta pagar:{" "}
+          <span className="font-semibold tabular-nums">{money(owed)}</span>
+        </p>
+      ) : null}
       {sales.length > 0 ? (
         <ul className="grid gap-2">
           {sales.map((sale) => (
@@ -96,7 +99,7 @@ export async function PatientFinance({
         </ul>
       ) : null}
       {sales.length === 0 && openQuotes.length === 0 ? (
-        <p className="text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           {salesOn ? "Nenhum orçamento em aberto nem venda." : "Nenhuma venda."}
         </p>
       ) : null}

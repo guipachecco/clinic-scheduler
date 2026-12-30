@@ -28,6 +28,7 @@ const PATHS = {
       <path d="m10.8 12.2 8.7-8.7M16 7l3 3M14 9l2 2" />
     </>
   ),
+  check: <path d="m5 12.5 4.5 4.5L19 7.5" />,
   chevronRight: <path d="m9 6 6 6-6 6" />,
   arrowIn: (
     <>
