@@ -45,7 +45,7 @@ test.describe("resumo do mês", () => {
   test("mostra de onde entrou o dinheiro do mês", async ({ page }) => {
     await signInToPanel(page, TEST_ADMIN_FINANCE);
     await page.goto("/admin/financeiro");
-    await page.getByRole("link", { name: "Resumo do mês" }).click();
+    await page.getByRole("link", { name: "Ver resumo do mês" }).click();
     await expect(
       page.getByRole("heading", { name: "Resumo do mês" }),
     ).toBeVisible();
@@ -55,7 +55,10 @@ test.describe("resumo do mês", () => {
     ).toBeVisible();
     await expect(page.getByText("Outros recebimentos")).toBeVisible();
     await expect(page.getByText("Mês em andamento")).toBeVisible();
-    await expect(page.getByRole("link", { name: "Próximo mês →" })).toHaveCount(
+    await expect(
+      page.getByRole("link", { name: "Mês anterior" }),
+    ).toBeVisible();
+    await expect(page.getByRole("link", { name: "Próximo mês" })).toHaveCount(
       0,
     );
   });

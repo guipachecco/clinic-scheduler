@@ -1,22 +1,34 @@
 import type { Metadata, Route } from "next";
 import Link from "next/link";
 
+import { Icon } from "@/components/icon";
 import { Button } from "@/components/ui/button";
 import { requireModule } from "@/modules/auth/session";
-import { listCash } from "@/modules/finance/reports";
-import { todayLocal } from "@/modules/schedule/time";
+import { type CashEntry, isIncome, listCash } from "@/modules/finance/reports";
+import { CLINIC_TIME_ZONE, todayLocal } from "@/modules/schedule/time";
 
+import { DateBlock } from "../../date-block";
 import { ReverseReceiptButton } from "../receipt-forms";
 import {
+  dayDate,
+  EntryRow,
   FinanceTabs,
-  formatDay,
   money,
+  MonthNav,
   monthRange,
   PageTitle,
   signedMoney,
 } from "../ui";
 
 export const metadata: Metadata = { title: "Caixa" };
+
+const weekday = new Intl.DateTimeFormat("pt-BR", {
+  timeZone: CLINIC_TIME_ZONE,
+  weekday: "long",
+});
+
+const sum = (entries: CashEntry[]) =>
+  entries.reduce((total, e) => total + e.amountCents, 0);
 
 // Money in and out of a month. A payment counts on the day it came in; a
 // reversal or a cancelled expense counts on the day it was made, so past
@@ -31,119 +43,125 @@ export default async function CashPage({
   const month = monthRange(mes, todayLocal());
   const entries = await listCash(clinicId, month);
 
-  const total = entries.reduce((sum, e) => sum + e.amountCents, 0);
-  const incoming = entries
-    .filter((e) => e.amountCents > 0)
-    .reduce((s, e) => s + e.amountCents, 0);
-  const outgoing = entries
-    .filter((e) => e.amountCents < 0)
-    .reduce((s, e) => s - e.amountCents, 0);
+  const today = todayLocal();
+  // Same rule as the Resumo: a reversal takes from what came in, a cancelled
+  // expense from what went out.
+  const incoming = entries.filter(isIncome);
+  const inCents = sum(incoming);
+  const outCents = 0 - sum(entries.filter((e) => !isIncome(e)));
   const byMethod = new Map<string, number>();
-  for (const e of entries)
+  for (const e of incoming)
     byMethod.set(
       e.methodName,
       (byMethod.get(e.methodName) ?? 0) + e.amountCents,
     );
+  // Latest day first.
+  const byDay = new Map<string, CashEntry[]>();
+  for (const e of entries.toReversed())
+    byDay.set(e.date, [...(byDay.get(e.date) ?? []), e]);
 
   return (
-    <div className="grid gap-6">
+    <div className="grid max-w-5xl gap-6">
       <PageTitle title="Caixa">
         <Button asChild>
           <Link href="/admin/financeiro/entradas/nova">Nova entrada</Link>
         </Button>
       </PageTitle>
       <FinanceTabs current="/admin/financeiro/caixa" />
-      <nav aria-label="Mês" className="flex flex-wrap items-center gap-3">
-        <Link
-          href={`/admin/financeiro/caixa?mes=${month.prev}` as Route}
-          className="rounded-lg border px-3 py-2 text-sm"
-        >
-          ← Mês anterior
-        </Link>
-        <p className="font-medium first-letter:uppercase">{month.label}</p>
-        <Link
-          href={`/admin/financeiro/caixa?mes=${month.next}` as Route}
-          className="rounded-lg border px-3 py-2 text-sm"
-        >
-          Próximo mês →
-        </Link>
-      </nav>
+      <MonthNav path="/admin/financeiro/caixa" month={month} />
 
-      <div className="grid gap-3 sm:grid-cols-3">
-        <div className="rounded-2xl border bg-card p-5 shadow-sm md:p-6">
-          <p className="text-sm text-muted-foreground">Entradas</p>
-          <p className="font-heading text-xl font-semibold tabular-nums">
-            {money(incoming)}
+      <div className="grid gap-4 rounded-3xl border bg-card p-5 md:p-6">
+        <dl className="grid gap-3 sm:grid-cols-3">
+          {[
+            ["Entrou", money(inCents)],
+            ["Saiu", money(outCents)],
+            ["Sobrou", money(inCents - outCents)],
+          ].map(([label, value]) => (
+            <div
+              key={label}
+              className="flex items-baseline justify-between gap-3 sm:grid"
+            >
+              <dt className="text-sm text-muted-foreground">{label}</dt>
+              <dd className="font-heading text-xl font-extrabold tabular-nums md:text-2xl">
+                {value}
+              </dd>
+            </div>
+          ))}
+        </dl>
+        {byMethod.size > 0 ? (
+          <p className="border-t pt-4 text-sm text-muted-foreground">
+            Entrou por{" "}
+            {[...byMethod.entries()]
+              .map(([name, cents]) => `${name}: ${money(cents)}`)
+              .join(" · ")}
           </p>
-        </div>
-        <div className="rounded-2xl border bg-card p-5 shadow-sm md:p-6">
-          <p className="text-sm text-muted-foreground">Saídas</p>
-          <p className="font-heading text-xl font-semibold tabular-nums">
-            {money(outgoing)}
-          </p>
-        </div>
-        <div className="rounded-2xl border bg-card p-5 shadow-sm md:p-6">
-          <p className="text-sm text-muted-foreground">Saldo</p>
-          <p className="font-heading text-xl font-semibold tabular-nums">
-            {signedMoney(total)}
-          </p>
-        </div>
+        ) : null}
       </div>
-      {byMethod.size > 0 ? (
-        <p className="text-sm text-muted-foreground">
-          Por forma de pagamento:{" "}
-          {[...byMethod.entries()]
-            .map(([name, cents]) => `${name} ${signedMoney(cents)}`)
-            .join(" · ")}
-        </p>
-      ) : null}
 
       {entries.length === 0 ? (
         <p className="text-muted-foreground">Nenhum lançamento neste mês.</p>
       ) : (
-        <ul className="grid gap-2">
-          {entries.map((e) => (
-            <li
-              key={`${e.kind}-${e.id}`}
-              className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border bg-card px-4 py-3"
+        <div className="grid gap-2">
+          {[...byDay.entries()].map(([date, items], index) => (
+            <details
+              key={date}
+              open={index === 0}
+              className="group/day rounded-2xl border bg-card"
             >
-              <span className="min-w-0 break-words">
-                <span className="tabular-nums">{formatDay(e.date)}</span> ·{" "}
-                {e.saleId && (e.kind === "payment" || e.kind === "reversal") ? (
-                  <Link
-                    href={`/admin/financeiro/vendas/${e.saleId}` as Route}
-                    className="underline underline-offset-2"
-                  >
-                    {e.label}
-                  </Link>
-                ) : (
-                  e.label
-                )}{" "}
-                <span className="text-muted-foreground">· {e.methodName}</span>
-                {e.backdated ? (
-                  <span className="text-muted-foreground">
-                    {" "}
-                    · lançado depois
+              <summary className="flex cursor-pointer list-none items-center gap-3 rounded-2xl p-3 outline-none hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring sm:px-4 [&::-webkit-details-marker]:hidden">
+                <DateBlock date={dayDate(date)} />
+                <span className="grid min-w-0 flex-1">
+                  <span className="font-semibold first-letter:uppercase">
+                    {date === today ? "Hoje" : weekday.format(dayDate(date))}
                   </span>
-                ) : null}
-              </span>
-              <span className="flex items-center gap-3">
-                {e.canReverse ? (
-                  <ReverseReceiptButton receiptId={e.id} />
-                ) : null}
-                <span
-                  className={
-                    e.amountCents < 0
-                      ? "font-semibold text-destructive tabular-nums"
-                      : "font-semibold tabular-nums"
-                  }
-                >
-                  {signedMoney(e.amountCents)}
+                  <span className="text-sm text-muted-foreground">
+                    {items.length === 1
+                      ? "1 lançamento"
+                      : `${items.length} lançamentos`}
+                  </span>
                 </span>
-              </span>
-            </li>
+                <span className="font-heading text-lg font-extrabold tabular-nums">
+                  {money(sum(items))}
+                </span>
+                <Icon
+                  name="chevronRight"
+                  className="size-5 shrink-0 text-muted-foreground transition-transform group-open/day:rotate-90"
+                />
+              </summary>
+              <ul className="divide-y border-t px-3 sm:px-4">
+                {items.map((e) => (
+                  <li key={`${e.kind}-${e.id}`}>
+                    <EntryRow
+                      title={
+                        e.saleId &&
+                        (e.kind === "payment" || e.kind === "reversal") ? (
+                          <Link
+                            href={
+                              `/admin/financeiro/vendas/${e.saleId}` as Route
+                            }
+                            className="underline underline-offset-2"
+                          >
+                            {e.label}
+                          </Link>
+                        ) : (
+                          e.label
+                        )
+                      }
+                      subtitle={`${e.methodName}${e.backdated ? " · lançado depois" : ""}`}
+                      amount={signedMoney(e.amountCents)}
+                      tone={e.amountCents < 0 ? "out" : "default"}
+                      action={
+                        e.canReverse ? (
+                          <ReverseReceiptButton receiptId={e.id} />
+                        ) : undefined
+                      }
+                    />
+                  </li>
+                ))}
+              </ul>
+            </details>
           ))}
-        </ul>
+        </div>
       )}
     </div>
   );

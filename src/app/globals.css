@@ -311,6 +311,50 @@
   transform-origin: center;
 }
 
+/* The figure a panel screen opens with: noite in both themes, crossed by a
+   yellow band on the right. */
+.corte-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: #2a0081;
+  color: #fff;
+}
+.corte-hero::before,
+.corte-hero::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  right: -80px;
+  width: 340px;
+  transform: rotate(-32deg);
+}
+.corte-hero::before {
+  bottom: -150px;
+  height: 190px;
+  background: #5b2ee0;
+}
+.corte-hero::after {
+  bottom: 52px;
+  height: 18px;
+  background: var(--highlight);
+}
+
+/* On a phone the band stays in the corner, clear of the buttons. */
+@media (max-width: 767px) {
+  .corte-hero::before {
+    bottom: -200px;
+  }
+  .corte-hero::after {
+    bottom: 2px;
+  }
+}
+/* With a chart inside, nothing crosses it. */
+.corte-hero:has(figure)::before,
+.corte-hero:has(figure)::after {
+  display: none;
+}
+
 /* Active menu item: yellow with the Z's slanted right edge. */
 .corte-active {
   clip-path: polygon(0 0, 100% 0, calc(100% - 12px) 100%, 0 100%);

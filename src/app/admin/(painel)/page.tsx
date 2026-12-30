@@ -1,4 +1,3 @@
-import { CalendarDays, Globe, type LucideIcon, Wallet } from "lucide-react";
 import type { Metadata, Route } from "next";
 import Link from "next/link";
 
@@ -15,47 +14,28 @@ import { DayList } from "./home/day-list";
 import { HomeHeader } from "./home/home-header";
 import { InstallCard } from "./home/install-card";
 import { NextCard } from "./home/next-card";
+import { WeekChart } from "./home/week-chart";
 
 export const metadata: Metadata = { title: "Início" };
 
-// Same card as the agenda's day summary: label and icon, big number, hint.
-function Stat({
+function Fact({
   id,
-  title,
-  value,
   label,
-  icon: StatIcon,
-  index,
+  value,
 }: {
   id: string;
-  title: string;
-  value: string;
   label: string;
-  icon: LucideIcon;
-  index: number;
+  value: string;
 }) {
   return (
     <div
       data-testid={`stat-${id}`}
-      style={{ "--i": index } as React.CSSProperties}
-      className={`corte-card corte-rise grid min-w-0 gap-1 rounded-2xl border bg-card p-3 sm:p-4 ${index === 0 ? "corte-lead" : ""}`}
+      className="flex items-baseline justify-between gap-3 py-3"
     >
-      <span
-        data-hint
-        className="flex items-center justify-between gap-2 pr-4 text-xs font-medium text-muted-foreground sm:text-sm"
-      >
-        {title}
-        <StatIcon
-          aria-hidden="true"
-          className="size-4 shrink-0 sm:size-[18px]"
-        />
-      </span>
-      <span className="font-heading text-xl leading-none font-extrabold break-words [font-stretch:78%] sm:text-[28px]">
+      <dt className="text-sm text-muted-foreground">{label}</dt>
+      <dd className="font-heading text-lg font-extrabold break-words tabular-nums">
         {value}
-      </span>
-      <span data-hint className="text-xs text-muted-foreground">
-        {label}
-      </span>
+      </dd>
     </div>
   );
 }
@@ -76,11 +56,14 @@ export default async function PanelHomePage() {
     alerts,
     birthdays,
     pendingLinks,
+    week,
   } = home;
   // The card's WhatsApp opens with the reminder already typed.
   const reminderHref = next
     ? await reminderLinkFor(session.clinicId, next, now)
     : null;
+
+  const done = today.items.filter((i) => i.status === "completed").length;
 
   const firstName = session.user.name.trim().split(/\s+/)[0] ?? "";
   const dateLabel = new Intl.DateTimeFormat("pt-BR", {
@@ -93,8 +76,8 @@ export default async function PanelHomePage() {
     .replace(/^./, (c) => c.toUpperCase());
 
   return (
-    <div className="grid max-w-3xl gap-5 pb-24 md:pb-0">
-      <div className="flex items-start gap-3">
+    <div className="grid max-w-5xl gap-6 pb-24 md:pb-0">
+      <div className="flex items-center gap-3">
         <div className="min-w-0 flex-1">
           <HomeHeader
             greeting={greeting(now, today.zone)}
@@ -117,82 +100,112 @@ export default async function PanelHomePage() {
         </Link>
       </div>
 
-      <div
-        className={`grid gap-2 ${summary.previsto ? "grid-cols-[1fr_1fr_1.5fr]" : "grid-cols-2"}`}
-      >
-        <Stat
-          id="hoje"
-          index={0}
-          title="Hoje"
-          value={String(summary.count)}
-          label="atendimentos hoje"
-          icon={CalendarDays}
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <NextCard
+          next={next}
+          nextDayFirst={nextDayFirst}
+          now={now}
+          zone={today.zone}
+          reminderHref={reminderHref}
         />
-        <Stat
-          id="site"
-          index={1}
-          title="Pelo site"
-          value={String(summary.online)}
-          label="marcados online"
-          icon={Globe}
-        />
-        {summary.previsto ? (
-          <Stat
-            id="previsto"
-            index={2}
-            title="Previsto"
-            value={`${formatCents(Math.round(summary.previsto.cents / 100) * 100).replace(",00", "")}${summary.previsto.partial ? "+" : ""}`}
-            label="para hoje"
-            icon={Wallet}
-          />
-        ) : null}
-      </div>
 
-      <NextCard
-        next={next}
-        nextDayFirst={nextDayFirst}
-        now={now}
-        zone={today.zone}
-        reminderHref={reminderHref}
-      />
-
-      {birthdays > 0 ? (
-        <Link
-          href="/admin/pacientes/aniversariantes"
-          data-testid="aviso-aniversariantes"
-          className="inline-flex min-h-11 items-center rounded-2xl border bg-card px-4 text-sm font-semibold text-brand underline-offset-4 hover:underline dark:text-foreground"
+        <section
+          aria-labelledby="dia-titulo"
+          className="grid content-start gap-3 rounded-3xl border bg-card p-5 md:p-6"
         >
-          {birthdays === 1
-            ? "1 aniversariante hoje"
-            : `${birthdays} aniversariantes hoje`}
-        </Link>
-      ) : null}
-
-      <section aria-labelledby="hoje-titulo" className="grid gap-2">
-        <div className="flex items-center justify-between">
-          <h2 id="hoje-titulo" className="font-heading text-base font-bold">
-            Hoje
+          <h2 id="dia-titulo" className="font-heading text-lg font-bold">
+            Seu dia
           </h2>
-          <Link
-            href="/admin/agenda"
-            className="inline-flex min-h-11 items-center text-sm font-semibold text-brand underline-offset-4 hover:underline dark:text-foreground"
-          >
-            Ver agenda
-          </Link>
-        </div>
-        {today.items.length > 0 ? (
-          <DayList
-            items={today.items}
-            now={now}
-            highlightId={next?.id ?? null}
-            zone={today.zone}
-          />
-        ) : (
-          <p className="rounded-2xl border border-dashed bg-card px-4 py-6 text-center text-sm text-muted-foreground">
-            {today.closed ? "Fechado hoje." : "Nenhum atendimento hoje."}
+          <p data-testid="stat-hoje">
+            <span className="font-heading text-5xl leading-none font-extrabold [font-stretch:78%] tabular-nums">
+              {summary.count}
+            </span>{" "}
+            <span className="text-muted-foreground">
+              {summary.count === 1 ? "atendimento hoje" : "atendimentos hoje"}
+            </span>
           </p>
-        )}
-      </section>
+          {summary.count > 0 ? (
+            <div className="grid gap-1.5">
+              <span
+                aria-hidden="true"
+                className="h-2.5 overflow-hidden rounded-full bg-muted"
+              >
+                <span
+                  className="block h-full rounded-full bg-highlight"
+                  style={{ width: `${(done / summary.count) * 100}%` }}
+                />
+              </span>
+              <span className="text-sm text-muted-foreground">
+                {done} de {summary.count}{" "}
+                {summary.count === 1 ? "concluído" : "concluídos"}
+              </span>
+            </div>
+          ) : null}
+          <dl className="divide-y border-t">
+            {summary.previsto ? (
+              <Fact
+                id="previsto"
+                label="Previsto para hoje"
+                value={`${formatCents(Math.round(summary.previsto.cents / 100) * 100).replace(",00", "")}${summary.previsto.partial ? "+" : ""}`}
+              />
+            ) : null}
+            <Fact
+              id="site"
+              label="Marcados pelo site"
+              value={String(summary.online)}
+            />
+          </dl>
+          {birthdays > 0 ? (
+            <Link
+              href="/admin/pacientes/aniversariantes"
+              data-testid="aviso-aniversariantes"
+              className="inline-flex min-h-11 items-center justify-center rounded-lg bg-secondary px-4 text-sm font-semibold text-secondary-foreground hover:bg-secondary/80"
+            >
+              {birthdays === 1
+                ? "1 aniversariante hoje"
+                : `${birthdays} aniversariantes hoje`}
+            </Link>
+          ) : null}
+        </section>
+
+        <section
+          aria-labelledby="hoje-titulo"
+          className="grid min-w-0 content-start gap-2"
+        >
+          <div className="flex items-center justify-between">
+            <h2 id="hoje-titulo" className="font-heading text-lg font-bold">
+              Hoje
+            </h2>
+            <Link
+              href="/admin/agenda"
+              className="inline-flex min-h-11 items-center text-sm font-semibold text-brand underline-offset-4 hover:underline dark:text-foreground"
+            >
+              Ver agenda
+            </Link>
+          </div>
+          {today.items.length > 0 ? (
+            <DayList
+              items={today.items}
+              nextId={next?.id ?? null}
+              zone={today.zone}
+            />
+          ) : (
+            <p className="rounded-2xl border border-dashed bg-card px-4 py-6 text-center text-sm text-muted-foreground">
+              {today.closed ? "Fechado hoje." : "Nenhum atendimento hoje."}
+            </p>
+          )}
+        </section>
+
+        <section
+          aria-labelledby="semana-titulo"
+          className="grid content-start gap-3 self-start rounded-3xl border bg-card p-5 md:p-6"
+        >
+          <h2 id="semana-titulo" className="font-heading text-lg font-bold">
+            Próximos 7 dias
+          </h2>
+          <WeekChart days={week} />
+        </section>
+      </div>
 
       {pendingLinks.length > 0 ? (
         <section id="avisos" aria-label="Avisos" className="grid gap-3">

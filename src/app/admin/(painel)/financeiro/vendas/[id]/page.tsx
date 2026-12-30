@@ -99,7 +99,7 @@ export default async function SalePage({
     <div className="grid max-w-4xl gap-8">
       <div className="grid gap-4">
         <PageTitle title={`Venda do orçamento nº ${sale.quoteNumber}`} />
-        <FinanceTabs current="/admin/financeiro/vendas" />
+        <FinanceTabs current="/admin/financeiro/orcamentos" />
         <div className="grid gap-1">
           <p>
             Paciente:{" "}

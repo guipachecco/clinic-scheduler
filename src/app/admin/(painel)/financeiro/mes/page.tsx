@@ -1,4 +1,4 @@
-import type { Metadata, Route } from "next";
+import type { Metadata } from "next";
 import Link from "next/link";
 
 import { Button } from "@/components/ui/button";
@@ -11,8 +11,9 @@ import { todayLocal } from "@/modules/schedule/time";
 
 import {
   FinanceTabs,
-  HighlightStat,
   money,
+  MoneyHero,
+  MonthNav,
   monthRange,
   PageTitle,
 } from "../ui";
@@ -40,7 +41,7 @@ function Card({
   children: React.ReactNode;
 }) {
   return (
-    <section className="grid content-start gap-3 rounded-2xl border bg-card p-5 shadow-sm md:p-6">
+    <section className="grid content-start gap-3 rounded-3xl border bg-card p-5 md:p-6">
       <h2 className="font-heading text-lg font-semibold">{title}</h2>
       {children}
     </section>
@@ -124,32 +125,20 @@ export default async function MonthSummaryPage({
   return (
     <div className="grid max-w-5xl gap-6">
       <PageTitle title="Resumo do mês" />
-      <FinanceTabs current="/admin/financeiro/mes" />
+      <FinanceTabs current="/admin/financeiro" />
 
-      <nav aria-label="Mês" className="flex flex-wrap items-center gap-3">
-        <Link
-          href={`/admin/financeiro/mes?mes=${month.prev}` as Route}
-          className="rounded-lg border px-3 py-2 text-sm"
-        >
-          ← Mês anterior
-        </Link>
-        <p className="font-medium first-letter:uppercase">{month.label}</p>
-        {isCurrent ? null : (
-          <Link
-            href={`/admin/financeiro/mes?mes=${month.next}` as Route}
-            className="rounded-lg border px-3 py-2 text-sm"
-          >
-            Próximo mês →
-          </Link>
-        )}
-      </nav>
+      <MonthNav
+        path="/admin/financeiro/mes"
+        month={month}
+        lastMonth={current}
+      />
       {isCurrent ? (
         <p className="text-sm text-muted-foreground">
           Mês em andamento: os números ainda vão mudar até o fim do mês.
         </p>
       ) : null}
 
-      <HighlightStat
+      <MoneyHero
         label="Sobrou"
         value={money(summary.balanceCents)}
         details={[
@@ -185,7 +174,7 @@ export default async function MonthSummaryPage({
                       aria-hidden="true"
                     >
                       <div
-                        className="h-2 rounded-full bg-primary"
+                        className="h-2 rounded-full bg-[#5b2ee0] dark:bg-[#8b6cf0]"
                         style={{ width: `${line.pct}%` }}
                       />
                     </div>

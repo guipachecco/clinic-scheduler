@@ -6,7 +6,7 @@ import { PAYMENT_PLAN_LABELS } from "@/modules/finance/fields";
 import { listSales } from "@/modules/finance/sales";
 import { formatLocal } from "@/modules/schedule/time";
 
-import { FinanceTabs, money, PageTitle } from "../ui";
+import { FinanceTabs, money, PageTitle, QuotesOrSales } from "../ui";
 
 export const metadata: Metadata = { title: "Vendas" };
 
@@ -15,14 +15,14 @@ export default async function SalesPage() {
   const sales = await listSales(clinicId);
 
   return (
-    <div className="grid gap-6">
+    <div className="grid max-w-5xl gap-6">
       <PageTitle title="Vendas" />
-      <FinanceTabs current="/admin/financeiro/vendas" />
-      <p className="text-muted-foreground">
-        Cada venda nasce de um orçamento aprovado.
-      </p>
+      <FinanceTabs current="/admin/financeiro/orcamentos" />
+      <QuotesOrSales current="sales" />
       {sales.length === 0 ? (
-        <p className="text-muted-foreground">Nenhuma venda ainda.</p>
+        <p className="text-muted-foreground">
+          Nenhuma venda ainda. Cada venda nasce de um orçamento aprovado.
+        </p>
       ) : (
         <ul className="grid gap-2">
           {sales.map((sale) => (

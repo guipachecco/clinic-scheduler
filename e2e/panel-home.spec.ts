@@ -181,13 +181,15 @@ test.describe("início do painel", () => {
     );
 
     const list = page.getByRole("list", { name: "Atendimentos de hoje" });
-    await expect(list.getByRole("listitem")).toHaveCount(4);
+    await expect(list.getByRole("listitem")).toHaveCount(3);
+    // The cancelled one is folded under the list.
+    const cancelled = page.getByText(PATIENTS.cancelled.name);
+    await expect(cancelled).toBeHidden();
+    await page.getByText("1 desmarcado").click();
+    await expect(cancelled).toBeVisible();
     await expect(
-      list.getByRole("listitem").filter({ hasText: PATIENTS.cancelled.name }),
-    ).toContainText("Desmarcado");
-    await expect(
-      list.getByRole("listitem").filter({ hasText: PATIENTS.site.name }),
-    ).toContainText("Site");
+      page.getByRole("region", { name: "Próximos 7 dias" }),
+    ).toContainText("3");
     await expect(
       list.getByRole("link", { name: new RegExp(PATIENTS.next.name) }),
     ).toHaveAttribute("href", `/admin/agenda/${NEXT_APPOINTMENT_ID}`);
