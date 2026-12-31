@@ -5,7 +5,9 @@ import { requireAdmin } from "@/modules/auth/session";
 import { getClinicBranding } from "@/modules/branding/branding";
 import { greeting } from "@/modules/dashboard/day";
 import { getPanelHome } from "@/modules/dashboard/dashboard";
+import { getDayClosing } from "@/modules/dashboard/day-closings";
 import { reminderLinkFor } from "@/modules/reminders/manual";
+import { todayLocal } from "@/modules/schedule/time";
 import { formatCents } from "@/modules/services/fields";
 
 import { PendingLinkNotice } from "./pacientes/pending-link-notice";
@@ -63,6 +65,10 @@ export default async function PanelHomePage() {
     ? await reminderLinkFor(session.clinicId, next, now)
     : null;
 
+  const canClose = !next && summary.count > 0;
+  const closed =
+    canClose && (await getDayClosing(session.clinicId, todayLocal())) !== null;
+
   const done = today.items.filter((i) => i.status === "completed").length;
 
   const firstName = session.user.name.trim().split(/\s+/)[0] ?? "";
@@ -107,6 +113,8 @@ export default async function PanelHomePage() {
           now={now}
           zone={today.zone}
           reminderHref={reminderHref}
+          canClose={canClose}
+          closed={closed}
         />
 
         <section

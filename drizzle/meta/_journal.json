@@ -407,6 +407,13 @@
       "when": 1798399793060,
       "tag": "0057_marcar_ate_30_dias",
       "breakpoints": true
+    },
+    {
+      "idx": 58,
+      "version": "7",
+      "when": 1798694379144,
+      "tag": "0058_fechamento_do_dia",
+      "breakpoints": true
     }
   ]
 }

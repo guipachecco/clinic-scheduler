@@ -342,6 +342,10 @@
 
 /* On a phone the band stays in the corner, clear of the buttons. */
 @media (max-width: 767px) {
+  .corte-hero::before,
+  .corte-hero::after {
+    right: -150px;
+  }
   .corte-hero::before {
     bottom: -200px;
   }

@@ -41,6 +41,11 @@ async function withOwner<T>(run: (client: Client) => Promise<T>) {
 
 // Removes only the rows of this suite.
 async function cleanUp(client: Client) {
+  await client.query(
+    `DELETE FROM day_closings
+     WHERE clinic_id = (SELECT id FROM clinics WHERE slug = $1)`,
+    [PANEL_HOME_CLINIC_SLUG],
+  );
   const ids = Object.values(PATIENTS).map((p) => p.id);
   await client.query("DELETE FROM appointments WHERE patient_id = ANY($1)", [
     ids,
@@ -297,5 +302,39 @@ test.describe("início do painel", () => {
     await expect(button).toBeVisible();
     const box = (await button.boundingBox())!;
     expect(box.y).toBeLessThan(200);
+  });
+
+  // Last: it cancels what the other tests need.
+  test("gives the day its ponto final and keeps it", async () => {
+    test.skip(!seeded, "needs the appointments of this local day");
+    await withOwner((client) =>
+      client.query(
+        `UPDATE appointments SET status = 'cancelled', cancelled_at = now(),
+           cancelled_by = 'clinic' WHERE id = ANY($1)`,
+        [[NEXT_APPOINTMENT_ID, ID(14)]],
+      ),
+    );
+    await page.goto("/admin");
+    await page.getByRole("link", { name: "Dar o ponto final no dia" }).click();
+    await expect(
+      page.getByRole("heading", { name: "Ponto final do dia" }),
+    ).toBeVisible();
+    // She came and has not paid: solve it or leave it for later.
+    const visits = page.getByRole("region", { name: "Quem veio hoje?" });
+    await expect(visits.getByText(PATIENTS.done.name)).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Falta resolver 1" }),
+    ).toBeDisabled();
+    await visits.getByRole("button", { name: "Depois" }).click();
+    await page.getByRole("button", { name: "Dar o ponto final" }).click();
+    const closed = page.getByRole("heading", { name: "Dia encerrado." });
+    await expect(closed).toBeVisible();
+
+    // It is on record, and can be opened again.
+    await page.goto("/admin");
+    await page.getByRole("link", { name: "Ver o fechamento" }).click();
+    await expect(closed).toBeVisible();
+    await page.getByRole("button", { name: "Reabrir o dia" }).click();
+    await expect(visits).toBeVisible();
   });
 });
