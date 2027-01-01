@@ -8,6 +8,21 @@ import { ReminderButton } from "./reminder-button";
 const actionClass =
   "inline-flex min-h-11 items-center rounded-lg border border-white/25 bg-white/10 px-4 text-sm font-semibold text-white transition-colors hover:bg-white/20 focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none";
 
+function CloseDayLink({ closed }: { closed: boolean }) {
+  return closed ? (
+    <Link href="/admin/ponto-final" className={actionClass}>
+      Ver o fechamento
+    </Link>
+  ) : (
+    <Link
+      href="/admin/ponto-final"
+      className="inline-flex min-h-11 w-fit items-center rounded-lg bg-highlight px-4 text-sm font-extrabold text-highlight-foreground transition-colors hover:bg-highlight/85 focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none"
+    >
+      Dar o ponto final no dia
+    </Link>
+  );
+}
+
 // "Próxima": the next appointment of today with shortcuts, or the first one of
 // the coming days when today has no more.
 export function NextCard({
@@ -16,6 +31,8 @@ export function NextCard({
   now,
   zone = CLINIC_TIME_ZONE,
   reminderHref = null,
+  canClose = false,
+  closed = false,
 }: {
   next: DayItem | null;
   nextDayFirst: DayItem | null;
@@ -23,6 +40,10 @@ export function NextCard({
   zone?: string;
   // The conversation with the reminder already typed (reminderLinkFor).
   reminderHref?: string | null;
+  // Today had appointments and none is left: offers "Ponto final do dia".
+  canClose?: boolean;
+  // She already gave today its "ponto final".
+  closed?: boolean;
 }) {
   const shown = next ?? nextDayFirst;
   const time = new Intl.DateTimeFormat("pt-BR", {
@@ -47,7 +68,9 @@ export function NextCard({
       <p className="text-sm font-semibold text-white/75">
         {next
           ? `Próximo atendimento · ${startsIn(next.startsAt, now)}`
-          : "Sem mais atendimentos hoje"}
+          : closed
+            ? "Dia encerrado"
+            : "Sem mais atendimentos hoje"}
       </p>
       {shown ? (
         <div className="grid gap-1">
@@ -73,6 +96,7 @@ export function NextCard({
       )}
       {shown ? (
         <div className="flex flex-wrap gap-2">
+          {canClose ? <CloseDayLink closed={closed} /> : null}
           {next && (reminderHref || digits) ? (
             <ReminderButton
               href={
@@ -90,6 +114,8 @@ export function NextCard({
             Ver ficha
           </Link>
         </div>
+      ) : canClose ? (
+        <CloseDayLink closed={closed} />
       ) : null}
     </section>
   );

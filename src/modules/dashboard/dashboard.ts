@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, asc, eq, gte, lt, ne } from "drizzle-orm";
+import { and, asc, eq, gt, gte, inArray, lt, ne } from "drizzle-orm";
 import { DateTime } from "luxon";
 
 import { inClinic } from "@/db/client";
@@ -269,4 +269,27 @@ export async function getPanelHome(
     pendingLinks: links,
     week,
   };
+}
+
+// Which of these clients already have an appointment after `after`.
+export async function clientsWithNextVisit(
+  clinicId: string,
+  patientIds: string[],
+  after: Date,
+): Promise<string[]> {
+  if (patientIds.length === 0) return [];
+  const rows = await inClinic(clinicId, (tx) =>
+    tx
+      .selectDistinct({ id: appointments.patientId })
+      .from(appointments)
+      .where(
+        and(
+          eq(appointments.clinicId, clinicId),
+          inArray(appointments.patientId, patientIds),
+          inArray(appointments.status, ["requested", "confirmed"]),
+          gt(appointments.startsAt, after),
+        ),
+      ),
+  );
+  return rows.map((row) => row.id);
 }

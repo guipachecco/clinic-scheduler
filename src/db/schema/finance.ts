@@ -490,6 +490,31 @@ export const expenses = pgTable(
   ],
 );
 
+// "Ponto final do dia": the owner closed this working day. Closing it again
+// replaces the row. The two amounts are the cash she counted in the drawer and
+// what the system expected; both empty when nobody counted.
+export const dayClosings = pgTable(
+  "day_closings",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    clinicId: clinicId(),
+    closedOn: date("closed_on", { mode: "string" }).notNull(),
+    countedCents: integer("counted_cents"),
+    expectedCents: integer("expected_cents"),
+    closedByUserId: actor("closed_by_user_id"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    unique("day_closings_clinic_day_unique").on(t.clinicId, t.closedOn),
+    check(
+      "day_closings_drawer_check",
+      sql`(${t.countedCents} is null) = (${t.expectedCents} is null)`,
+    ),
+    check("day_closings_counted_check", sql`${t.countedCents} >= 0`),
+  ],
+);
+
 // Every change to an approved sale: who, when, why, and the items, total and
 // installments before and after. Shown in order on the sale page.
 export const saleRevisions = pgTable(
