@@ -454,11 +454,17 @@ export function DayClose({
           <p className="font-semibold text-white/75">{dayText}</p>
           <h1
             id="ponto-final"
-            className={cn(display, "text-4xl leading-none md:text-5xl")}
+            className={cn(
+              display,
+              "text-[min(8.8vw,2.25rem)] leading-none xl:text-5xl",
+            )}
           >
-            Ponto final do dia
-            <span aria-hidden="true" className="corte-dot">
-              .
+            Ponto final do{" "}
+            <span className="whitespace-nowrap">
+              dia
+              <span aria-hidden="true" className="corte-dot">
+                .
+              </span>
             </span>
           </h1>
           <p className="mt-7 font-semibold text-white/75">
